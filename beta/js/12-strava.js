@@ -162,16 +162,4 @@ setTimeout(() => { safe(stravaCallback); setTimeout(() => safe(() => stravaSync(
 window.addEventListener('online', () => safe(() => stravaSync()));
 safe(renderStravaCard);
 
-/* Musique locale : les commandes sont gérées par la barre inférieure. */
-const MUS = { open: false };
-let openLocalMusic = () => {};
-function musicPanel(show) { openLocalMusic(show); }
-function musicAutoStart() {}
-// boutons d'ouverture : barre du haut et vue 3D
-function musicButtons() {
-  const sb = $('setupBar');
-  if (sb && !$('sbMus')) { const r = document.createElement('div'); r.className = 'sbRow'; r.innerHTML = '<span class="sbIco">🎵</span><div class="sbTx"><b>Musique</b><span>Fichiers audio de cet appareil</span></div><button id="sbMus" class="musBtn">Ouvrir</button>'; sb.appendChild(r); $('sbMus').onclick = () => musicPanel(!(MUS.open)); }
-  const top = $('aCam'); if (top && !$('aMus')) { const b = document.createElement('button'); b.className = 'glass musBtn'; b.id = 'aMus'; b.title = 'Musique'; b.style.cssText = 'color:#fff;font-size:18px;padding:8px 11px'; b.textContent = '🎵'; top.after(b); b.onclick = () => musicPanel(!(MUS.open)); }
-}
-setTimeout(() => safe(musicButtons), 0);
 

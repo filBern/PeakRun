@@ -14,7 +14,7 @@
     heart:'<path d="M12 20 4 12C-1 6 8 2 12 8c4-6 13-2 8 4Z"/>'
   };
   const navIcons={car:'career',prog:'training',race:'flag',gear:'gear',hist:'book',set:'settings'};
-  const actionIcons={'🎵':['music','Musique'],'🎥':['camera','Caméra'],'⛶':['full','Plein écran'],'✎':['edit','Modifier'],'❤':['heart','Cardio'],'❤️':['heart','Cardio']};
+  const actionIcons={'🎥':['camera','Caméra'],'⛶':['full','Plein écran'],'✎':['edit','Modifier'],'❤':['heart','Cardio'],'❤️':['heart','Cardio']};
   function svg(name){
     return '<svg class="prFlatIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+icons[name]+'</svg>';
   }

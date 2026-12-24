@@ -4,7 +4,6 @@ const run = { w: null, idx: 0, segT: 0, total: 0, dist: 0, dplus: 0, paused: fal
 const curSeg = () => run.w && run.w.segs[run.idx];
 const segSpeed = s => hrApply(s.s + run.adjS + (isRep(s) ? run.ivAdj || 0 : run.hz ? run.hzAdj || 0 : 0), run.hrAdj || 0), segInc = s => s.i + run.adjI;
 async function startWorkout(w) {
-  safe(musicAutoStart);
   run.hrAdj = 0; try { hrReset(); } catch (e) {}
   HR.sum = 0; HR.n = 0; HR.max = 0;
   if (!ctl.ready || run.w) return;
