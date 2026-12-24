@@ -52,7 +52,8 @@ const Race = (() => {
   function hash(str) { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
   function makeCPU(def, v0, seed) {
     const r = rng(seed), a = ARCH[def.arch];
-    return { id: def.id, name: def.name, arch: def.arch, archLabel: a.label, color: def.color || '#ccc', v0, a, p1: r() * 6.28, p2: r() * 6.28, d: 0, v: 0, time: null };
+    const bad = r() < 0.45; // presque un sur deux aura un passage à vide, quelque part entre 30 % et 80 % de la course
+    return { id: def.id, name: def.name, arch: def.arch, archLabel: a.label, color: def.color || '#ccc', v0, a, p1: r() * 6.28, p2: r() * 6.28, d: 0, v: 0, time: null, badAt: bad ? 0.3 + r() * 0.5 : null, badLen: 0.04 + r() * 0.05 };
   }
   function cpuSpeed(c, course, maxI, t) {
     const a = c.a, D = course.D, frac = Math.min(1, c.d / D), g = gradeAt(course, c.d);
@@ -64,7 +65,12 @@ const Race = (() => {
     const st = a.start && frac < 0.2 ? 1 + a.start * (1 - frac / 0.2) : 1;
     const kick = a.kick && frac > 0.85 ? 1 + a.kick * (frac - 0.85) / 0.15 : 1;
     const nz = 1 + a.noise * (Math.sin(t / 37 + c.p1) + 0.6 * Math.sin(t / 11 + c.p2)) / 1.6;
-    return c.v0 * h * fat * st * kick * nz;
+    // comme de vrais coureurs : prudence dans les descentes très raides (sauf les descendeurs), un coup de moins bien, la marche dans les côtes raides
+    const tech = g < -12 && c.arch !== 'descendeur' ? 1 - Math.min(0.25, 0.025 * (-g - 12)) : 1;
+    const bad = c.badAt != null && frac > c.badAt && frac < c.badAt + c.badLen ? 0.9 : 1;
+    let v = c.v0 * h * fat * st * kick * nz * tech * bad;
+    if (course.cat !== 'route') { const lim = c.v0 >= 14 ? 14 : c.v0 >= 11 ? 11 : 9; if (g >= lim) v = Math.min(v, Math.max(4.2, 3.4 + c.v0 * 0.2) * (1 - 0.02 * (g - lim))); } // en trail, on marche vite dans le raide
+    return v;
   }
   /* ravitaillements des longues courses (10 km et plus) : environ tous les 5 km, sur une portion plate */
   function ravitos(course) {
@@ -80,7 +86,7 @@ const Race = (() => {
   function stepCPUs(cpus, course, maxI, t, dt) {
     for (const c of cpus) {
       if (c.time != null) { c.v = 0; continue; }
-      c.v = cpuSpeed(c, course, maxI, t);
+      const tv = cpuSpeed(c, course, maxI, t); c.v = c.v > 0 && dt < 5 ? c.v + (tv - c.v) * Math.min(1, dt / 2.5) : tv; // on change d'allure en douceur, pas d'un coup
       // au ravito : la plupart marchent quelques secondes pour boire, les plus rapides passent en prenant un verre
       if (course.ravitos && course.ravitos.length) {
         c.rv = c.rv || 0;
@@ -94,7 +100,7 @@ const Race = (() => {
   function finishAll(cpus, course, maxI, t) { let tt = t; while (cpus.some(c => c.time == null) && tt < t + 6 * 3600) { stepCPUs(cpus, course, maxI, tt, 1); tt += 1; } }
   // vitesse « à plat » équivalente pour un temps donné sur un parcours (sert à calibrer ton niveau)
   function equivalentV0(course, T, maxI) {
-    const c = makeCPU({ id: 'ref', name: 'ref', arch: 'regulier' }, 10, 1); c.a = { ...ARCH.regulier, noise: 0 };
+    const c = makeCPU({ id: 'ref', name: 'ref', arch: 'regulier' }, 10, 1); c.a = { ...ARCH.regulier, noise: 0 }; c.badAt = null;
     finishAll([c], course, maxI, 0); return 10 * c.time / T;
   }
 
