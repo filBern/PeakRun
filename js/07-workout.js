@@ -188,7 +188,7 @@ function render() {
   }
   document.body.classList.toggle('focus', !!run.w && !run.unfocus);
   document.body.classList.toggle('idle', !run.w && !(ctl.mode === 2 || ctl.mode === 3) && !(ctl.speed > 0));
-  $('connHint').classList.toggle('hide', !!ctl.ready);
+  $('connHint').classList.add('hide');
   const idle = !run.w && ctl.ready && !!$('todayBox').innerHTML;
   $('todayBox').classList.toggle('hide', !idle); document.querySelector('#live .seg').classList.toggle('hide', idle);
   document.querySelector('#live .ctrl').classList.toggle('hide', idle); $('pauseRow').classList.toggle('hide', idle);
@@ -198,12 +198,12 @@ function render() {
   if (ctl.lim) $('sLimits').textContent = fmt1(toDisp(ctl.lim.minS)) + '–' + fmt1(toDisp(ctl.lim.maxS)) + ' ' + uS() + ', ' + ctl.lim.minI + '–' + ctl.lim.maxI + ' %';
 }
 $('btnConnect').onclick = () => { if (!navigator.bluetooth) { toast("Ce navigateur ne gère pas le Bluetooth. Sur iPhone/iPad, ouvre cette page dans l'app Bluefy.", 8000); return; } connect(false); };
-$('btnDemo').onclick = () => connect(true);
+$('btnDemo').onclick = e => { e && e.preventDefault && e.preventDefault(); connect(true); };
 /* ---------- Zone de connexion : tapis et ceinture cardio, avant et après la connexion ---------- */
 function renderSetup() {
   const tm = $('sbTm'), hr = $('sbHr'); if (!tm) return;
   tm.textContent = ctl.ready ? (($('statusTx') || {}).textContent || 'Connecté') + (ctl.t && ctl.t.dev && ctl.t.dev.name ? ' · ' + ctl.t.dev.name : '') : ctl.lost ? 'Reconnexion…' : 'Pas connecté';
-  $('sbTmBtn').textContent = ctl.ready ? 'Changer' : 'Connecter';
+  $('sbTmBtn').textContent = ctl.ready ? 'Changer' : 'Connecter'; $('sbTmRow').classList.toggle('hide', !ctl.ready && !ctl.lost); // avant la connexion, les gros boutons juste au-dessus suffisent
   const last = gstore.get('hrLast', null);
   hr.textContent = HR.dev ? (HR.bpm ? 'Connectée · ' + HR.bpm + ' bpm' : 'Connectée · en attente du pouls') : 'Pas connectée' + (last && last.name ? ' · dernière : ' + last.name : '');
   $('sbHrBtn').textContent = HR.dev ? 'Reconnecter' : 'Connecter';

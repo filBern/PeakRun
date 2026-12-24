@@ -664,3 +664,16 @@ body.casting #arena.raceOn #castPad{display:grid;position:absolute;left:50%;top:
 .aMoment b{display:block;font:800 clamp(26px,4.4vw,46px)/1.1 "PR Cond",system-ui}
 .aMoment span{font-size:clamp(14px,1.8vw,19px)}
 .aMoment.up{background:rgba(47,158,102,.94)}.aMoment.down{background:rgba(192,57,43,.92)}.aMoment.warn{background:rgba(214,162,31,.94)}.aMoment.fin{background:rgba(25,32,40,.92)}
+
+/* moins de boutons en course : la ceinture se connecte depuis l'accueil, le rythme cardiaque reste dans le panneau */
+#arena #aHR{display:none!important}
+
+/* zone de connexion épurée : deux gros choix, la démo en lien, le reste replié */
+.connMain{display:grid;grid-template-columns:2fr 1fr;gap:10px}.connMain .row{margin:0!important;display:block}.connMain button{width:100%;min-height:56px;font-size:16px}
+.connDemo{margin:12px 2px 4px;font-size:14px;color:var(--mut,#9aa3ab)}.connDemo a{color:var(--blue);font-weight:700}
+#connMore{margin-top:8px}#connMore summary{cursor:pointer;font-size:14px;color:var(--blue);padding:6px 2px}
+@media (max-width:560px){.connMain{grid-template-columns:1fr}}
+#sbTmRow.hide + .sbRow{border-top:0;padding-top:0}
+#connectCard{display:block!important}#connectCard>.connMain{display:grid!important;grid-template-columns:2fr 1fr}#connMain #tmBtns,.connMain #tmBtns{display:block!important}@media (max-width:560px){#connectCard>.connMain{grid-template-columns:1fr}}
+.connTip{margin:10px 2px 0;font-size:13px;color:var(--mut,#6b747c);line-height:1.45}.connTip a{color:var(--blue);font-weight:700;white-space:nowrap}
+.connAlt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:14px}.connAlt span{color:var(--mut,#6b747c);margin-right:2px}.connAlt button{flex:0 0 auto;padding:8px 12px;font-size:14px}
