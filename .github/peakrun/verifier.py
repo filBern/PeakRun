@@ -54,8 +54,8 @@ def demo_et_course(b):
         pg.evaluate("goTab('race')"); pg.wait_for_timeout(300); pg.click('#btnFree'); pg.wait_for_timeout(9000)
         st = pg.evaluate("[race.state, !!(arena.world && arena.world.P)]")
         verif(f'Course 3D lancée ({w} px)', st[0] in ('warm', 'count', 'start', 'run') and st[1], st)
-        pg.evaluate("race.state='run'; race.en=5; raceHUD()")
-        verif(f'Attaque possible à énergie basse ({w} px)', not pg.evaluate("$('aAtk').disabled"))
+        ok = pg.evaluate("(() => { race.state = 'run'; race.paused = false; race.atk = null; race.en = 5; raceHUD(); return !$('aAtk').disabled; })()") # même instant : la démo ne peut pas remettre la pause entre les deux
+        verif(f'Attaque possible à énergie basse ({w} px)', ok)
         pg.evaluate('raceQuit()'); pg.wait_for_timeout(800)
         verif(f'Aucune erreur onglets, démo, course ({w} px)', not pg.erreurs, pg.erreurs[:5])
         pg.close()

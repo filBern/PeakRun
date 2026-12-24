@@ -1,5 +1,6 @@
 // Monde 3D de course (three.js) : sentier, relief, forêt, coureurs, caméra derrière le joueur.
 import * as THREE from './three.module.min.js';
+import { setupPost, windify, setupLife, lifeFrame, loopTerrain, settleOnTerrain, addCrowd, crowdFrame } from './world-fx.js';
 
 const STEP = 4; // m entre deux points du tracé
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)) >>> 0) / 4294967296; }
@@ -36,6 +37,28 @@ const texBirch = () => canvasTex('birch', 64, 256, (g, w, h) => { const r = rng(
 const texCloud = () => canvasTex('cloud', 256, 128, (g, w, h) => { const r = rng(15); for (let i = 0; i < 14; i++) { const x = 40 + r() * (w - 80), y = 50 + r() * 40, rad = 22 + r() * 34, gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 6.29); g.fill(); } }, false);
 const texGlow = () => canvasTex('glow', 128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,.95)'); gr.addColorStop(0.32, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, false);
 
+// foulée humaine : t de 0 à 1 sur une foulée (jambe droite : contact à 0, jambe gauche à 0,5).
+// Hanche : flexion vers l'avant = rotation négative ; genou et cheville : flexion = positive. f : 0 trot, 1 course rapide.
+const G_ = (t, c, w) => { const d = ((t - c + 1.5) % 1) - 0.5; return Math.exp(-(d / w) * (d / w)); };
+function gaitLeg(t, run, f) {
+  if (run) {
+    const hipA = (0.45 + 0.2 * f), hip = -0.17 - hipA * Math.cos(2 * Math.PI * (t - 0.86)); // extension à la poussée, flexion avant le contact
+    const knee = 0.5 * G_(t, 0.16, 0.09) + (1.55 + 0.45 * f) * G_(t, 0.72, 0.13) + 0.2; // amorti au contact, grand repli en phase aérienne
+    const ank = 0.22 * G_(t, 0.3, 0.1) * -1 + (0.42 + 0.1 * f) * G_(t, 0.55, 0.06) - 0.12 * G_(t, 0.9, 0.08); // dorsiflexion, poussée, pied qui se pose
+    return [hip, knee, ank];
+  }
+  const hip = -0.12 - 0.32 * Math.cos(2 * Math.PI * (t - 0.88)), knee = 0.2 * G_(t, 0.12, 0.08) + 1.05 * G_(t, 0.72, 0.12) + 0.06, ank = 0.3 * G_(t, 0.6, 0.06) - 0.1 * G_(t, 0.05, 0.08);
+  return [hip, knee, ank];
+}
+function gait(t, run, f) {
+  const R0 = gaitLeg(t, run, f), L0 = gaitLeg((t + 0.5) % 1, run, f), c = Math.cos(2 * Math.PI * (t - 0.86));
+  return { legs: [R0, L0],
+    arm: (run ? 0.42 + 0.25 * f : 0.28) * c, // le bras opposé suit la jambe
+    elb: (run ? 0.18 : 0.1) * Math.cos(2 * Math.PI * (t - 0.86) * 2),
+    twist: (run ? 0.1 : 0.06) * c, pelv: (run ? 0.09 : 0.07) * c,
+    bob: run ? (0.035 + 0.03 * f) * (0.5 + 0.5 * Math.cos(4 * Math.PI * (t - 0.42))) : 0.022 * (0.5 + 0.5 * Math.cos(4 * Math.PI * (t - 0.32))),
+    sway: (run ? 0.018 : 0.025) * Math.sin(2 * Math.PI * (t - 0.15)) };
+}
 // décor en matériaux physiques (reflets du ciel, rugosité) : chaque Lambert devient un Standard équivalent
 const STD = new WeakMap();
 function toStd(m) {
@@ -54,6 +77,7 @@ const texTrail = () => canvasTex('trail', 512, 512, (g, w, h) => { speckle(g, w,
   const r = rng(22); g.globalAlpha = 0.18; g.strokeStyle = '#7d6e5c'; g.lineWidth = 3; for (let i = 0; i < 5; i++) { g.beginPath(); const x0 = 40 + r() * 176; g.moveTo(x0, 0); for (let y = 0; y <= h; y += 32) g.lineTo(x0 + Math.sin(y * 0.05 + i) * 10, y); g.stroke(); } g.globalAlpha = 1; });
 const texAsphalt = () => canvasTex('asphalt', 256, 256, (g, w, h) => speckle(g, w, h, '#cfcfcf', [[4200, ['#a9a9a9', '#e6e6e6', '#8f8f8f', '#bdbdbd'], 1, 2, 0.9], [200, ['#777777'], 1, 3, 0.6]], 23));
 
+const safeFx = f => { try { f(); } catch (e) { console.warn('effet 3D', e); } };
 function makeRunner(color, { ghost = false, gear = null, bike = false } = {}) {
   const g = new THREE.Group();
   const mat = (c, ro = 0.75) => ghost ? new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.33, depthWrite: false }) : new THREE.MeshStandardMaterial({ color: c, roughness: ro, metalness: 0 });
@@ -84,18 +108,19 @@ function makeRunner(color, { ghost = false, gear = null, bike = false } = {}) {
     const knee = new THREE.Group(); knee.position.y = -0.42; hip.add(knee);
     const shin = cap(0.06, 0.3, skin); shin.position.y = -0.2; knee.add(shin);
     const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.055, 0.07, 10), shoe); sock.position.y = -0.36; knee.add(sock);
-    const foot = cap(0.055, 0.15, shoe, 1.15, 1); foot.rotation.x = Math.PI / 2; foot.position.set(0, -0.43, 0.05); knee.add(foot);
-    g.add(hip); legs.push({ hip, knee });
+    const ankle = new THREE.Group(); ankle.position.y = -0.39; knee.add(ankle); // cheville : le pied déroule
+    const foot = cap(0.055, 0.15, shoe, 1.15, 1); foot.rotation.x = Math.PI / 2; foot.position.set(0, -0.04, 0.05); ankle.add(foot);
+    g.add(hip); legs.push({ hip, knee, ankle });
     const sh = new THREE.Group(); sh.position.set(side * 0.235, 1.43, 0);
     const up = cap(0.05, 0.2, skin); up.position.y = -0.13; sh.add(up);
     const sleeve = cap(0.062, 0.06, shirt); sleeve.position.y = -0.05; sh.add(sleeve);
-    const elbow = new THREE.Group(); elbow.position.y = -0.27; elbow.rotation.x = bike ? 0 : -1.35; sh.add(elbow); // bras plié comme un coureur
+    const elbow = new THREE.Group(); elbow.position.y = -0.27; elbow.rotation.x = bike ? 0 : -1.35; sh.add(elbow); sh.userData.elbow = elbow; // bras plié comme un coureur
     const fore = cap(0.043, 0.19, skin); fore.position.y = -0.12; elbow.add(fore);
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), skin); hand.position.y = -0.25; elbow.add(hand);
     sh.rotation.z = side * 0.08; g.add(sh); arms.push(sh);
   }
   torso.rotation.x = bike ? 0 : 0.08; // léger penché vers l'avant
-  g.userData = { legs, arms, phase: Math.random() * 6.28 };
+  g.userData = { legs, arms, torso, hips, head, neck, phase: Math.random() * 6.28 };
   if (bike) { // cycliste : vélo sous le coureur, buste penché, mains au guidon
     const fr = mat(color), dark = mat(0x1d232b), wheels = [];
     for (const z of [-0.52, 0.52]) { const wh = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.035, 6, 20), dark); wh.rotation.y = Math.PI / 2; wh.position.set(0, 0.36, z); g.add(wh); wheels.push(wh); }
@@ -120,6 +145,7 @@ export class World3D {
     this.winter = opts.winter != null ? opts.winter : (wx && wx.sky === 'snow') || (month <= 2 || month === 11);
     const tod = wx ? wx.tod : ((hour >= 17 || hour < 7) ? 'sunset' : 'day');
     this.dusk = tod === 'sunset' || tod === 'night' || tod === 'dawn'; this.night = tod === 'night';
+    this.fxLevel = opts.fx || 'moyenne';
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: !!opts.loop }); // circuit : vue de très loin, sans scintillement du sol
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -177,7 +203,7 @@ export class World3D {
     } catch (e) {}
     this.runners = new Map();
     this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.camInit = false;
-    this.resize = () => { const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); };
+    this.resize = () => { const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.post) this.post.setSize(w, h); };
     this.ro = new ResizeObserver(this.resize); this.ro.observe(container); this.resize();
     this.focus = null; this.last = performance.now(); this.running = true;
     const loop = () => { if (!this.running) return; this.frame(); this.raf = requestAnimationFrame(loop); };
@@ -337,10 +363,10 @@ export class World3D {
         if (!win && r() < 0.45) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 0.4 + r() * 4); for (let f = 0; f < 3; f++) { place(flowers, i, lat, 1.4, 1, 1); flowC.push(pick(FLOW, r())); } }
         if (r() < 0.025) { const side = r() < 0.5 ? -1 : 1; place(logs, i, side * (HW + 3 + r() * 10), 2, 0.8 + r() * 0.5, 1); }
       }
-      const inst = (geo, mtl, arr, cols) => { if (!arr.length) return; const im = new THREE.InstancedMesh(geo, mtl, arr.length); arr.forEach((m, k) => { im.setMatrixAt(k, m); if (cols) im.setColorAt(k, cols[k]); }); im.computeBoundingSphere(); grp.add(im); };
-      inst(trunkGeo, mTrunk, firs); tierGeo.forEach((g, t) => inst(g, mCone, firs, firC.map(c => c.clone().multiplyScalar(1 + t * 0.07)))); if (win) inst(capGeo, mCap, firs);
-      inst(birchGeo, mBirch, birches); crownGeo.forEach((g, t) => inst(g, mLeaf, birches, leafC.map(c => c.clone().multiplyScalar(1 - t * 0.06))));
-      inst(rockGeo, mRock, rocks, rockC); inst(bushGeo, mBush, bushes, bushC); inst(grassGeo, mGrass, grass, grassC); inst(flowerGeo, mFlower, flowers, flowC); inst(logGeo, mLog, logs);
+      const inst = (geo, mtl, arr, cols, sway) => { if (!arr.length) return; const im = new THREE.InstancedMesh(geo, mtl, arr.length); arr.forEach((m, k) => { im.setMatrixAt(k, m); if (cols) im.setColorAt(k, cols[k]); }); im.computeBoundingSphere(); if (sway) im.userData.sway = sway; grp.add(im); };
+      inst(trunkGeo, mTrunk, firs, null, 0.25); tierGeo.forEach((g, t) => inst(g, mCone, firs, firC.map(c => c.clone().multiplyScalar(1 + t * 0.07)), 0.25)); if (win) inst(capGeo, mCap, firs, null, 0.25);
+      inst(birchGeo, mBirch, birches, null, 0.3); crownGeo.forEach((g, t) => inst(g, mLeaf, birches, leafC.map(c => c.clone().multiplyScalar(1 - t * 0.06)), 0.3));
+      inst(rockGeo, mRock, rocks, rockC); inst(bushGeo, mBush, bushes, bushC, 2.5); inst(grassGeo, mGrass, grass, grassC, 14); inst(flowerGeo, mFlower, flowers, flowC, 12); inst(logGeo, mLog, logs);
       grp.userData.d0 = a * STEP; grp.userData.d1 = b * STEP;
       W.add(grp); this.chunks.push(grp);
     }
@@ -450,7 +476,11 @@ export class World3D {
     let seaM;
     if (water) { seaM = new THREE.MeshStandardMaterial({ color: TH.sea, roughness: 0.14, metalness: 0.05, normalMap: waterNormals(), normalScale: new THREE.Vector2(0.35, 0.35) }); seaM.normalMap.repeat.set(SZ / 9, SZ / 9); this.waterM = seaM; }
     else { const tx = (win ? texSnow() : texGrass()).clone(); tx.needsUpdate = true; tx.repeat.set(SZ / 7, SZ / 7); seaM = new THREE.MeshStandardMaterial({ color: win ? 0xe6edf4 : 0x557f3e, map: tx, roughness: 0.95 }); }
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), seaM); sea.rotation.x = -Math.PI / 2; sea.position.set(B.cx, water ? -0.4 : -0.02, B.cz); sea.userData.ground = true; W.add(sea);
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), seaM); sea.rotation.x = -Math.PI / 2; sea.position.set(B.cx, water ? -0.4 : -0.06, B.cz); sea.userData.ground = true; W.add(sea);
+    if (!water && this.fxLevel !== 'basse') { // vallons et versants autour du sentier (le sol lointain reste plat jusqu'à l'horizon)
+      const tx = (win ? texSnow() : texGrass()).clone(); tx.needsUpdate = true;
+      loopTerrain(this, W, { HW: road ? 2.2 : 1.7, amp: VK === 'sommets' ? 26 : 10, seed: (this.course.D || 7) % 97, map: tx, color: win ? 0xe6edf4 : 0x557f3e, high: win ? (VK === 'sommets' ? 0xc5cfda : 0xdfe7ef) : (VK === 'sommets' ? 0x6f7466 : 0x3f6b33) });
+    }
     const blobs = []; const blobG = new THREE.CircleGeometry(1, 18); blobG.rotateX(-Math.PI / 2);
     for (let i = 0; i < n; i += 2) for (const sd of [-1, 1]) { if (P.y[i] > 8) continue; const [x, z] = sideAt(i, sd * (3 + r() * 9)); put(blobs, x + (r() - 0.5) * 4, 0, z + (r() - 0.5) * 4, r() * 6.28, 7 + r() * 8, 1, 5 + r() * 7); }
     // les manèges : une grande roue et des carrousels sur leurs îles, dans les grands espaces libres
@@ -525,9 +555,10 @@ export class World3D {
     if (VK === 'foret' && !win) { // forêt d'automne : feuillus orange, rouges et jaunes parmi quelques sapins
       const dec = firs.filter((_, k) => k % 3), fir2 = firs.filter((_, k) => !(k % 3)), AC = [0xe0672a, 0xd8442f, 0xf2b632, 0xc9551f, 0xa8321f].map(c => new THREE.Color(c));
       const crown = new THREE.IcosahedronGeometry(1.7, 1); crown.translate(0, 3.2, 0); const tr2 = new THREE.CylinderGeometry(0.18, 0.26, 2.2, 6); tr2.translate(0, 1.1, 0);
-      inst(tr2, lam(0x5a3f2a), dec); inst(crown, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), dec, dec.map((_, k) => AC[k % AC.length]));
-      inst(trunkGeo, lam(0x5a3f2a), fir2); inst(coneGeo, lam(0x24533a), fir2);
-    } else { inst(trunkGeo, lam(0x5a3f2a), firs); inst(coneGeo, lam(0x24533a), firs); if (win) inst(capGeo, lam(0xf4f7fa), firs); }
+      const sw = (im, a) => { if (im) im.userData.sway = a; };
+      sw(inst(tr2, lam(0x5a3f2a), dec), 0.3); sw(inst(crown, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), dec, dec.map((_, k) => AC[k % AC.length])), 0.3);
+      sw(inst(trunkGeo, lam(0x5a3f2a), fir2), 0.25); sw(inst(coneGeo, lam(0x24533a), fir2), 0.25);
+    } else { const sw = (im, a) => { if (im) im.userData.sway = a; }; sw(inst(trunkGeo, lam(0x5a3f2a), firs), 0.25); sw(inst(coneGeo, lam(0x24533a), firs), 0.25); if (win) sw(inst(capGeo, lam(0xf4f7fa), firs), 0.25); }
     const hG = new THREE.BoxGeometry(5, 4, 5); hG.translate(0, 2, 0); const rG = new THREE.ConeGeometry(4.1, 2.8, 4); rG.rotateY(Math.PI / 4); rG.translate(0, 5.4, 0);
     const winG = new THREE.BoxGeometry(5.06, 1, 1.2); winG.translate(0, 2.4, 0);
     inst(hG, new THREE.MeshLambertMaterial({ color: 0xffffff }), houses, hcol); inst(rG, lam(0xe0452f), roofs); inst(winG, glow(0xffd877), houses); // fenêtres éclairées
@@ -718,8 +749,11 @@ export class World3D {
     for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 6, 5), new THREE.MeshBasicMaterial({ color: [0xffd84a, 0xff4d5e, 0x3fe0ff][k % 3] })); b.position.set(Math.cos(a) * (R + 0.95), 4.65, Math.sin(a) * (R + 0.95)); rot.add(b); }
     g.add(rot); g.position.set(x, 0, z); W.add(g); this.spin.push({ o: rot, ax: 'y', v: 0.35 });
   }
-  finishWorld() { // matériaux physiques, puis ombres : tout reçoit, les petits objets en projettent
+  finishWorld() { // relief, matériaux physiques, vent, vie (buée, traces), image de cinéma, puis ombres
+    if (this.world && this.hAt) safeFx(() => settleOnTerrain(this, this.world));
     if (this.world) this.world.traverse(o => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(toStd) : toStd(o.material); });
+    safeFx(() => windify(this)); safeFx(() => setupLife(this));
+    if (!this.post) this.post = setupPost(this, this.fxLevel);
     if (!this.hq || !this.world) return;
     this.world.traverse(o => { if (!o.isMesh) return; o.receiveShadow = true; const g = o.geometry, t = g && g.type;
       if (t === 'PlaneGeometry' || t === 'CircleGeometry' || o.userData.ground) return; if (!g.boundingSphere) g.computeBoundingSphere(); if (o.isInstancedMesh || (g.boundingSphere && g.boundingSphere.radius < 25)) o.castShadow = true; });
@@ -742,6 +776,7 @@ export class World3D {
       for (const sx of [-0.6, 0.7]) { const j = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.4, 0.22), jug); j.position.set(sx, 1.19, -0.2); g.add(j); }
       g.position.set(p.x + Math.cos(p.h) * lat, this.P.loop ? 0 : p.y, p.z - Math.sin(p.h) * lat); g.rotation.y = p.h + Math.PI / 2; W.add(g);
     }
+    if (this.fxLevel !== 'basse') safeFx(() => addCrowd(this, W)); // spectateurs au départ, à l'arrivée et aux ravitos, bénévoles dans les virages
   }
   // vue d'ensemble du circuit au départ, puis zoom jusqu'au coureur ; un toucher l'abrège
   lightProg(f) { // au fil des tours, le soleil baisse et la lumière se réchauffe (fin d'après-midi) ; la nuit ne change pas
@@ -795,7 +830,8 @@ export class World3D {
     if (raw < 0.5) { this.fN = (this.fN || 0) + 1; this.fS = (this.fS || 0) + raw; }
     if (this.fN >= 90 || this.fS > 3) {
       const avg = this.fS / this.fN, pr = this.renderer.getPixelRatio(); this.fN = 0; this.fS = 0;
-      if (avg > 0.029 && pr > 1) { this.renderer.setPixelRatio(Math.max(1, pr - 0.5)); this.resize(); this.lowQ = true; }
+      if (avg > 0.029 && this.post) { const lv = this.post.level === 'haute' ? 'moyenne' : 'basse'; this.post = lv === 'basse' ? null : setupPost(this, lv); this.fxLevel = lv; }
+      else if (avg > 0.029 && pr > 1) { this.renderer.setPixelRatio(Math.max(1, pr - 0.5)); this.resize(); this.lowQ = true; }
       else if (avg > 0.031 && this.renderer.shadowMap.enabled) { this.renderer.shadowMap.enabled = false; this.scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); }); this.lowQ = true; }
     }
     if (!this.P) { this.renderer.render(this.scene, this.camera); return; }
@@ -816,13 +852,16 @@ export class World3D {
         if (id === this.focus) focus = r;
         continue;
       }
-      const cad = v > 0.5 ? (v < 6.3 ? 1.7 : 2.55 + (v - 8) * 0.05) : 0, amp = v > 0.5 ? (v < 6.3 ? 0.45 : Math.min(0.95, 0.55 + v * 0.03)) : 0;
-      u.phase += dtA * cad * Math.PI * 2;
-      const s = Math.sin(u.phase);
-      u.legs[0].hip.rotation.x = s * amp; u.legs[1].hip.rotation.x = -s * amp;
-      u.legs[0].knee.rotation.x = Math.max(0, -Math.cos(u.phase)) * amp * 1.3; u.legs[1].knee.rotation.x = Math.max(0, Math.cos(u.phase)) * amp * 1.3;
-      u.arms[0].rotation.x = -s * amp * 0.8; u.arms[1].rotation.x = s * amp * 0.8;
-      r.obj.position.y += Math.abs(Math.cos(u.phase)) * 0.05 * (v > 6.3 ? 1 : 0.3);
+      // foulée : courbes d'angles mesurées en biomécanique (hanche, genou, cheville, bassin, buste, bras), course ou marche
+      const run = v >= 6.3, cad = v > 0.5 ? (run ? 1.35 + v * 0.018 : 0.78 + v * 0.05) : 0; // foulées (2 pas) par seconde
+      u.phase = (u.phase + dtA * cad) % 1; u.k = (u.k ?? 0) + ((v > 0.5 ? 1 : 0) - (u.k ?? 0)) * Math.min(1, dtA * 4); // fondu à l'arrêt
+      const g2 = gait(u.phase, run, Math.min(1, Math.max(0, (v - 6) / 10))), K = u.k;
+      for (let L = 0; L < 2; L++) { const q = g2.legs[L]; u.legs[L].hip.rotation.x = q[0] * K; u.legs[L].knee.rotation.x = q[1] * K + 0.06; if (u.legs[L].ankle) u.legs[L].ankle.rotation.x = q[2] * K; }
+      u.arms[0].rotation.x = g2.arm * K; u.arms[1].rotation.x = -g2.arm * K;
+      for (const a of u.arms) if (a.userData.elbow) a.userData.elbow.rotation.x = -(run ? 1.45 : 0.45) - g2.elb * K;
+      if (u.torso) { u.torso.rotation.y = g2.twist * K; u.torso.rotation.x = (run ? 0.1 + 0.08 * Math.min(1, v / 18) : 0.04) * K; }
+      if (u.hips) u.hips.rotation.y = -g2.pelv * K;
+      u.lastBob = g2.bob * K; r.obj.position.y += g2.bob * K; r.obj.position.x += Math.cos(p.h) * g2.sway * K; r.obj.position.z -= Math.sin(p.h) * g2.sway * K;
       if (id === this.focus) focus = r;
     }
     if (focus) {
@@ -875,7 +914,9 @@ export class World3D {
     if (this.skyG) { this.skyG.position.copy(this.camera.position); if (this.clouds) for (const c of this.clouds) { c.userData.a += dt * 0.004; c.position.x = Math.cos(c.userData.a) * c.userData.d; c.position.z = Math.sin(c.userData.a) * c.userData.d; } }
     if (focus && this.P.loop && this.course && this.course.D) this.lightProg(focus.shown / this.course.D);
     if (this.hq && this.sun && focus) { const p = focus.obj.position; this.sun.target.position.copy(p); this.sun.position.copy(p).addScaledVector(this.sunDir, 150); }
-    this.renderer.render(this.scene, this.camera);
+    if (this.fxTime) this.fxTime.value = now / 1000;
+    lifeFrame(this, dtA); crowdFrame(this, dt);
+    if (this.post) this.post.render(); else this.renderer.render(this.scene, this.camera);
     if (this.onFrame) try { this.onFrame(this.renderer.domElement); } catch (e) {} // diffusion vers le projecteur : l'image vient d'être dessinée
   }
   dispose() {
