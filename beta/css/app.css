@@ -675,3 +675,5 @@ body.casting #arena.raceOn #castPad{display:grid;position:absolute;left:50%;top:
 @media (max-width:560px){.connMain{grid-template-columns:1fr}}
 #sbTmRow.hide + .sbRow{border-top:0;padding-top:0}
 #connectCard{display:block!important}#connectCard>.connMain{display:grid!important;grid-template-columns:2fr 1fr}#connMain #tmBtns,.connMain #tmBtns{display:block!important}@media (max-width:560px){#connectCard>.connMain{grid-template-columns:1fr}}
+.connTip{margin:10px 2px 0;font-size:13px;color:var(--mut,#6b747c);line-height:1.45}.connTip a{color:var(--blue);font-weight:700;white-space:nowrap}
+.connAlt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:14px}.connAlt span{color:var(--mut,#6b747c);margin-right:2px}.connAlt button{flex:0 0 auto;padding:8px 12px;font-size:14px}
