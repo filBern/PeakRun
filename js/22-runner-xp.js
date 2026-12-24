@@ -1,7 +1,7 @@
-/* PeakRun · Expérience coureur : pouls cible, vue géante, bilan, radio, énergie, ambiance */
+/* PeakRun · Expérience coureur : pouls cible, vue géante, bilan, énergie, ambiance */
 /* ================= Expérience coureur =================
    Pouls cible (vitesse ajustée pour rester dans une zone), vue géante, fantôme en séance, bilan avec courbes,
-   radio de La Cabane à Bestiole, énergie et attaques en course, choix de l'ambiance 3D.
+   énergie et attaques en course, choix de l'ambiance 3D.
    Le pilotage passe toujours par setTarget (bornes clampS / clampI) et STOP reste à un geste. */
 
 /* ---------- Zones de pouls ---------- */
@@ -125,15 +125,15 @@ function xpRowEl() {
   let r = $('xpRow'); if (r) return r;
   const f = $('btnFocus'); if (!f) return null;
   r = document.createElement('div'); r.id = 'xpRow'; r.className = 'xpRow hide';
-  r.innerHTML = '<button id="xpGiant">🔍 Vue géante</button><button id="xpHz">❤ Pouls cible</button><button id="xpRadio">📻 Radio</button>';
+  r.innerHTML = '<button id="xpGiant">🔍 Vue géante</button><button id="xpHz">❤ Pouls cible</button>';
   f.after(r);
   const gl = document.createElement('div'); gl.id = 'ghostLine'; const sn = $('segNext'); if (sn) sn.after(gl);
   $('xpGiant').onclick = () => { run.giant = true; settings.giant = true; saveSettings(); render(); };
-  $('xpHz').onclick = hzSheet; $('xpRadio').onclick = () => radioOpen();
+  $('xpHz').onclick = hzSheet;
   return r;
 }
 (function () {
-  extend('render', 'boutons Vue géante, Pouls cible, Radio ; écart avec le fantôme', function (r0) {
+  extend('render', 'boutons Vue géante et Pouls cible ; écart avec le fantôme', function (r0) {
     const out = r0();
     safe(() => {
       const r = xpRowEl(); if (r) r.classList.toggle('hide', !run.w);
@@ -191,56 +191,6 @@ function xpCompare(cur, prevPts, prevH) {
   });
 })();
 
-/* ---------- Radio de La Cabane à Bestiole ---------- */
-const RADIO_MOODS = [
-  { k: 'facile', nm: 'Facile et longues sorties', why: 'Doux et régulier, pour rester en endurance', cats: ['Folk & Fireside', 'Indie & Dreamy', 'Jazz & Soul'] },
-  { k: 'cotes', nm: 'Côtes et tempo', why: 'Du rock qui pousse dans les montées', cats: ['Classic Rock', 'Made in Québec'] },
-  { k: 'sprint', nm: 'Sprints et relances', why: 'Groove et rythmes des îles pour les efforts courts', cats: ['Groove & Disco', 'Caribbean & Martinique'] }
-];
-let RADIO = { data: null, list: null };
-async function radioData() {
-  if (RADIO.data) return RADIO.data;
-  const r = await fetch('https://filbern.github.io/PersonalRadio/data.json', { cache: 'no-store' }); if (!r.ok) throw new Error('liste introuvable');
-  return (RADIO.data = await r.json());
-}
-function radioTracks(D, mood) {
-  const all = [...(D.mesMix || []).flatMap(m => m.pistes || []), ...(D.playlists || []).flatMap(p => p.pistes || [])];
-  const seen = new Set(), L = all.filter(p => p && p.yt && mood.cats.includes(p.categorie) && !seen.has(p.yt) && seen.add(p.yt));
-  for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
-  return L.slice(0, 40);
-}
-async function radioOpen() {
-  let sh = $('radioSheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'radioSheet'; sh.className = 'sheet hide'; sh.innerHTML = '<div class="sheetBox" id="radioBox"></div>'; document.body.appendChild(sh); }
-  $('radioBox').innerHTML = '<h3 style="margin:0 0 6px">📻 Radio</h3><p class="hint">Chargement des listes de La Cabane à Bestiole…</p>';
-  sh.classList.remove('hide');
-  let D; try { D = await radioData(); } catch (e) { $('radioBox').innerHTML = '<h3>📻 Radio</h3><p class="hint">Je n\'arrive pas à charger les listes (pas de réseau ?).</p><div class="row"><button id="rdClose">Fermer</button></div>'; $('rdClose').onclick = () => sh.classList.add('hide'); return; }
-  const pls = (D.playlists || []).filter(p => (p.pistes || []).some(x => x.yt));
-  $('radioBox').innerHTML = `<h3 style="margin:0 0 6px">📻 Radio</h3><p class="hint" style="margin:0 0 6px">Tes listes de La Cabane à Bestiole, classées selon l'effort. La musique joue en petit en haut de l'écran.</p>
-    <div class="rdList">${RADIO_MOODS.map(m => `<button data-m="${m.k}"><span>${m.k === 'facile' ? '🌿' : m.k === 'cotes' ? '⛰' : '⚡'}</span><span><b>${m.nm}</b><small>${m.why}</small></span></button>`).join('')}
-    ${pls.length ? '<div class="stats" style="margin-top:12px;font-weight:700">Listes de la semaine</div>' + pls.map((p, k) => `<button data-p="${k}"><span style="width:12px;height:12px;border-radius:50%;background:${esc(p.couleur || '#888')};flex:none"></span><span><b>${esc(p.nom)}</b><small>${esc(p.humeur || '')}</small></span></button>`).join('') : ''}</div>
-    <div class="row" style="margin-top:12px">${$('radioBar') && !$('radioBar').classList.contains('hide') ? '<button id="rdStop">Arrêter la radio</button>' : ''}<button id="rdClose">Fermer</button></div>`;
-  $('rdClose').onclick = () => sh.classList.add('hide');
-  if ($('rdStop')) $('rdStop').onclick = () => { radioStop(); sh.classList.add('hide'); };
-  $('radioBox').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const m = RADIO_MOODS.find(x => x.k === b.dataset.m); radioPlay(m.nm, radioTracks(D, m)); sh.classList.add('hide'); });
-  $('radioBox').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = pls[+b.dataset.p]; radioPlay(p.nom, p.pistes.filter(x => x.yt)); sh.classList.add('hide'); });
-}
-function radioPlay(name, tracks) {
-  if (!tracks.length) return toast('Cette liste est vide pour l\'instant.');
-  safe(() => { if (typeof MUS !== 'undefined' && MUS.open) musicPanel(false); }); // une seule musique à la fois
-  let bar = $('radioBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'radioBar'; bar.className = 'hide'; document.body.appendChild(bar); }
-  const ids = tracks.map(t => t.yt), first = ids[0];
-  const src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(first)}?autoplay=1&playsinline=1&rel=0&playlist=${ids.slice(1, 50).map(encodeURIComponent).join(',')}`;
-  bar.innerHTML = `<iframe src="${src}" allow="autoplay; encrypted-media" title="Radio"></iframe><div class="rbT"><b>📻 ${esc(name)}</b><span>${ids.length} titres · ${esc(tracks[0].artiste || '')}</span></div><button id="rbList" title="Changer de liste">☰</button><button id="rbStop" title="Arrêter">✕</button>`;
-  bar.classList.remove('hide'); document.body.classList.add('radioOn');
-  $('rbStop').onclick = radioStop; $('rbList').onclick = () => radioOpen();
-}
-function radioStop() { const b = $('radioBar'); if (b) { b.innerHTML = ''; b.classList.add('hide'); } document.body.classList.remove('radioOn'); }
-function radioButtons() {
-  const sb = $('setupBar');
-  if (sb && !$('sbRadio')) { const r = document.createElement('div'); r.className = 'sbRow'; r.innerHTML = '<span class="sbIco">📻</span><div class="sbTx"><b>Radio</b><span>Listes de La Cabane à Bestiole</span></div><button id="sbRadio">Ouvrir</button>'; sb.appendChild(r); $('sbRadio').onclick = () => radioOpen(); }
-  const top = $('aMus') || $('aCam'); if (top && !$('aRadio')) { const b = document.createElement('button'); b.className = 'glass'; b.id = 'aRadio'; b.title = 'Radio'; b.style.cssText = 'color:#fff;font-size:18px;padding:8px 11px'; b.textContent = '📻'; top.after(b); b.onclick = () => radioOpen(); }
-}
-setTimeout(() => safe(radioButtons), 50);
 
 /* ---------- Courses : énergie et attaques ---------- */
 const ATK = { sec: 30, boost: 1.5, cost: 30, min: 35 };
