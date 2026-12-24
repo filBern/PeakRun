@@ -677,3 +677,20 @@ body.casting #arena.raceOn #castPad{display:grid;position:absolute;left:50%;top:
 #connectCard{display:block!important}#connectCard>.connMain{display:grid!important;grid-template-columns:2fr 1fr}#connMain #tmBtns,.connMain #tmBtns{display:block!important}@media (max-width:560px){#connectCard>.connMain{grid-template-columns:1fr}}
 .connTip{margin:10px 2px 0;font-size:13px;color:var(--mut,#6b747c);line-height:1.45}.connTip a{color:var(--blue);font-weight:700;white-space:nowrap}
 .connAlt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:14px}.connAlt span{color:var(--mut,#6b747c);margin-right:2px}.connAlt button{flex:0 0 auto;padding:8px 12px;font-size:14px}
+/* répertoire d'entraînements */
+#wlist{display:none!important}
+#t-prog #progMap,#t-prog #planBars,#t-prog .wk,#t-prog #days,#t-prog>p.hint{display:none!important}
+#t-prog{margin-top:14px}
+#rep{margin-bottom:12px}
+.repHead{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:2px 2px 10px}.repHead b{display:block;font-size:20px}.repHead span{font-size:13px;color:var(--mut)}.repHead button{flex:0 0 auto}
+.repF{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.repF>span{font-size:12px;font-weight:700;color:var(--mut);width:46px}
+.repF .chip{background:#fff;color:var(--ink,#1d2328);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600}.repF .chip.on{background:#145c65;color:#fff;border-color:#145c65}.repF .chip small{opacity:.6;font-weight:500}
+.repN{font-size:13px;color:var(--mut);margin:8px 2px}.repN a{color:var(--blue)}
+.repList{display:flex;flex-direction:column;gap:6px}
+.repW{background:#fff;border:1px solid var(--line);border-radius:14px;transition:box-shadow .3s}.repW.repPick{box-shadow:0 0 0 3px #f0a33a}
+.repW summary{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer}.repW summary::-webkit-details-marker{display:none}
+.repIco{font-size:20px;width:28px;text-align:center}.repTx{flex:1;min-width:0}.repTx b{display:block;font-size:15px}.repTx small{font-size:12px;color:var(--mut)}
+.repGo{flex:0 0 auto;padding:8px 14px}
+.repMore{padding:0 12px 12px 50px}.repMore .why{font-size:12px;margin:6px 0}.repCopy{padding:6px 12px;font-size:13px}
+@media (max-width:560px){.repHead{flex-direction:column;align-items:stretch}.repF>span{width:100%}.repMore{padding-left:12px}}
+.repF .chip.zero{opacity:.45}
