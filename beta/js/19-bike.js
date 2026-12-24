@@ -249,7 +249,7 @@ function renderBike() {
   });
 })();
 $('btnBike').onclick = () => connectBike(false);
-$('btnBikeDemo').onclick = () => connectBike(true);
+$('btnBikeDemo').onclick = e => { e && e.preventDefault && e.preventDefault(); connectBike(true); };
 
 (function () { // annonces vocales des séances vélo : watts et cadence
   extend('segSpeech', 'vélo : annonces en watts et cadence', function (v0, s, first) {
