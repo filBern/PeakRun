@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f3f6f8">
+<title>PeakRun</title>
+<meta name="apple-mobile-web-app-title" content="PeakRun">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="stylesheet" href="css/app.css">
+
+</head>
+<body>
+<main>
+<header>
+  <h1 class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="17" fill="#126c76"/><path d="M7 46 28 14l13 20 8-12 10 17-7 1-4-7-8 13-12-20-13 20Z" fill="#fff"/><path d="M15 54c13-1 21-5 29-10 5-3 10-4 15-4v6c-7 0-11 2-16 5-8 5-17 8-28 9Z" fill="#f0ae56"/></svg><span>PEAKRUN<small>S'entraîner pour grimper</small></span></h1>
+  <div style="display:flex;gap:8px;align-items:center"><span class="pill hrChip hide" style="color:#ff6b6b"></span><button class="pill" id="btnProf"></button><div id="status" class="pill"><span class="dot"></span><span id="statusTx">Déconnecté</span></div></div>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-t="car" class="on"><span class="ti">🏆</span><span class="tl">Carrière</span></button><button data-t="prog"><span class="ti">🏃</span><span class="tl">Entraînement</span></button><button data-t="race"><span class="ti">🏁</span><span class="tl">Courses</span></button><button data-t="gear"><span class="ti">🎽</span><span class="tl">Vestiaire</span></button><button data-t="hist"><span class="ti">📓</span><span class="tl">Journal</span></button><button data-t="set"><span class="ti">⚙️</span><span class="tl">Réglages</span></button>
+</nav>
+<div class="chips hide" id="trainNav"><button class="chip on" data-sub="prog">📅 Programme</button><button class="chip" data-sub="lib">⏱ Séances</button><button class="chip" data-sub="mus">💪 Muscu</button><button class="chip" data-sub="bike">🚴 Vélo</button></div>
+
+<div id="gTop"></div>
+
+<div class="notice" id="notice">
+  <b>Sécurité :</b> attache toujours la pince de la clé de sécurité. Le bouton <b>STOP</b> du tapis fonctionne toujours, et c'est lui qu'il faut utiliser si l'app perd la connexion.
+  Pour le premier essai, reste debout sur les rebords, à côté de la courroie.
+</div>
+
+<div class="card" id="connectCard">
+  <div id="tmBtns">
+  <div class="row" data-tm="ifit"><button class="primary" id="btnConnect">iFit / ProForm / NordicTrack (Bluetooth)</button></div>
+  <div class="row" data-tm="ble" style="margin-top:10px"><button id="btnConnectAny">Autre tapis Bluetooth (détection automatique)</button></div>
+  <div class="row" data-tm="foot" style="margin-top:10px"><button id="btnFoot">Capteur de foulée (Stryd, RunPod…) : lecture seule</button></div>
+  </div>
+  <div class="row" style="margin-top:10px"><button id="btnDemo">Essayer en mode démo</button></div>
+  <div class="row" style="margin-top:10px"><button id="btnAudioOpen">Vieux tapis iFit : brancher par câble audio</button></div>
+  <div class="row" style="margin-top:10px"><button id="btnBike">🚴 Vélo ProForm / NordicTrack iFit (Bluetooth)</button></div>
+  <div class="row" style="margin-top:10px"><button id="btnBikeDemo">🚴 Essayer le vélo en démo</button></div>
+  <div id="audioBox" class="hide" style="margin-top:10px">
+    <p class="hint" style="margin:0 0 8px">Pour les anciens tapis iFit avec une prise audio (sans Bluetooth). Branche un câble audio 3,5 mm de la sortie casque de l'iPad (adaptateur USB-C ou Lightning au besoin) à la prise iFit de la console. Mets le volume de l'iPad <b>au maximum</b> et désactive le mode silencieux. Sur la console, appuie sur le bouton <b>iFit</b>, puis sur <b>START</b> pour lancer la courroie.<br><b>Important :</b> le tapis ne renvoie rien à l'app, et l'app ne peut pas l'arrêter. Pour arrêter, utilise toujours <b>STOP</b> sur la console (ou la clé de sécurité).</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <label style="flex:1;min-width:140px">Code de vitesse<select id="chSp"><option value="mph10">mi/h × 10 (le plus courant)</option><option value="kmh10">km/h × 10</option></select></label>
+      <label style="flex:1;min-width:140px">Code d'inclinaison<select id="chInc"><option value="10">% × 10</option><option value="1">% × 1</option><option value="2">% × 2</option></select></label>
+    </div>
+    <p class="hint" style="margin:8px 0">Test : courroie en marche à vitesse lente, touche un bouton et regarde l'affichage de la console.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button id="chT1">Test : 5 km/h, 0 %</button><button id="chT2">Test : 6,5 km/h, 3 %</button><button id="chT3">Test : 4 km/h, 1 %</button></div>
+    <div class="row" style="margin-top:10px"><button class="primary" id="btnAudio">Utiliser le câble audio</button></div>
+  </div>
+  <p id="bleHint" class="hint"></p>
+  <p class="hint" style="margin-top:4px"><a href="#" id="btnCompat" style="color:var(--blue)">Quels tapis sont compatibles ?</a> FTMS, WalkingPad, FitShow et Domyos sont expérimentaux : reste près du bouton STOP du tapis la première fois.</p>
+</div>
+
+<div class="card" id="setupBar">
+  <div class="sbRow"><span class="sbIco">🏃</span><div class="sbTx"><b>Tapis</b><span id="sbTm">Pas connecté</span></div><button id="sbTmBtn">Connecter</button></div>
+  <div class="sbRow"><span class="sbIco" style="color:#ff6b6b">❤</span><div class="sbTx"><b>Ceinture cardio</b><span id="sbHr">Pas connectée</span></div><button id="sbHrBtn">Connecter</button></div>
+  <div id="sbTry" class="hide" style="margin:4px 0 6px;font-size:13px;color:#e8c547">⚠️ Protocole expérimental : fais d'abord un <a href="#" id="sbTryGo" style="color:var(--blue)">essai de 3 minutes à basse vitesse</a>, debout près du bouton STOP du tapis.</div>
+  <div class="stats" style="font-size:12px;margin-top:4px"><a href="#" id="sbHrSet" style="color:var(--blue)">Seuil et régulateur cardio (Réglages)</a></div>
+</div>
+<section id="live" class="hide">
+  <div class="card">
+    <div class="metrics">
+      <div class="m sp"><div class="l">Vitesse <span id="vPace" style="text-transform:none;letter-spacing:0"></span></div><div class="v"><span id="vSpeed">0.0</span><small class="unitS">km/h</small></div></div>
+      <div class="m in"><div class="l">Inclinaison</div><div class="v"><span id="vInc">0.0</span><small>%</small></div></div>
+      <div class="m"><div class="l">Temps</div><div class="v" id="vTime">0:00</div></div>
+      <div class="m"><div class="l">Distance · D+</div><div class="v"><span id="vDist">0.00</span><small class="unitD">km</small> <small id="vDplus">0 m</small></div></div>
+      <div id="upNext"></div>
+    </div>
+    <div id="todayBox" class="hide"></div>
+    <div class="seg">
+      <div class="segnow"><div style="min-width:0"><div class="next" id="segName">Aucun entraînement</div><div class="segnm" id="segLabel"></div><div class="big" id="segLeft">–</div></div>
+        <div style="text-align:right;flex:none" class="next" id="segTarget"></div></div>
+      <div class="bar"><i id="segBar"></i></div>
+      <div class="next" id="segNext"></div>
+      <div class="prof" id="prof"></div>
+    </div>
+    <div class="ctrl">
+      <button id="spDown">− vit.</button><button id="spUp">+ vit.</button>
+      <button id="inDown">− incl.</button><button id="inUp">+ incl.</button>
+    </div>
+    <div class="row" id="pauseRow" style="margin-top:8px"><button id="btnPause" disabled>Pause</button><button id="btnSkip" disabled>Segment suivant</button></div>
+    <button class="danger stop" id="btnStop">STOP</button>
+    <button id="btnFocus" class="hide"></button>
+    <div id="upNext2"></div>
+    <div id="partialBox" class="hide"></div>
+  </div>
+</section>
+
+<div id="newsBan" class="card hide" style="display:flex;gap:8px;align-items:center;font-size:14px;padding:10px 12px;margin:10px 0"></div>
+
+<p class="hint" id="connHint" style="margin:-4px 4px 12px">Les boutons Démarrer s'activent une fois le tapis connecté (ou en mode démo), tout en haut.</p>
+<section id="t-car"></section>
+<section id="t-gear" class="hide"></section>
+<section id="t-prog" class="hide">
+  <div class="planHead" id="planHead"></div>
+  <div id="planBars"></div>
+  <div class="wk"><button id="wkPrev">‹</button><div class="t"><b id="wkTitle"></b><span id="wkSub"></span></div><button id="wkNext">›</button></div>
+  <div class="card" id="days"></div>
+  <p class="hint">Sorties longues : profils inspirés de vrais sentiers (distance et D+ officiels, forme du tracé approximative), ajustés à la durée prévue et à la phase du plan. Les descentes se font à plat, un peu plus vite : ton tapis ne descend pas sous 0 %.</p>
+</section>
+
+<section id="t-race" class="hide"></section>
+
+<section id="t-mus" class="hide"></section>
+<section id="t-bike" class="hide"></section>
+<section id="t-lib" class="hide">
+  <div class="card wlist" id="wlist"></div>
+  <div class="row" style="margin-top:10px"><button id="btnNew">+ Nouvel entraînement</button></div>
+  <div id="editor" class="hide">
+    <h2 id="edTitle">Modifier</h2>
+    <div class="card">
+      <input id="edName" placeholder="Nom de l'entraînement">
+      <table style="margin-top:10px"><thead><tr><th>Durée</th><th>Vitesse <span class="unitS">km/h</span></th><th>Incl. %</th><th></th></tr></thead><tbody id="edRows"></tbody></table>
+      <p class="hint" style="margin-top:6px">Une vitesse au-dessus de ta vitesse max (Réglages) ou de la limite du tapis sera plafonnée pendant la séance.</p>
+      <div class="row" style="margin-top:10px"><button id="edAdd">+ Segment</button><button id="edRepeat">Répéter les 2 derniers</button></div>
+      <div class="row" style="margin-top:10px"><button id="edCancel">Annuler</button><button id="edDelete">Supprimer</button><button class="primary" id="edSave">Enregistrer</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="t-hist" class="hide"></section>
+
+<section id="t-set" class="hide">
+  <div class="card" style="font-size:14px"><label style="display:flex;gap:10px;align-items:center;font-size:14px;color:inherit"><input type="checkbox" id="sLoop" style="width:auto" onchange="settings.loop3d=this.checked;saveSettings()"> <span><b>🛤 Courses en circuit</b><br><span class="stats">La course 3D devient plusieurs tours d'une piste de jeu, avec ponts et descentes. Même distance et même D+. Décoche pour garder le tracé d'origine.</span></span></label><label style="display:flex;gap:10px;align-items:center;font-size:14px;color:inherit;margin-top:10px"><input type="checkbox" id="sLoopRev" style="width:auto" onchange="settings.loopRev=this.checked;saveSettings()"> <span><b>🔁 Un tour sur deux à l'envers</b><br><span class="stats">Tu croises les autres coureurs, et les descentes deviennent des montées plus courtes et plus raides. La lumière baisse aussi doucement au fil des tours.</span></span></label></div>
+  <div class="card" style="font-size:14px"><b>📴 Hors ligne</b><div class="stats" id="offlineSt" style="margin-top:4px">Vérification…</div></div>
+  <div class="card set">
+    <div><label>Unités</label><select id="sUnit"><option value="kmh">km/h et km</option><option value="mph">mi/h et milles</option></select></div>
+    <div><label>Vitesse max permise (<span class="unitS">km/h</span>)</label><input id="sMax" type="number" step="0.5" inputmode="decimal"></div>
+    <div class="full" style="font-size:14px;margin-top:4px"><b>Tes allures</b> <span style="color:var(--mut)">(<span class="unitS">km/h</span>) : tout le programme s'ajuste dessus</span></div>
+    <div><label>Facile / sortie longue</label><input data-p="facile" type="number" step="0.1" inputmode="decimal"></div>
+    <div><label>Marche rapide en côte</label><input data-p="hike" type="number" step="0.1" inputmode="decimal"></div>
+    <div><label>Allure course (trail 18 km)</label><input data-p="race" type="number" step="0.1" inputmode="decimal"></div>
+    <div><label>Seuil / tempo</label><input data-p="tempo" type="number" step="0.1" inputmode="decimal"></div>
+    <div><label>Intervalles 400–1000 m</label><input data-p="inter" type="number" step="0.1" inputmode="decimal"></div>
+    <div><label>Sprint / accélérations</label><input data-p="sprint" type="number" step="0.1" inputmode="decimal"></div>
+    <div><label>Pas des boutons ± vitesse</label><input id="sStep" type="number" step="0.1" inputmode="decimal"></div>
+    <div><label>Machine</label><div id="sLimits" style="font-size:13px;padding-top:8px;color:var(--mut)">–</div></div>
+    <div><label>Capteur de foulée : correction (%)</label><input id="sFootCal" type="number" step="1" inputmode="decimal" placeholder="100"></div>
+    <div><label>Tapis compatibles</label><button id="btnCompat3" style="width:100%">Voir la liste</button></div>
+  </div>
+  <h2>Annonces et rappels</h2>
+  <div class="card" id="voiceCard">
+    <label class="toggle"><span>Annonces<small>Changements de segment, compte à rebours, côtes, ravitos, ta position en course</small></span><input type="checkbox" id="sVoice"></label>
+    <div style="margin-top:8px"><label>Type d'annonces</label><select id="sCue"><option value="sons">Sons seulement (bips et « ding »)</option><option value="deux">Sons et voix</option><option value="voix">Voix seulement</option></select>
+      <div class="stats" style="margin-top:4px">Bips 3-2-1 puis « ding » au début de chaque segment · trois notes qui montent : ça accélère ou ça monte · qui descendent : récupération · trois bips rapides : ravito ou attention · petite fanfare : arrivée ou record. Pour une voix plus naturelle, télécharge une voix « améliorée » en français dans Réglages de l'iPad › Accessibilité › Contenu énoncé › Voix.</div></div>
+    <label class="toggle"><span>Rappels d'hydratation<small>Aux 20 minutes pendant les séances de plus de 45 min et les courses de 8 km et plus</small></span><input type="checkbox" id="sWater"></label>
+    <div class="row" style="margin-top:6px"><button id="btnVoiceTest">Écouter un exemple</button></div>
+  </div>
+  <h2>Cardio</h2>
+  <div class="card" id="hrCard"></div>
+  <h2>Strava</h2>
+  <div class="card" id="stravaCard"></div>
+  <h2>Pilote automatique</h2>
+  <div class="card" id="apCard"></div>
+  <h2>Sauvegarde</h2>
+  <div class="card">
+    <p class="hint" style="margin:0 0 10px">Un fichier avec tes séances, ton historique, tes plans et tes réglages. Garde-le dans Fichiers ou envoie-le par AirDrop, puis importe-le sur l'autre appareil. La clé API de Claude n'y est jamais incluse.</p>
+    <div class="stats" id="bkLast" style="margin:0 0 8px"></div>
+    <div class="row"><button class="primary" id="btnExportAll">Tout sauvegarder (tous les profils)</button></div>
+    <div class="row" style="margin-top:8px"><button id="btnExport">Ce profil seulement</button><button id="btnImport">Importer…</button></div>
+    <input type="file" id="fImport" accept=".json,application/json" class="hide">
+  </div>
+  <div class="row" style="margin-top:14px"><button id="btnShowNews">✨ Quoi de neuf ?</button><button id="btnTipAgain">Revoir l'aide de la 3D</button></div>
+  <details><summary>Journal technique (à m'envoyer si ça ne marche pas)</summary>
+    <div class="row" style="margin-top:8px"><button id="btnCopyLog">Copier le journal</button></div>
+    <div id="log"></div></details>
+</section>
+</main>
+<div id="profSheet" class="sheet hide"><div class="sheetBox">
+  <h3>Profils de coureur</h3>
+  <div id="profList"></div>
+  <div class="row" style="margin-top:12px"><button class="primary" id="btnNewProf">+ Nouveau profil</button></div>
+  <div class="row" style="margin-top:8px"><button id="btnProfClose">Fermer</button></div>
+</div></div>
+<div id="welcomeSheet" class="sheet hide"><div class="sheetBox">
+  <h3>Bienvenue dans PeakRun 👋</h3>
+  <p style="margin:0 0 10px">Quelques trucs pour bien partir :</p>
+  <div class="hrow"><div class="t" style="white-space:normal">🔑 <b style="display:inline">Clé de sécurité</b> : attache toujours la pince. Le bouton STOP du tapis marche en tout temps.</div></div>
+  <div class="hrow"><div class="t" style="white-space:normal">🏆 <b style="display:inline">Ta carrière</b> : crée ton athlète, cours les épreuves de ta saison et monte de la division Régionale jusqu'en Pro. Tes séances d'entraînement rapportent aussi.</div></div>
+  <div class="hrow"><div class="t">▶️ <b style="display:inline">Séance du jour</b> : une fois le tapis connecté, ta séance prévue s'affiche en haut. Un toucher et c'est parti.</div></div>
+  <div class="hrow"><div class="t">🔊 <b style="display:inline">Annonces vocales</b> : active-les dans Réglages pour entendre les changements de segment et chaque km sans regarder l'écran.</div></div>
+  <div class="hrow"><div class="t">📈 <b style="display:inline">Journal</b> : tes séances, tes séries et tes records. Exporte ton profil (Réglages) pour changer d'appareil.</div></div>
+  <div class="hrow"><div class="t">🧪 Pas de tapis sous la main ? Le <b style="display:inline">mode démo</b> simule tout, sans rien enregistrer.</div></div>
+  <div class="row" style="margin-top:12px"><button class="primary" id="btnWelcome">C'est parti !</button></div>
+</div></div>
+<div id="newsSheet" class="sheet hide"><div class="sheetBox" id="newsBox"></div></div>
+<div id="endSheet" class="sheet hide"><div class="sheetBox" id="endBox"></div></div>
+<div id="questSheet" class="sheet hide"><div class="sheetBox" id="questBox"></div></div>
+<div id="arena" class="hide">
+  <div id="arenaView"></div>
+  <div class="aTop"><div style="display:flex;gap:6px;pointer-events:auto"><button class="glass" id="aFull" title="Plein écran" style="color:#fff;font-size:18px;padding:8px 11px">⛶</button><button class="glass" id="aCam" title="Changer de caméra" aria-label="Changer de caméra" style="color:#fff;font-size:18px;padding:8px 11px">🎥</button></div><div class="glass"><div id="aTitle"></div><div id="aClock">0:00</div></div><div class="glass" id="aPos"></div></div>
+  <div class="aSide"><div class="glass" id="aInfo"></div><div class="glass" id="aBoard"></div><button class="glass hide" id="aAuto"></button><button class="glass" id="aHR" style="color:#ff6b6b">❤ Connecter la ceinture</button></div>
+  <div class="aBottom">
+    <div style="text-align:center"><div id="aNext" class="glass hide"></div></div>
+    <div id="aStrip"></div>
+    <div class="aCtl" id="aRaceCtl"><button class="big" id="aMinus" aria-label="Ralentir">−</button><div class="sp"><b id="aSpeed">0.0</b><span class="unitS">km/h</span></div><button class="big" id="aPlus" aria-label="Accélérer">+</button><button id="aPause">Pause</button><button id="aQuit">Quitter</button></div>
+    <div class="aCtl hide" id="aWorkCtl"><button class="big" id="aWMinus" aria-label="Ralentir">−</button><button class="big" id="aWPlus" aria-label="Accélérer">+</button><button id="aWPause">Pause</button><button id="aWSkip">Suivant</button><button id="aWStop" style="background:rgba(255,77,79,.85);font-weight:800">Stop</button></div>
+  </div>
+  <div id="aConn" class="glass hide" role="alert"></div>
+  <div id="aMap" class="glass"></div>
+  <div id="aCount" class="hide">5</div>
+  <div id="aWarm" class="glass hide"><div class="small">ÉCHAUFFEMENT</div><div id="aWarmT">5:00</div><div id="aWarmS" class="small"></div><button id="aWarmSkip">Passer au départ</button></div>
+  <div id="aResults" class="hide"></div>
+</div>
+<div class="toast hide" id="toast"></div>
+
+<script src="js/00-extend.js"></script>
+<script src="js/01-fitpro.js"></script>
+<script src="js/02-program.js"></script>
+<script src="js/03-race-engine.js"></script>
+<script src="js/04-coach.js"></script>
+<script src="js/05-core.js"></script>
+<script src="js/06-ble.js"></script>
+<script src="js/07-workout.js"></script>
+<script src="js/08-race.js"></script>
+<script src="js/09-career.js"></script>
+<script src="js/10-progress.js"></script>
+<script src="js/11-muscu.js"></script>
+<script src="js/12-strava.js"></script>
+<script src="js/13-home.js"></script>
+<script type="module" src="world3d.js"></script>
+<script src="js/14-offline.js"></script>
+<script src="js/15-layout.js"></script>
+<script src="js/16-menu.js"></script>
+<script src="js/17-music.js"></script>
+<script src="js/18-icons.js"></script>
+<script src="js/19-bike.js"></script>
+<script src="js/20-trail-catalog.js"></script>
+<script src="js/21-claude-plan.js"></script>
+<script src="js/22-runner-xp.js"></script>
+<script src="js/23-season-map.js"></script>
+<script src="js/24-seasons.js"></script>
+<script src="js/25-training-game.js"></script>
+<script src="js/26-cast.js"></script>
+<script src="js/27-race-moments.js"></script>
+</body>
+</html>
