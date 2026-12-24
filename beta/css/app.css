@@ -664,3 +664,6 @@ body.casting #arena.raceOn #castPad{display:grid;position:absolute;left:50%;top:
 .aMoment b{display:block;font:800 clamp(26px,4.4vw,46px)/1.1 "PR Cond",system-ui}
 .aMoment span{font-size:clamp(14px,1.8vw,19px)}
 .aMoment.up{background:rgba(47,158,102,.94)}.aMoment.down{background:rgba(192,57,43,.92)}.aMoment.warn{background:rgba(214,162,31,.94)}.aMoment.fin{background:rgba(25,32,40,.92)}
+
+/* moins de boutons en course : la ceinture se connecte depuis l'accueil, le rythme cardiaque reste dans le panneau */
+#arena #aHR{display:none!important}
