@@ -153,7 +153,7 @@ export function loopTerrain(world, W, opts) {
   const near = (x, z, R) => { // distance au sentier et hauteur la plus basse du sentier à proximité
     let best = 1e9, cap = 1e9; const ci = Math.floor(x / cell), cj = Math.floor(z / cell), s = Math.ceil(R / cell);
     for (let a = -s; a <= s; a++) for (let b = -s; b <= s; b++) { const L = hash.get(key(ci + a, cj + b)); if (!L) continue;
-      for (const i of L) { const d = Math.hypot(P.x[i] - x, P.z[i] - z); if (d < best) best = d; if (d < R) cap = Math.min(cap, P.y[i] - 0.5 + Math.max(0, d - HW - 1.2) * 0.75); } }
+      for (const i of L) { const d = Math.hypot(P.x[i] - x, P.z[i] - z); if (d < best) best = d; if (d < R) cap = Math.min(cap, P.y[i] - 0.15 + Math.max(0, d - 35) * 0.6); } }
     return [best, cap];
   };
   const A = opts.amp, ext = B.R * 1.55 + 160, N = 150, size = ext * 2;
@@ -164,7 +164,7 @@ export function loopTerrain(world, W, opts) {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i) + B.cx, z = pos.getZ(i) + B.cz, [d, cap] = near(x, z, 70), edge = Math.max(Math.abs(pos.getX(i)), Math.abs(pos.getZ(i))) / ext;
     const env = Math.min(1, Math.max(0, (d - 10) / 55)) * (1 - Math.max(0, (edge - 0.75) / 0.25)); // plat près du sentier et au bord du terrain
-    let h = (noise(x, z) * 0.55 + 0.45) * A * env; h = Math.min(h, cap); if (d > 70) h = Math.max(h, -2);
+    let h = (noise(x, z) * 0.55 + 0.45) * A * env; { const k = 0.01 + Math.min(3, Math.max(0, (d - 8) * 0.3)), g = cap - h; h = g > k ? h : g < -k ? cap : cap - (g + k) * (g + k) / (4 * k); } // minimum adouci : pas de plateau tranché if (d > 70) h = Math.max(h, -2);
     H[i] = Math.max(-3, h); pos.setY(i, H[i]);
   }
   geo.computeVertexNormals();

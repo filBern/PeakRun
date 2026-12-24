@@ -430,7 +430,9 @@ export class World3D {
       for (let k = -10; k <= 10; k++) { this.xNear[(up + k + n) % n] = 1; this.xNear[(lo + k + n) % n] = 1; } for (let k = -3; k <= 3; k++) this.xUnder[(up + k + n) % n] = 1; }
     this.crossings = pairs.length;
     // talus de montagne : jamais sur une autre partie de la piste (sinon on fonce dans un mur), et réduit en douceur
-    { const HWt = course.cat === 'route' ? 2.2 : 1.7, ssT = y => { const t = Math.min(1, Math.max(0, (y - 8) / 10)); return t * t * (3 - 2 * t); }, cap = new Float32Array(n).fill(1);
+    // sur la terre ferme (forêt, sommets), toute piste surélevée repose sur un remblai qui touche le sol : jamais de coureurs « dans le vide »
+    const solid = this.solidBank = ['foret', 'sommets'].includes(this.course.mapV), y0 = solid ? 0.6 : 8, y1 = solid ? 2.2 : 18;
+    { const HWt = course.cat === 'route' ? 2.2 : 1.7, ssT = y => { const t = Math.min(1, Math.max(0, (y - y0) / (y1 - y0))); return t * t * (3 - 2 * t); }, cap = new Float32Array(n).fill(1);
       for (let i = 0; i < n; i++) { const y = Y[i]; if (this.xNear[i]) { cap[i] = 0; continue; } if (ssT(y) <= 0) continue;
         const reach = HWt + y * 1.5 + 2 * HWt + 2;
         for (let j = 0; j < n; j++) { const dd = Math.min(Math.abs(i - j), n - Math.abs(i - j)); if (dd < 10) continue; const L = Math.hypot(P.x[i] - P.x[j], P.z[i] - P.z[j]); if (L > reach) continue;
@@ -469,7 +471,7 @@ export class World3D {
     const far = (x, z, m) => { for (let i = 0; i < n; i += 2) { const dx = P.x[i] - x, dz = P.z[i] - z; if (dx * dx + dz * dz < m * m) return false; } return true; };
     // hauteur du sol à côté de la piste : 0 sur le plateau, ou sur la pente des grandes collines (null : sous un pont)
     const ssY = y => { const t = Math.min(1, Math.max(0, (y - 8) / 10)); return t * t * (3 - 2 * t); };
-    const gY = (i, L) => { const y = P.y[i], s = this.sAt ? this.sAt(i) : this.xNear[i] ? 0 : ssY(y); if (this.xNear[i]) return null; if (s <= 0) return 0; if (s < 0.95) return null; const bot = y * (1 - s); return Math.max(bot, y - 0.45 - (Math.abs(L) - HW) / 1.5); };
+    const gY = (i, L) => { const y = P.y[i], s = this.sAt ? this.sAt(i) : this.xNear[i] ? 0 : ssY(y); if (this.xNear[i]) return null; if (s <= 0) return 0; if (s < 0.95) return null; const bot = this.solidBank ? 0 : y * (1 - s); return Math.max(bot, y - 0.45 - (Math.abs(L) - HW) / (1.5 * (this.solidBank ? s : 1))); };
     const sideAt = (i, lat) => { const h = P.h[i]; return [P.x[i] + Math.cos(h) * lat, P.z[i] - Math.sin(h) * lat]; };
     // le « lac » sombre, puis des îlots de neige (ou de gazon) le long de la piste, comme un décor de train miniature
     const water = VK === 'fete' || VK === 'cote', SZ = B.R * 16 + 3000;
@@ -509,7 +511,7 @@ export class World3D {
     if (TH.neon && this.night) { ribbon(-HW - 0.7, -HW - 0.1, 0.01, 0.01, glow(TH.neon[0])); ribbon(HW + 0.1, HW + 0.7, 0.01, 0.01, glow(TH.neon[1])); }
     // talus de montagne sous les grandes hauteurs : la piste devient un chemin de crête
     { const ss = y => { const t = Math.min(1, Math.max(0, (y - 8) / 10)); return t * t * (3 - 2 * t); }, pos = [], idx = [], uv = [];
-      for (const sd of [-1, 1]) { const o = pos.length / 3; for (let i = 0; i < n; i++) { const h = P.h[i], y = P.y[i], s = this.sAt ? this.sAt(i) : this.xNear[i] ? 0 : ss(y), bot = y * (1 - s), lat = HW + (y - bot) * 1.5; pos.push(P.x[i] + Math.cos(h) * sd * HW, y - 0.45, P.z[i] - Math.sin(h) * sd * HW, P.x[i] + Math.cos(h) * sd * lat, bot - 0.3, P.z[i] - Math.sin(h) * sd * lat); uv.push(0, i * this.lstep / 6, Math.hypot(lat - HW, y - bot) / 6, i * this.lstep / 6); }
+      for (const sd of [-1, 1]) { const o = pos.length / 3; for (let i = 0; i < n; i++) { const h = P.h[i], y = P.y[i], s = this.sAt ? this.sAt(i) : this.xNear[i] ? 0 : ss(y), bot = this.solidBank ? y * (1 - Math.min(1, s * 12)) : y * (1 - s), lat = HW + (y - bot) * 1.5 * (this.solidBank ? Math.max(s, 0.08) : 1); pos.push(P.x[i] + Math.cos(h) * sd * HW, y - 0.45, P.z[i] - Math.sin(h) * sd * HW, P.x[i] + Math.cos(h) * sd * lat, bot - 0.3, P.z[i] - Math.sin(h) * sd * lat); uv.push(0, i * this.lstep / 6, Math.hypot(lat - HW, y - bot) / 6, i * this.lstep / 6); }
         for (let i = 0; i < n; i++) { const a = o + i * 2, b = o + ((i + 1) % n) * 2; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
       const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); gg.setIndex(idx); gg.computeVertexNormals();
       const rm = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ color: win ? (VK === 'sommets' ? 0xc9d3dd : 0xdde5ed) : TH.ridge, map: win ? texSnow() : VK === 'sommets' ? texDirt() : texGrass(), roughness: 0.95, side: THREE.DoubleSide })); W.add(rm); }
@@ -521,7 +523,7 @@ export class World3D {
     if (VK === 'sommets') for (let i = 0; i < n; i += 2) if (P.y[i] > 6) for (const sd of [-1, 1]) { const [x, z] = sideAt(i, sd * (HW + 0.3)); put(bulbs, x, P.y[i] + TOP + 1.75 + ((i >> 1) % 2) * 0.08, z, P.h[i], 1.1, 1.4, 0.12); bcol.push(BC[(i >> 1) % 5]); }
     const bulbG = VK === 'sommets' ? new THREE.BoxGeometry(0.2, 0.2, 0.2) : new THREE.SphereGeometry(0.11, 8, 6); this.bulbs = inst(bulbG, new THREE.MeshBasicMaterial({ color: 0xffffff }), bulbs, bcol); this.bulbCol = bcol;
     // piliers rouges et jaunes sous les ponts
-    const pilR = [], pilY = []; for (let i = 0; i < n; i += 3) if (P.y[i] > 0.9 && !this.xUnder[i]) for (const sd of [-1, 1]) { const [x, z] = sideAt(i, sd * (HW - 0.35)); put((i / 3) % 2 ? pilR : pilY, x, -0.4, z, P.h[i], 1, P.y[i] + 0.4, 1); }
+    const pilR = [], pilY = []; for (let i = 0; i < n; i += 3) if (P.y[i] > 0.9 && !this.xUnder[i] && !(this.solidBank && this.sAt(i) > 0.9)) for (const sd of [-1, 1]) { const [x, z] = sideAt(i, sd * (HW - 0.35)); put((i / 3) % 2 ? pilR : pilY, x, -0.4, z, P.h[i], 1, P.y[i] + 0.4, 1); }
     const pilG = new THREE.BoxGeometry(0.7, 1, 0.7); pilG.translate(0, 0.5, 0); inst(pilG, lam(0xd8442f), pilR); inst(pilG, lam(0xf2b632), pilY);
     // tunnels verts sur les longs plats
     const tun = lam(0x2fbf55), tunD = lam(0x1f8a3d); let tn = 0;
