@@ -1,5 +1,5 @@
 /* PeakRun · Écran du projecteur
-   Le projecteur ouvre tapis/?ecran : il affiche un code. Sur l'iPad (Plus › Réglages), tu entres ce code :
+   Le projecteur ouvre tapis/?ecran : il affiche un code. Sur l'iPad (Réglages), tu entres ce code :
    l'iPad envoie la course en vidéo au projecteur, directement par le Wi-Fi (WebRTC), et reste la manette (STOP compris).
    La mise en relation passe par des relais MQTT publics (sans compte ni quota), chiffrée avec une clé tirée du code : personne d'autre ne peut la lire.
    Aucun compte, aucune donnée gardée en ligne. Le pilotage du tapis ne change pas : il reste entièrement sur l'iPad. */
@@ -275,7 +275,7 @@ async function castScreenInit() {
   if (code.length !== 6) { const r = crypto.getRandomValues(new Uint8Array(6)); code = [...r].map(b => CAST_ALPH[b % CAST_ALPH.length]).join(''); store.set('ecranCode', code); }
   const el = document.createElement('div'); el.id = 'castScr';
   el.innerHTML = `<video id="castVid" autoplay playsinline muted></video><div id="castHud" class="hide"></div><div id="castBoard" class="hide"></div>
-    <div id="castWait"><div class="cwLogo">PeakRun</div><div class="cwTxt">Sur l'iPad : Plus › Réglages › Écran du projecteur, entre ce code</div><div class="cwCode">${code.slice(0, 3)} ${code.slice(3)}</div><div class="cwSt" id="castScrSt">En attente de l'iPad…</div><div class="cwSt" id="castRelay" style="font-size:clamp(13px,1.4vw,18px);margin-top:8px"></div><div class="cwSt" style="font-size:12px;opacity:.6;margin-top:6px">${esc(((navigator.userAgent.match(/Android [\d.]+/) || [''])[0] + ' ' + (navigator.userAgent.match(/Chrome\/[\d]+/) || [''])[0]).trim())}</div><button id="castFull">⛶ Plein écran</button></div>`;
+    <div id="castWait"><div class="cwLogo">PeakRun</div><div class="cwTxt">Sur l'iPad : Réglages (en haut) › Écran du projecteur, entre ce code</div><div class="cwCode">${code.slice(0, 3)} ${code.slice(3)}</div><div class="cwSt" id="castScrSt">En attente de l'iPad…</div><div class="cwSt" id="castRelay" style="font-size:clamp(13px,1.4vw,18px);margin-top:8px"></div><div class="cwSt" style="font-size:12px;opacity:.6;margin-top:6px">${esc(((navigator.userAgent.match(/Android [\d.]+/) || [''])[0] + ' ' + (navigator.userAgent.match(/Chrome\/[\d]+/) || [''])[0]).trim())}</div><button id="castFull">⛶ Plein écran</button></div>`;
   document.body.appendChild(el);
   const vid = $('castVid'), wait = $('castWait'), stEl = $('castScrSt');
   if (typeof RTCPeerConnection === 'undefined' || !(window.crypto && crypto.subtle) || typeof WebSocket === 'undefined') { // vieux navigateur de télé : on le dit tout de suite

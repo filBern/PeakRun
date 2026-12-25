@@ -677,3 +677,126 @@ body.casting #arena.raceOn #castPad{display:grid;position:absolute;left:50%;top:
 #connectCard{display:block!important}#connectCard>.connMain{display:grid!important;grid-template-columns:2fr 1fr}#connMain #tmBtns,.connMain #tmBtns{display:block!important}@media (max-width:560px){#connectCard>.connMain{grid-template-columns:1fr}}
 .connTip{margin:10px 2px 0;font-size:13px;color:var(--mut,#6b747c);line-height:1.45}.connTip a{color:var(--blue);font-weight:700;white-space:nowrap}
 .connAlt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:14px}.connAlt span{color:var(--mut,#6b747c);margin-right:2px}.connAlt button{flex:0 0 auto;padding:8px 12px;font-size:14px}
+/* répertoire d'entraînements */
+#wlist{display:none!important}
+#t-prog #progMap,#t-prog #planBars,#t-prog .wk,#t-prog #days,#t-prog>p.hint{display:none!important}
+#t-prog{margin-top:14px}
+#rep{margin-bottom:12px}
+.repHead{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:2px 2px 10px}.repHead b{display:block;font-size:20px}.repHead span{font-size:13px;color:var(--mut)}.repHead button{flex:0 0 auto}
+.repF{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.repF>span{font-size:12px;font-weight:700;color:var(--mut);width:46px}
+.repF .chip{background:#fff;color:var(--ink,#1d2328);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600}.repF .chip.on{background:#145c65;color:#fff;border-color:#145c65}.repF .chip small{opacity:.6;font-weight:500}
+.repN{font-size:13px;color:var(--mut);margin:8px 2px}.repN a{color:var(--blue)}
+.repList{display:flex;flex-direction:column;gap:6px}
+.repW{background:#fff;border:1px solid var(--line);border-radius:14px;transition:box-shadow .3s}.repW.repPick{box-shadow:0 0 0 3px #f0a33a}
+.repW summary{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer}.repW summary::-webkit-details-marker{display:none}
+.repIco{font-size:20px;width:28px;text-align:center}.repTx{flex:1;min-width:0}.repTx b{display:block;font-size:15px}.repTx small{font-size:12px;color:var(--mut)}
+.repGo{flex:0 0 auto;padding:8px 14px}
+.repMore{padding:0 12px 12px 50px}.repMore .why{font-size:12px;margin:6px 0}.repCopy{padding:6px 12px;font-size:13px}
+@media (max-width:560px){.repHead{flex-direction:column;align-items:stretch}.repF>span{width:100%}.repMore{padding-left:12px}}
+.repF .chip.zero{opacity:.45}
+/* simplification */
+.mwFold>summary,#setAdv>summary{cursor:pointer;list-style:none;padding:2px 0}.mwFold>summary::-webkit-details-marker,#setAdv>summary::-webkit-details-marker{display:none}
+.mwFold>summary b::before,#setAdv>summary b::before{content:'▸ ';color:var(--blue)}.mwFold[open]>summary b::before,#setAdv[open]>summary b::before{content:'▾ '}
+#setAdv{column-span:all;break-inside:avoid}#setAdv .advBody{margin-top:10px}#setAdv .advBody>.card{margin:8px 0}
+
+/* ===== Proportions de Fibonacci =====
+   Espacements tirés de la suite (5, 8, 13, 21, 34, 55 px) et colonnes au nombre d'or (1,618 : 1, soit 61,8 % / 38,2 %). */
+:root{--f2:5px;--f3:8px;--f4:13px;--f5:21px;--f6:34px;--f7:55px;--phi:1.618}
+body:not(.focus) main{padding:var(--f5) 0 var(--f7)!important}
+.blk{margin:0!important;break-inside:auto}
+.blk>h2:first-child{margin:0 2px var(--f4)!important}
+h2{margin:var(--f6) 2px var(--f4)!important}
+.card{padding:var(--f5)!important;border-radius:var(--f4)!important}
+.card+.card{margin-top:var(--f4)}
+.blk>.card+h2,.card>h2:first-child{margin-top:0!important}
+.stats{line-height:1.5}
+.row{gap:var(--f3)}
+/* deux colonnes dorées : la grande pour ce qu'on fait, la petite pour ce qui accompagne */
+.goldOn{column-count:auto!important}
+.gold{display:grid;grid-template-columns:minmax(0,1.618fr) minmax(0,1fr);gap:var(--f5);align-items:start}
+.gA,.gB,.goldTop,.goldEnd{display:flex;flex-direction:column;gap:var(--f5);min-width:0}
+.goldTop{margin-bottom:var(--f5)}.goldEnd{margin-top:var(--f5)}
+#setAdv{margin:0!important}
+/* accueil Carrière : fiche et prochaine étape au nombre d'or */
+.ghome{gap:var(--f5)!important;margin-bottom:var(--f5)!important}
+@media (min-width:700px){.ghome{grid-template-columns:minmax(0,1.618fr) minmax(0,1fr)!important}}
+@media (min-width:1000px) and (orientation:landscape){.ghome{grid-template-columns:minmax(0,1.618fr) minmax(0,1fr)!important}}
+#connectCard>.connMain{grid-template-columns:minmax(0,1.618fr) minmax(0,1fr)!important;gap:var(--f4)!important}
+.connTip,.connAlt,.connDemo{margin-top:var(--f4)!important}
+#tabs{margin-bottom:var(--f5)!important}
+#notice{margin-bottom:var(--f4)!important}
+#connectCard,#setupBar{margin-bottom:var(--f4)!important}
+#trainNav{margin:0 0 var(--f5)!important;gap:var(--f3)}
+.set{gap:var(--f4) var(--f4)!important}
+.repHead{margin:0 2px var(--f4)!important}.repF{gap:var(--f3)!important;margin:var(--f3) 0!important}.repList{gap:var(--f3)!important}
+.repW summary{padding:var(--f4)!important;gap:var(--f4)!important}
+@media (max-width:559px){.card{padding:var(--f4)!important}h2{margin-top:var(--f5)!important}.gold{display:block}}
+@media (max-width:759px){section>.blk+.blk{margin-top:var(--f5)!important}}
+/* répertoire en grille : plus de séances visibles d'un coup */
+.repList{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(233px,1fr));gap:var(--f4)!important;align-items:stretch}
+.repW{display:flex;flex-direction:column}
+.repW summary{flex-wrap:wrap;align-items:flex-start;padding:var(--f4)!important;gap:var(--f3) var(--f4)!important;height:100%;box-sizing:border-box;align-content:space-between}
+.repW .repTx{flex:1 1 calc(100% - 42px)}.repW .repTx b{font-size:15px;line-height:1.3}.repW .repTx small{display:block;margin-top:var(--f2);line-height:1.45}
+.repW .repGo{flex:1 1 100%;margin-top:var(--f3)}
+.repW[open]{grid-column:1/-1}.repW[open] summary{height:auto}.repW[open] .repGo{flex:0 0 auto;margin-left:auto}
+.repMore{padding:0 var(--f4) var(--f4)!important}
+@media (max-width:559px){.repList{grid-template-columns:repeat(2,minmax(0,1fr))}.repW .repIco{display:none}.repW .repTx{flex-basis:100%}}
+.repList>.repW{margin:0!important}.repW[open] summary{flex-wrap:nowrap;align-items:center}.repW[open] .repTx{flex:1 1 auto}.repW[open] .repGo{margin-top:0}
+
+/* ===== Revue UX ===== */
+/* 8. hiérarchie des titres : sections en casse normale, plus grandes que les titres de carte */
+main h2,section h2{font-family:"PR Sans",system-ui,sans-serif!important;text-transform:none!important;letter-spacing:-.2px!important;font-size:21px!important;font-weight:700!important;color:var(--tx)!important}
+.card h2,.sheetBox h2{font-size:17px!important}
+.repHead b{font-size:21px!important}
+/* 1. connexion : pastille et feuille */
+.pill.primaryPill{background:var(--acc)!important;color:#fff!important;border-color:var(--acc)!important;font-weight:700}
+#connPill,.hdBtn{cursor:pointer}
+.hdBtn.on{background:#e3eef1!important;border-color:var(--acc)!important}
+.connBox{max-width:640px!important;padding:var(--f5)!important}.connTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--f4)}.connTop b{font-size:21px}.connTop button{width:44px;height:44px;border-radius:50%}
+.connBox #notice,.connBox #connectCard,.connBox #setupBar{margin:0 0 var(--f4)!important}
+@media (max-width:559px){.hdBtn span{display:none}#status #statusTx{display:none}header>div{gap:5px!important}}
+/* 2. boutons qui demandent un appareil : actifs, mais signalés */
+.needConn:not(.repGo){opacity:1!important}
+button:disabled{opacity:.55;color:var(--mut)!important;background:#e7edf0!important;border-color:#cfdbe1!important}
+/* 3. options de Course libre */
+.frOpt{grid-column:1/-1;border-top:1px solid var(--line);padding-top:var(--f4)}.frOpt>summary{cursor:pointer;font-weight:700;color:var(--blue);list-style:none}.frOpt>summary::-webkit-details-marker{display:none}.frOpt>summary::before{content:'▸ '}.frOpt[open]>summary::before{content:'▾ '}.frOpt>.set{margin-top:var(--f4)}
+/* 4. légende de la carte */
+.cmLegD{margin-top:var(--f3)}.cmLegD>summary,details.more>summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:700}
+/* 5. répertoire : tuile entière cliquable, bouton discret, couleur par type */
+.repW{border-top:4px solid var(--tc,#8aa)!important}
+.repW[data-type=facile]{--tc:#2f9e66}.repW[data-type=cotes]{--tc:#b75a16}.repW[data-type=fract]{--tc:#c0392b}.repW[data-type=seuil]{--tc:#d6801f}.repW[data-type=vallons]{--tc:#2b7bb9}.repW[data-type=marche]{--tc:#7a5c3e}.repW[data-type=longue]{--tc:#126c76}.repW[data-type=test]{--tc:#6b4fbb}.repW[data-type=mes]{--tc:#d6a21f}
+.repW .repTx{flex-basis:100%!important}
+.repGo{background:transparent!important;color:var(--acc)!important;border:1.5px solid var(--acc)!important;font-weight:700}
+.repGo:hover,.repGo:focus-visible{background:var(--acc)!important;color:#fff!important}
+.repW summary:hover{background:#f6fafb}
+/* 10. accessibilité : puces lisibles, focus visible */
+.chip,.repF .chip{font-size:14px!important;color:var(--tx)!important;border-color:#b9c9d2!important}
+.chip.on,.repF .chip.on{color:#fff!important}
+:focus-visible{outline:3px solid #1f7ae0!important;outline-offset:2px!important}
+.hdBtn{display:inline-flex;align-items:center;gap:6px}.hdBtn .prFlatIcon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* tuile cardio dans la séance */
+.metrics .hrM{grid-column:1/-1;display:flex;align-items:baseline;gap:var(--f4);flex-wrap:wrap;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.metrics .hrM .v{color:#c0392b}.metrics .hrM.off .v{color:var(--mut)}.metrics .hrM .hrSub{font-size:13px;color:var(--mut);flex-basis:100%}
+.metrics .hrM.live .hrSub{display:none}
+/* répertoire : tuile accessible (en-tête cliquable + bouton séparé) */
+.repW{display:flex;flex-direction:column;gap:var(--f3);padding:var(--f4)}
+.repHd{cursor:pointer;flex:1;border-radius:8px}.repHd:hover{background:#f6fafb}
+.repHd .repTx b{display:block;font-size:15px;line-height:1.3}.repHd .repTx small{display:block;margin-top:var(--f2);font-size:12px;color:var(--mut);line-height:1.45}
+.repW .repGo{margin-top:0!important;width:100%}
+.repW .repMore{display:none;padding:0!important}.repW.open{grid-column:1/-1}.repW.open .repMore{display:block}
+.repW.open .repGo{width:auto;align-self:flex-start}
+.repF .chip.zero{opacity:1!important;color:#5a6b75!important;border-style:dashed!important}
+.repF .chip small{opacity:1!important;color:#4f606a!important}.repF .chip.on small{color:#e3f1f3!important}
+/* pied de page : retours et problèmes sur GitHub */
+#appFoot{margin:var(--f7) 0 var(--f5);padding-top:var(--f5);border-top:1px solid var(--line)}
+body.focus #appFoot,body.castScreen #appFoot{display:none}
+.fbBox{background:#fff;border:1px solid var(--line);border-radius:var(--f4);padding:var(--f5);display:grid;grid-template-columns:minmax(0,1.618fr) minmax(0,1fr);gap:var(--f3) var(--f5);align-items:center}
+.fbBox b{font-size:17px;grid-column:1}.fbBox>span{grid-column:1;color:var(--mut);font-size:14px}.fbBox small{grid-column:1/-1;color:var(--mut);font-size:12px}
+.fbBtns{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:var(--f3)}
+.fbBtn{display:block;text-align:center;padding:var(--f4);border-radius:var(--f4);background:var(--acc);color:#fff!important;font-weight:700;text-decoration:none}
+.fbBtn.sec{background:#e3eef1;color:var(--acc)!important}
+.fLinks{display:flex;flex-wrap:wrap;gap:var(--f3) var(--f5);margin-top:var(--f4);font-size:13px;color:var(--mut)}.fLinks a{color:var(--blue)}#fVer{margin-left:auto}
+@media (max-width:559px){.fbBox{grid-template-columns:1fr}.fbBtns{grid-column:1;grid-row:auto}#fVer{margin-left:0}#appFoot{margin-bottom:89px}}
+.fbBox b{align-self:end}.fbBox>span{align-self:start}
+@media (max-width:559px){#appFoot{padding-left:var(--f4);padding-right:var(--f4);margin-bottom:120px}.fbBox b,.fbBox>span{align-self:auto}}
+@media (max-width:559px){#appFoot{margin-bottom:0;padding-bottom:110px}}

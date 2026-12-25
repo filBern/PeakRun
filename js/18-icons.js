@@ -13,7 +13,7 @@
     edit:'<path d="m4 20 4-1 12-12-3-3L5 16l-1 4Zm11-14 3 3"/>',
     heart:'<path d="M12 20 4 12C-1 6 8 2 12 8c4-6 13-2 8 4Z"/>'
   };
-  const navIcons={car:'career',prog:'training',race:'flag',gear:'gear',hist:'book',set:'settings'};
+  const navIcons={car:'career',prog:'training',race:'flag',hist:'book',set:'settings'};
   const actionIcons={'🎥':['camera','Caméra'],'⛶':['full','Plein écran'],'✎':['edit','Modifier'],'❤':['heart','Cardio'],'❤️':['heart','Cardio']};
   function svg(name){
     return '<svg class="prFlatIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+icons[name]+'</svg>';

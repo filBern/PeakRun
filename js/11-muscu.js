@@ -260,7 +260,7 @@ function renderMus() {
   <div class="card">${MSESS.filter(s => !s.ai).map(s => `<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)">
       <div style="font-size:26px;width:34px;text-align:center">${s.ico}</div>
       <div style="flex:1"><b>${esc(s.nm)}</b><div class="stats">≈ ${musEst(musPlanOf(s.id, ph, false, musSSOn(s.id)))} min · ${s.items.length} exercices${musSSOn(s.id) ? ' · supersets' : ''}</div></div>
-      <button data-mview="${s.id}">Voir</button><button class="primary" data-mstart="${s.id}">Go</button></div>`).join('')}
+      <button data-mview="${s.id}">Voir</button><button class="primary" data-mstart="${s.id}">Démarrer</button></div>`).join('')}
     <p class="stats" style="margin-top:10px">Semaine type suggérée : les 3 grosses séances (jambes trail, haut du corps, jambes force) en rotation, ${ph === 'base' ? '1' : ph === 'taper' ? '0 ou 1' : '2'} explosivité de 15–20 min avant une course facile, et gainage, chevilles ou mobilité en finisseur de 10–15 min. Évite les grosses séances de jambes la veille d'une sortie longue ou d'une course.</p>
   </div>
   <h2>Exercices</h2>
@@ -304,12 +304,12 @@ function musWeekWarnings(W) {
 function musWeekHTML() {
   const W = store.get('musWeek', {}) || {}, on = !!musWeek(), opts = [['', '—'], ...MSESS.filter(x => !x.ai).map(x => [x.id, x.ico + ' ' + x.nm]), ['pilates', '🧘 Pilates (ton cours)']];
   const warn = on ? safe2(() => musWeekWarnings(W)) || [] : [];
-  return `<h2>Ma semaine de muscu</h2><div class="card">
+  return `<details class="card mwFold"${on ? '' : ''}><summary><b>Ma semaine de muscu</b> <span class="stats">${on ? 'tes jours choisis' : 'choisir mes jours (facultatif)'}</span></summary>
     <p class="stats" style="margin:0 0 8px">${on ? 'Tes séances apparaissent ces jours-là dans le calendrier du Programme (à la place des séances de muscu prévues).' : 'Choisis tes jours de renforcement. Tant que rien n\'est choisi, l\'app suit les séances de muscu du programme.'}</p>
     ${JOURS.map((j, k) => `<div style="display:flex;align-items:center;gap:8px;margin:5px 0"><span style="width:84px;${k === (new Date().getDay() + 6) % 7 ? 'color:#3ddc84;font-weight:700' : ''}">${j}</span><select data-mwd="${k}" style="flex:1">${opts.map(([v, l]) => `<option value="${v}" ${(W[k] || '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`).join('')}
     ${on ? safe2(() => musWeekVolHTML(W)) : ''}
     ${warn.length ? `<div style="margin-top:8px">${warn.map(x => `<div class="stats" style="color:#e8c547;margin:3px 0">⚠️ ${esc(x)}</div>`).join('')}</div>` : on ? '<div class="stats" style="margin-top:8px;color:#3ddc84">✓ Ta semaine se tient bien avec tes courses.</div>' : ''}
-    <div class="row" style="margin-top:8px;gap:8px"><button id="mwPreset">Proposer une semaine</button>${on ? '<button id="mwClear">Suivre le programme</button>' : ''}</div></div>`;
+    <div class="row" style="margin-top:8px;gap:8px"><button id="mwPreset">Proposer une semaine</button>${on ? '<button id="mwClear">Suivre le programme</button>' : ''}</div></details>`;
 }
 // séries prévues par muscle avec ta semaine (séances principales + finisseurs), comparées à la cible pour la masse
 function musWeekVolHTML(W) {

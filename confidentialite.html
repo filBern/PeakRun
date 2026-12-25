@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confidentialité et conditions · PeakRun</title>
+<meta name="description" content="Comment PeakRun traite tes données (elles restent dans ton appareil) et les conditions d'utilisation de l'app.">
+<link rel="canonical" href="https://filbern.github.io/PeakRun/confidentialite.html">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<style>
+@font-face{font-family:"PR Sans";src:url(fonts/dm-400.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"PR Sans";src:url(fonts/dm-700.woff2) format("woff2");font-weight:700}
+body{margin:0;background:#f3f6f8;color:#1d2b33;font:16px/1.6 "PR Sans",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:34px 21px 55px}
+h1{font-size:34px;line-height:1.2;margin:0 0 8px}h2{font-size:21px;margin:34px 0 8px}
+p,li{margin:0 0 13px}a{color:#145c65;font-weight:700}.maj{color:#506775;font-size:14px}
+.box{background:#fff;border:1px solid #d8e3e8;border-radius:13px;padding:21px;margin:21px 0}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">← Retour à PeakRun</a></p>
+<h1>Confidentialité et conditions d'utilisation</h1>
+<p class="maj">Mise à jour : décembre 2026</p>
+
+<div class="box"><b>En bref :</b> PeakRun n'a ni compte, ni serveur, ni publicité, ni outil de suivi. Tes séances, ta carrière et tes réglages restent dans le navigateur de ton appareil. Personne d'autre, ni le créateur de l'app, ne peut les voir.</div>
+
+<h2>Ce qui est enregistré, et où</h2>
+<ul>
+<li><b>Dans ton appareil seulement</b> (stockage local du navigateur) : profils, séances, résultats de course, carrière, allures, réglages, plans d'entraînement collés depuis Claude, seuil cardio.</li>
+<li><b>Aucun cookie</b> et aucun outil de mesure d'audience : il n'y a donc rien à accepter.</li>
+<li>Les polices et la 3D sont incluses dans l'app : aucune requête vers Google Fonts ou un autre service de ce genre.</li>
+</ul>
+
+<h2>Quand des données sortent de ton appareil</h2>
+<ul>
+<li><b>Bluetooth</b> : l'app parle directement à ton tapis, ton vélo ou ta ceinture cardio. Rien ne passe par Internet.</li>
+<li><b>Écran du projecteur</b> : l'image de la course va directement de ta tablette au projecteur (WebRTC). Pour qu'ils se trouvent, deux courts messages passent par des relais publics (HiveMQ, EMQX, Mosquitto), chiffrés avec une clé tirée du code à 6 caractères. Les relais ne voient pas leur contenu.</li>
+<li><b>Strava</b> (seulement si tu le connectes) : l'app envoie à Strava les séances que tu choisis de partager. Tes jetons Strava restent dans ton appareil, et tu peux te déconnecter dans Réglages.</li>
+<li><b>Plans avec Claude</b> : l'app prépare un texte que <i>tu</i> copies dans l'app Claude, puis tu colles la réponse. PeakRun n'envoie rien à Claude par lui-même.</li>
+<li><b>Hébergement</b> : l'app est servie par GitHub Pages, qui peut noter les adresses IP des visiteurs dans ses journaux techniques (voir la <a href="https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement">déclaration de confidentialité de GitHub</a>).</li>
+</ul>
+
+<h2>Tes droits sur tes données</h2>
+<ul>
+<li><b>Les récupérer</b> : Réglages › Sauvegarde, pour un fichier avec tout ton historique.</li>
+<li><b>Tout effacer</b> : Réglages › Tes données › « Effacer toutes mes données ». Ça efface aussi la copie hors ligne de l'app. Vider les données du site dans ton navigateur a le même effet.</li>
+</ul>
+
+<h2>Conditions d'utilisation</h2>
+<ul>
+<li><b>Sécurité</b> : PeakRun commande un appareil en mouvement. Garde toujours la clé de sécurité attachée et le bouton STOP du tapis à portée de main. Ne laisse pas d'enfants ou d'animaux près du tapis.</li>
+<li><b>Santé</b> : les plans, allures et seuils cardio sont des suggestions, pas un avis médical. Consulte un professionnel de la santé avant de commencer un programme d'entraînement, et arrête si tu ressens une douleur, un étourdissement ou un malaise.</li>
+<li><b>Sans garantie</b> : PeakRun est un logiciel libre fourni « tel quel », sans garantie d'aucune sorte, selon la <a href="https://www.gnu.org/licenses/gpl-3.0.fr.html">licence GNU GPL version 3</a>. Les appareils marqués « expérimental » peuvent réagir de façon imprévue.</li>
+<li><b>Marques</b> : PeakRun n'est affilié à aucun fabricant d'équipement ni service d'abonnement, ni approuvé par eux. Les marques citées appartiennent à leurs propriétaires.</li>
+<li><b>Code source</b> : <a href="https://github.com/filBern/PeakRun">github.com/filBern/PeakRun</a>. Tu peux l'étudier, le modifier et le partager selon la licence.</li>
+</ul>
+</main>
+</body>
+</html>
