@@ -167,7 +167,10 @@ function render() {
     $('segName').innerHTML = esc((run.paused ? '⏸ En pause · ' : '') + run.w.name + ' · ' + (run.idx + 1) + '/' + run.w.segs.length) + '<span class="finIn"> · fin dans ' + fmtTime(remain) + '</span>';
     $('segLabel').textContent = s.n || '';
     $('segLeft').textContent = fmtTime(s.d - run.segT); $('segLeft').classList.toggle('soon', s.d - run.segT <= 5.5 && !!run.w.segs[run.idx + 1]);
-    $('segTarget').innerHTML = '<span class="tgL">Visé</span>' + fmt1(toDisp(clampS(segSpeed(s)))) + ' ' + uS() + '<br>' + fmt1(clampI(segInc(s))) + ' %'; // le pouls a sa tuile Cardio
+    { const tS = toDisp(clampS(segSpeed(s))), tI = clampI(segInc(s)); // la cible ne s'affiche dans la tuile que si le tapis n'y est pas encore
+      $('segTarget').innerHTML = fmt1(tS) + ' ' + uS() + '<br>' + fmt1(tI) + ' %'; $('segTarget').classList.add('tgDup');
+      $('vSpT').textContent = Math.abs(toDisp(ctl.speed || 0) - tS) >= 0.15 ? 'visé ' + fmt1(tS) : '';
+      $('vInT').textContent = Math.abs((ctl.incline || 0) - tI) >= 0.15 ? 'visé ' + fmt1(tI) : ''; }
     $('segBar').style.width = (100 * run.segT / s.d) + '%';
     const n = run.w.segs[run.idx + 1];
     $('segNext').textContent = n ? 'Ensuite : ' + (n.n ? n.n + ', ' : '') + fmtTime(n.d) + ' à ' + fmt1(toDisp(clampS(n.s + run.adjS))) + ' ' + uS() + ', ' + fmt1(clampI(n.i + run.adjI)) + ' %' : 'Dernier segment';
@@ -184,7 +187,7 @@ function render() {
     $('btnPause').textContent = run.paused ? '▶ Reprendre' : 'Pause'; $('btnPause').classList.toggle('primary', run.paused);
   } else {
     $('segName').textContent = ctl.ready ? "Choisis la séance du jour plus bas" : 'Aucun entraînement';
-    $('upNext').innerHTML = ''; $('upNext2').innerHTML = ''; $('segLabel').textContent = ''; $('segLeft').textContent = '–'; $('segLeft').classList.remove('soon'); $('segTarget').textContent = ''; $('segBar').style.width = 0; $('segNext').textContent = ''; $('prof').innerHTML = '';
+    $('upNext').innerHTML = ''; $('upNext2').innerHTML = ''; $('vSpT').textContent = ''; $('vInT').textContent = ''; $('segLabel').textContent = ''; $('segLeft').textContent = '–'; $('segLeft').classList.remove('soon'); $('segTarget').textContent = ''; $('segBar').style.width = 0; $('segNext').textContent = ''; $('prof').innerHTML = '';
     $('btnPause').textContent = 'Pause'; $('btnPause').classList.remove('primary');
   }
   document.body.classList.toggle('focus', !!run.w && !run.unfocus);

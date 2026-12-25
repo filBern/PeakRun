@@ -212,7 +212,7 @@ function renderBike() {
     const s = curSeg();
     if (run.w && s) {
       const tw = Math.round(BK.ergW || s.s);
-      $('segTarget').innerHTML = `<b>${tw} W</b>${s.c ? '<br>' + s.c + ' tr/min' : ''}${s.i ? '<br>pente ' + fmt1(s.i) + ' %' : ''}` + (typeof hrLine === 'function' ? hrLine() : '');
+      $('segTarget').classList.remove('tgDup'); $('segTarget').innerHTML = `<b>${tw} W</b>${s.c ? '<br>' + s.c + ' tr/min' : ''}${s.i ? '<br>pente ' + fmt1(s.i) + ' %' : ''}` + (typeof hrLine === 'function' ? hrLine() : '');
       const n = run.w.segs[run.idx + 1];
       $('segNext').textContent = n ? 'Ensuite : ' + (n.n ? n.n + ', ' : '') + fmtTime(n.d) + ' à ' + Math.round(n.s + bkAdj()) + ' W' + (n.c ? ', ' + n.c + ' tr/min' : '') : 'Dernier segment';
       const pr = $('prof'); if (pr && !pr.dataset.bk) { pr.innerHTML = pr.innerHTML.replace(/Vitesse/g, 'Puissance').split(' ' + uS() + '<').join(' W<'); }
