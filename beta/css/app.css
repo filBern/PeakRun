@@ -823,3 +823,13 @@ body.focus .hrChip{display:none!important}
 #segTarget.tgDup{display:none!important}
 .m .tg{font-size:14px;font-weight:700;color:var(--mut);margin-top:2px;min-height:18px}
 body.focus .m .tg{font-size:16px}
+/* pouls à droite du temps du segment */
+.segnow{align-items:flex-start}
+.segnow .hrM{flex:none;margin-left:var(--f4);background:transparent!important;border:0!important;padding:0!important;min-height:0!important;box-shadow:none!important;text-align:right;display:flex;flex-direction:column;align-items:flex-end;cursor:pointer;font:inherit;color:inherit}
+.segnow .hrM .l{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
+.segnow .hrM .v{font-family:"PR Cond",system-ui,sans-serif;font-size:64px;line-height:1;color:#c0392b;font-weight:800}
+.segnow .hrM .v small{font-size:14px;margin-left:3px;font-family:"PR Sans",system-ui}
+.segnow .hrM.off .v{color:var(--mut);font-size:40px}
+.segnow .hrM .hrSub{font-size:12px;color:var(--mut);max-width:150px}
+.segnow .hrM.live .hrSub{display:none}
+@media (max-width:559px){.segnow .hrM .v{font-size:44px}}
