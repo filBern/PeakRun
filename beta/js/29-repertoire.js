@@ -43,15 +43,15 @@ function renderRep() {
   const all = repAll(), list = all.filter(repMatch), tLab = Object.fromEntries(REP_TYPES.map(x => [x[0], x]));
   const chip = (grp, v, lab, n) => `<button class="chip${repF[grp] === v ? ' on' : ''}${n === 0 ? ' zero' : ''}" data-rf="${grp}" data-v="${v == null ? '' : v}">${lab}${n != null ? ` <small>${n}</small>` : ''}</button>`;
   const types = REP_TYPES.filter(t => all.some(w => w.type === t[0]));
-  box.innerHTML = `<div class="repHead"><div><b>Répertoire d'entraînements</b><span>Pige une séance à la pièce. Filtre par type, par durée, ou les deux.</span></div><button class="primary" id="repRand">🎲 Piger au hasard</button></div>
+  box.innerHTML = `<div class="repHead"><div><b>Répertoire d'entraînements</b><span>Pige une séance à la pièce. Filtre par type, par durée, ou les deux.</span></div><button class="primary" id="repRand">Piger au hasard</button></div>
     <div class="repF"><span>Type</span>${chip('type', null, 'Tous')}${types.map(t => chip('type', t[0], t[1] + ' ' + t[2], all.filter(w => w.type === t[0] && repLenOk(w)).length)).join('')}</div>
     <div class="repF"><span>Durée</span>${chip('len', null, 'Toutes')}${REP_LEN.map(L => chip('len', L[0], L[1])).join('')}</div>
     <p class="repN">${list.length} séance${list.length > 1 ? 's' : ''}${repF.type || repF.len ? ` · <a href="#" id="repClear">effacer les filtres</a>` : ''}</p>
     <div class="repList">${list.length ? '' : '<p class="hint">Aucune séance avec ces deux filtres. Essaie une autre durée.</p>'}</div>`;
   const L = box.querySelector('.repList');
   for (const w of list) {
-    const t = tLab[w.type] || ['', '🏃', ''], d = document.createElement('details'); d.className = 'repW';
-    d.innerHTML = `<summary><span class="repIco">${t[1]}</span><span class="repTx"><b></b><small>${fmtDur(w.dur)} · ${fmt1(toDisp(segKm(w.segs)))} ${uD()} · D+ ≈ ${Math.round(segDplus(w.segs))} m · ${t[2]}</small></span><button class="primary repGo">Démarrer</button></summary>
+    const t = tLab[w.type] || ['', '🏃', ''], d = document.createElement('details'); d.className = 'repW'; d.dataset.type = w.type;
+    d.innerHTML = `<summary><span class="repTx"><b></b><small>${fmtDur(w.dur)} · ${fmt1(toDisp(segKm(w.segs)))} ${uD()} · D+ ≈ ${Math.round(segDplus(w.segs))} m · ${t[2]}</small></span><button class="repGo">▶ Démarrer</button></summary>
       <div class="repMore"><div class="prof" style="height:40px">${profileHTML(w.segs, -1, 40)}</div><p class="stats why"></p><button class="repCopy">${w.type === 'mes' ? 'Modifier' : 'Copier et modifier'}</button></div>`;
     d.querySelector('b').textContent = w.name; const y = d.querySelector('.why'); if (w.why) y.textContent = '💡 ' + w.why; else y.remove();
     d.querySelector('.repGo').onclick = e => { e.preventDefault(); e.stopPropagation(); repStart(w); };

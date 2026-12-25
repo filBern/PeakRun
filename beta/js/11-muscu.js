@@ -260,7 +260,7 @@ function renderMus() {
   <div class="card">${MSESS.filter(s => !s.ai).map(s => `<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)">
       <div style="font-size:26px;width:34px;text-align:center">${s.ico}</div>
       <div style="flex:1"><b>${esc(s.nm)}</b><div class="stats">≈ ${musEst(musPlanOf(s.id, ph, false, musSSOn(s.id)))} min · ${s.items.length} exercices${musSSOn(s.id) ? ' · supersets' : ''}</div></div>
-      <button data-mview="${s.id}">Voir</button><button class="primary" data-mstart="${s.id}">Go</button></div>`).join('')}
+      <button data-mview="${s.id}">Voir</button><button class="primary" data-mstart="${s.id}">Démarrer</button></div>`).join('')}
     <p class="stats" style="margin-top:10px">Semaine type suggérée : les 3 grosses séances (jambes trail, haut du corps, jambes force) en rotation, ${ph === 'base' ? '1' : ph === 'taper' ? '0 ou 1' : '2'} explosivité de 15–20 min avant une course facile, et gainage, chevilles ou mobilité en finisseur de 10–15 min. Évite les grosses séances de jambes la veille d'une sortie longue ou d'une course.</p>
   </div>
   <h2>Exercices</h2>

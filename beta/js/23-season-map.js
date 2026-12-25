@@ -286,7 +286,7 @@ function crMapSVG(C, M) {
       <text x="${X(n)}" y="${Y(n) + (n.t === 'final' || n.t === 'boss' ? 9 : 7)}" text-anchor="middle" font-size="${n.t === 'final' || n.t === 'boss' ? 26 : 20}">${T[0]}</text>
       ${done && !here ? `<circle cx="${X(n) + r * 0.7}" cy="${Y(n) - r * 0.7}" r="8" fill="#2f9e66"/><text x="${X(n) + r * 0.7}" y="${Y(n) - r * 0.7 + 4}" text-anchor="middle" font-size="11" fill="#fff">✓</text>` : ''}
       ${here ? `<text x="${X(n)}" y="${Y(n) - r - 8}" text-anchor="middle" font-size="24">🏃</text>` : ''}
-      ${cmEff(n) && !done ? `<circle cx="${X(n) - r * 0.72}" cy="${Y(n) + r * 0.72}" r="6" fill="${CMEFF[cmEff(n)][0]}" stroke="#fff" stroke-width="2"/>` : ''}
+      ${cmEff(n) && !done ? `<circle cx="${X(n) - r * 0.72}" cy="${Y(n) + r * 0.72}" r="8.5" fill="${CMEFF[cmEff(n)][0]}" stroke="#fff" stroke-width="2"/><text x="${X(n) - r * 0.72}" y="${Y(n) + r * 0.72 + 3.5}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${CMEFF[cmEff(n)][1][0]}</text>` : ''}
       ${n.ch && !done ? `<text x="${X(n) + r * 0.78}" y="${Y(n) + r * 0.95}" text-anchor="middle" font-size="14">🎯</text>` : ''}
       <text x="${X(n)}" y="${Y(n) + r + 17}" text-anchor="middle" font-size="14" font-weight="700" fill="#29343d" stroke="#f4f8fa" stroke-width="4" paint-order="stroke">${n.t === 'start' ? (M.act ? 'Étape ' + (M.act + 1) : 'Départ') : n.t === 'final' ? 'Finale' : T[1]}</text></g>`;
   }));

@@ -742,3 +742,35 @@ h2{margin:var(--f6) 2px var(--f4)!important}
 .repMore{padding:0 var(--f4) var(--f4)!important}
 @media (max-width:559px){.repList{grid-template-columns:repeat(2,minmax(0,1fr))}.repW .repIco{display:none}.repW .repTx{flex-basis:100%}}
 .repList>.repW{margin:0!important}.repW[open] summary{flex-wrap:nowrap;align-items:center}.repW[open] .repTx{flex:1 1 auto}.repW[open] .repGo{margin-top:0}
+
+/* ===== Revue UX ===== */
+/* 8. hiérarchie des titres : sections en casse normale, plus grandes que les titres de carte */
+main h2,section h2{font-family:"PR Sans",system-ui,sans-serif!important;text-transform:none!important;letter-spacing:-.2px!important;font-size:21px!important;font-weight:700!important;color:var(--tx)!important}
+.card h2,.sheetBox h2{font-size:17px!important}
+.repHead b{font-size:21px!important}
+/* 1. connexion : pastille et feuille */
+.pill.primaryPill{background:var(--acc)!important;color:#fff!important;border-color:var(--acc)!important;font-weight:700}
+#connPill,.hdBtn{cursor:pointer}
+.hdBtn.on{background:#e3eef1!important;border-color:var(--acc)!important}
+.connBox{max-width:640px!important;padding:var(--f5)!important}.connTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--f4)}.connTop b{font-size:21px}.connTop button{width:44px;height:44px;border-radius:50%}
+.connBox #notice,.connBox #connectCard,.connBox #setupBar{margin:0 0 var(--f4)!important}
+@media (max-width:559px){.hdBtn span{display:none}#status #statusTx{display:none}header>div{gap:5px!important}}
+/* 2. boutons qui demandent un appareil : actifs, mais signalés */
+.needConn:not(.repGo){opacity:1!important}
+button:disabled{opacity:.55;color:var(--mut)!important;background:#e7edf0!important;border-color:#cfdbe1!important}
+/* 3. options de Course libre */
+.frOpt{grid-column:1/-1;border-top:1px solid var(--line);padding-top:var(--f4)}.frOpt>summary{cursor:pointer;font-weight:700;color:var(--blue);list-style:none}.frOpt>summary::-webkit-details-marker{display:none}.frOpt>summary::before{content:'▸ '}.frOpt[open]>summary::before{content:'▾ '}.frOpt>.set{margin-top:var(--f4)}
+/* 4. légende de la carte */
+.cmLegD{margin-top:var(--f3)}.cmLegD>summary,details.more>summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:700}
+/* 5. répertoire : tuile entière cliquable, bouton discret, couleur par type */
+.repW{border-top:4px solid var(--tc,#8aa)!important}
+.repW[data-type=facile]{--tc:#2f9e66}.repW[data-type=cotes]{--tc:#b75a16}.repW[data-type=fract]{--tc:#c0392b}.repW[data-type=seuil]{--tc:#d6801f}.repW[data-type=vallons]{--tc:#2b7bb9}.repW[data-type=marche]{--tc:#7a5c3e}.repW[data-type=longue]{--tc:#126c76}.repW[data-type=test]{--tc:#6b4fbb}.repW[data-type=mes]{--tc:#d6a21f}
+.repW .repTx{flex-basis:100%!important}
+.repGo{background:transparent!important;color:var(--acc)!important;border:1.5px solid var(--acc)!important;font-weight:700}
+.repGo:hover,.repGo:focus-visible{background:var(--acc)!important;color:#fff!important}
+.repW summary:hover{background:#f6fafb}
+/* 10. accessibilité : puces lisibles, focus visible */
+.chip,.repF .chip{font-size:14px!important;color:var(--tx)!important;border-color:#b9c9d2!important}
+.chip.on,.repF .chip.on{color:#fff!important}
+:focus-visible{outline:3px solid #1f7ae0!important;outline-offset:2px!important}
+.hdBtn{display:inline-flex;align-items:center;gap:6px}.hdBtn .prFlatIcon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
