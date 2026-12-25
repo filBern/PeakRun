@@ -49,7 +49,7 @@ def demo_et_course(b):
         pg = page(b, w, h)
         for t in ['car', 'prog', 'race', 'hist', 'set']:
             pg.evaluate(f"goTab('{t}')"); pg.wait_for_timeout(250)
-        pg.evaluate("goTab('car')"); pg.click('#btnDemo'); pg.wait_for_timeout(1500)
+        pg.evaluate("goTab('car')"); pg.click('#connPill') if pg.is_visible('#connPill') else None; pg.click('#btnDemo'); pg.wait_for_timeout(1500)
         verif(f'Démo connectée ({w} px)', pg.evaluate('isDemo() && ctl.ready'))
         pg.evaluate("goTab('race')"); pg.wait_for_timeout(300); pg.click('#btnFree'); pg.wait_for_timeout(9000)
         st = pg.evaluate("[race.state, !!(arena.world && arena.world.P)]")
@@ -72,7 +72,7 @@ def seance(b):
 
 def velo(b):
     pg = page(b)
-    pg.evaluate("document.getElementById('connectCard').classList.remove('hide')"); pg.click('#btnBikeDemo'); pg.wait_for_timeout(1500)
+    pg.evaluate("document.getElementById('connectCard').classList.remove('hide')"); pg.click('#connPill') if pg.is_visible('#connPill') else None; pg.click('#btnBikeDemo'); pg.wait_for_timeout(1500)
     verif('Vélo démo connecté', pg.evaluate('ctl.bike && ctl.ready'))
     pg.evaluate("goTab('bike')"); pg.wait_for_timeout(400); pg.click("[data-bk='bk-sweet']"); pg.wait_for_timeout(5000)
     verif('Séance vélo : watts et cadence', pg.evaluate('run.total > 0 && ctl.watts > 0 && ctl.cad > 0'))
