@@ -25,9 +25,10 @@ extend('renderRaces', 'Courses : trois façons de courir', function (next) {
     [...box.querySelectorAll('h2')].forEach(h => { if (/^(Saison \d|Ta progression|Course de la semaine|Défi de la semaine)/.test(h.textContent.trim())) drop(h); });
     const amb = $('rAmb'); if (amb) { const c = amb.closest('.card'); if (c) c.remove(); } // l'ambiance se choisit dans Réglages
     box.querySelectorAll(':scope > p.hint').forEach(p => p.remove());
-    const nav = box.querySelector('.secnav'); if (nav) nav.querySelectorAll('.chip').forEach(b => { if (!/Carrière|Course libre|Lièvre/.test(b.textContent)) b.remove(); });
+    const nav = box.querySelector('.secnav'); // trois sections : plus besoin de raccourcis
     const hc = [...box.querySelectorAll(':scope > h2')].find(h => h.textContent.trim() === 'Carrière'); // la carrière d'abord
-    if (hc && nav) { const c = hc.nextElementSibling; nav.after(hc); if (c) hc.after(c); const b = [...nav.children].find(x => x.textContent === 'Carrière'); if (b) nav.prepend(b); }
+    if (hc && nav) { const c = hc.nextElementSibling; nav.after(hc); if (c) hc.after(c); }
+    if (nav) nav.remove();
   });
   return r;
 });
@@ -62,7 +63,7 @@ function setAdvanced() {
   const body = adv.querySelector('.advBody');
   const pick = [$('sLoop') && $('sLoop').closest('.card'), $('sAmb') && $('sAmb').closest('.card'), $('offlineSt') && $('offlineSt').closest('.card'), $('voiceCard'), $('apCard'), $('stravaCard')].filter(Boolean);
   for (const c of pick) { if (c.parentNode === body) continue; const blk = c.closest('.blk'); const h = blk && blk !== adv && blk.querySelector(':scope > h2'); if (h && blk.querySelectorAll(':scope > .card').length <= 1) { body.append(h); } body.append(c); if (blk && blk !== adv && !blk.querySelector('.card,input,button,select')) blk.remove(); }
-  sec.querySelectorAll(':scope > .blk').forEach(b => { if (b !== adv && !b.textContent.trim()) b.remove(); });
+  sec.querySelectorAll('.blk').forEach(b => { if (b !== adv && !b.textContent.trim()) b.remove(); });
   if (adv.parentNode !== sec || sec.lastElementChild !== adv) sec.append(adv);
 }
 extend('goTab', 'Réglages avancés repliés ; avertissement de sécurité', function (next, t) {

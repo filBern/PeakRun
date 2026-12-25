@@ -698,3 +698,37 @@ body.casting #arena.raceOn #castPad{display:grid;position:absolute;left:50%;top:
 .mwFold>summary,#setAdv>summary{cursor:pointer;list-style:none;padding:2px 0}.mwFold>summary::-webkit-details-marker,#setAdv>summary::-webkit-details-marker{display:none}
 .mwFold>summary b::before,#setAdv>summary b::before{content:'▸ ';color:var(--blue)}.mwFold[open]>summary b::before,#setAdv[open]>summary b::before{content:'▾ '}
 #setAdv{column-span:all;break-inside:avoid}#setAdv .advBody{margin-top:10px}#setAdv .advBody>.card{margin:8px 0}
+
+/* ===== Proportions de Fibonacci =====
+   Espacements tirés de la suite (5, 8, 13, 21, 34, 55 px) et colonnes au nombre d'or (1,618 : 1, soit 61,8 % / 38,2 %). */
+:root{--f2:5px;--f3:8px;--f4:13px;--f5:21px;--f6:34px;--f7:55px;--phi:1.618}
+body:not(.focus) main{padding:var(--f5) 0 var(--f7)!important}
+.blk{margin:0!important;break-inside:auto}
+.blk>h2:first-child{margin:0 2px var(--f4)!important}
+h2{margin:var(--f6) 2px var(--f4)!important}
+.card{padding:var(--f5)!important;border-radius:var(--f4)!important}
+.card+.card{margin-top:var(--f4)}
+.blk>.card+h2,.card>h2:first-child{margin-top:0!important}
+.stats{line-height:1.5}
+.row{gap:var(--f3)}
+/* deux colonnes dorées : la grande pour ce qu'on fait, la petite pour ce qui accompagne */
+.goldOn{column-count:auto!important}
+.gold{display:grid;grid-template-columns:minmax(0,1.618fr) minmax(0,1fr);gap:var(--f5);align-items:start}
+.gA,.gB,.goldTop,.goldEnd{display:flex;flex-direction:column;gap:var(--f5);min-width:0}
+.goldTop{margin-bottom:var(--f5)}.goldEnd{margin-top:var(--f5)}
+#setAdv{margin:0!important}
+/* accueil Carrière : fiche et prochaine étape au nombre d'or */
+.ghome{gap:var(--f5)!important;margin-bottom:var(--f5)!important}
+@media (min-width:700px){.ghome{grid-template-columns:minmax(0,1.618fr) minmax(0,1fr)!important}}
+@media (min-width:1000px) and (orientation:landscape){.ghome{grid-template-columns:minmax(0,1.618fr) minmax(0,1fr)!important}}
+#connectCard>.connMain{grid-template-columns:minmax(0,1.618fr) minmax(0,1fr)!important;gap:var(--f4)!important}
+.connTip,.connAlt,.connDemo{margin-top:var(--f4)!important}
+#tabs{margin-bottom:var(--f5)!important}
+#notice{margin-bottom:var(--f4)!important}
+#connectCard,#setupBar{margin-bottom:var(--f4)!important}
+#trainNav{margin:0 0 var(--f5)!important;gap:var(--f3)}
+.set{gap:var(--f4) var(--f4)!important}
+.repHead{margin:0 2px var(--f4)!important}.repF{gap:var(--f3)!important;margin:var(--f3) 0!important}.repList{gap:var(--f3)!important}
+.repW summary{padding:var(--f4)!important;gap:var(--f4)!important}
+@media (max-width:559px){.card{padding:var(--f4)!important}h2{margin-top:var(--f5)!important}.gold{display:block}}
+@media (max-width:759px){section>.blk+.blk{margin-top:var(--f5)!important}}
