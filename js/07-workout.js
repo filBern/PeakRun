@@ -13,7 +13,7 @@ async function startWorkout(w) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
   queue.push(async () => { toast('Démarrage du tapis… tiens-toi prêt.'); await startBelt(); const s = curSeg(); await setTarget(segSpeed(s), segInc(s)); lastT = performance.now(); run.wasRunning = true; safe(() => Voice.ok() && Voice.say(segSpeech(s, true))); });
 }
-/* ---------- Séance faite sans tapis connecté (dehors, autre tapis…) ----------
+/* ---------- Séance faite sans tapis jumelé (dehors, autre tapis…) ----------
    À la fin, on demande si elle doit compter. Si oui : historique, séance cochée au programme, XP et bourse de carrière.
    La distance et le D+ viennent du plan (aucune mesure) : ils ne servent ni aux allures, ni au pilote auto, ni aux records, ni à Strava. */
 function askSaveUntethered(w, res) {
@@ -202,11 +202,11 @@ $('btnDemo').onclick = e => { e && e.preventDefault && e.preventDefault(); conne
 /* ---------- Zone de connexion : tapis et ceinture cardio, avant et après la connexion ---------- */
 function renderSetup() {
   const tm = $('sbTm'), hr = $('sbHr'); if (!tm) return;
-  tm.textContent = ctl.ready ? (($('statusTx') || {}).textContent || 'Connecté') + (ctl.t && ctl.t.dev && ctl.t.dev.name ? ' · ' + ctl.t.dev.name : '') : ctl.lost ? 'Reconnexion…' : 'Pas connecté';
-  $('sbTmBtn').textContent = ctl.ready ? 'Changer' : 'Connecter'; $('sbTmRow').classList.toggle('hide', !ctl.ready && !ctl.lost); // avant la connexion, les gros boutons juste au-dessus suffisent
+  tm.textContent = ctl.ready ? (($('statusTx') || {}).textContent || 'Jumelé') + (ctl.t && ctl.t.dev && ctl.t.dev.name ? ' · ' + ctl.t.dev.name : '') : ctl.lost ? 'Reconnexion…' : 'Pas jumelé';
+  $('sbTmBtn').textContent = ctl.ready ? 'Changer' : 'Jumeler'; $('sbTmRow').classList.toggle('hide', !ctl.ready && !ctl.lost); // avant la connexion, les gros boutons juste au-dessus suffisent
   const last = gstore.get('hrLast', null);
-  hr.textContent = HR.dev ? (HR.bpm ? 'Connectée · ' + HR.bpm + ' bpm' : 'Connectée · en attente du pouls') : 'Pas connectée' + (last && last.name ? ' · dernière : ' + last.name : '');
-  $('sbHrBtn').textContent = HR.dev ? 'Reconnecter' : 'Connecter';
+  hr.textContent = HR.dev ? (HR.bpm ? 'Jumelée · ' + HR.bpm + ' bpm' : 'Jumelée · en attente du pouls') : 'Pas jumelée' + (last && last.name ? ' · dernière : ' + last.name : '');
+  $('sbHrBtn').textContent = HR.dev ? 'Reconnecter' : 'Jumeler';
   $('sbTry').classList.toggle('hide', !(ctl.ready && ctl.t && ctl.t.real && !ctl.t.ro && !run.w && !gstore.get('tmTried:' + (ctl.t.name || ''), false)));
 }
 $('sbTmBtn').onclick = () => {

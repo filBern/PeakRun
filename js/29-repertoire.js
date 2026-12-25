@@ -33,7 +33,7 @@ function repAll() {
 function repLenOk(w) { if (!repF.len) return true; const L = REP_LEN.find(x => x[0] === repF.len), m = w.dur / 60; return !L || (m > L[2] + 0.5 && m <= L[3] + 0.5); }
 const repMatch = w => (!repF.type || w.type === repF.type) && repLenOk(w);
 function repStart(w) {
-  if (!ctl.ready) { toast('Connecte d\'abord ton tapis (ou essaie la démo), tout en haut.', 5000); const c = $('connectCard'); if (c) { c.classList.remove('hide'); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+  if (!ctl.ready) { toast('Jumelle d\'abord ton tapis (ou essaie la démo), tout en haut.', 5000); const c = $('connectCard'); if (c) { c.classList.remove('hide'); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
   if (run.w) return toast('Une séance est déjà en cours.');
   startWorkout(w);
 }

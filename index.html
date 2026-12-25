@@ -30,10 +30,10 @@
 <main>
 <header>
   <h1 class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="17" fill="#126c76"/><path d="M7 46 28 14l13 20 8-12 10 17-7 1-4-7-8 13-12-20-13 20Z" fill="#fff"/><path d="M15 54c13-1 21-5 29-10 5-3 10-4 15-4v6c-7 0-11 2-16 5-8 5-17 8-28 9Z" fill="#f0ae56"/></svg><span>PEAKRUN<small>S'entraîner pour grimper</small></span></h1>
-  <div style="display:flex;gap:8px;align-items:center"><span class="pill hrChip hide" style="color:#ff6b6b"></span><button class="pill" id="btnProf"></button><div id="status" class="pill"><span class="dot"></span><span id="statusTx">Déconnecté</span></div></div>
+  <div style="display:flex;gap:8px;align-items:center"><span class="pill hrChip hide" style="color:#ff6b6b"></span><button class="pill" id="btnProf"></button><div id="status" class="pill"><span class="dot"></span><span id="statusTx">Aucun appareil</span></div></div>
 </header>
 <nav class="tabs" id="tabs">
-  <button data-t="car" class="on"><span class="ti">🏆</span><span class="tl">Carrière</span></button><button data-t="prog"><span class="ti">🏃</span><span class="tl">Entraînement</span></button><button data-t="race"><span class="ti">🏁</span><span class="tl">Courses</span></button><button data-t="hist"><span class="ti">📓</span><span class="tl">Journal</span></button><button data-t="set"><span class="ti">⚙️</span><span class="tl">Réglages</span></button>
+  <button data-t="car" class="on"><span class="ti">🏆</span><span class="tl">Carrière</span></button><button data-t="prog"><span class="ti">🏃</span><span class="tl">Entraînements</span></button><button data-t="race"><span class="ti">🏁</span><span class="tl">Courses</span></button><button data-t="hist"><span class="ti">📓</span><span class="tl">Journal</span></button><button data-t="set"><span class="ti">⚙️</span><span class="tl">Réglages</span></button>
 </nav>
 <div class="chips hide" id="trainNav"><button class="chip on" data-sub="lib">🏃 Course</button><button class="chip" data-sub="mus">💪 Muscu</button><button class="chip" data-sub="bike">🚴 Vélo</button></div>
 
@@ -46,8 +46,8 @@
 
 <div class="card" id="connectCard">
   <div class="connMain">
-    <div id="tmBtns"><div class="row" data-tm="ble"><button class="primary" id="btnConnectAny">🏃 Connecter mon tapis roulant</button></div><button id="btnConnect" class="hide"></button></div>
-    <div class="row"><button id="btnBike">🚴 Connecter mon vélo</button></div>
+    <div id="tmBtns"><div class="row" data-tm="ble"><button class="primary" id="btnConnectAny">🏃 Jumeler mon tapis roulant</button></div><button id="btnConnect" class="hide"></button></div>
+    <div class="row"><button id="btnBike">🚴 Jumeler mon vélo</button></div>
   </div>
   <p class="connTip">Toutes les marques avec Bluetooth : ProForm, NordicTrack, Horizon, Sole, Xterra, Echelon, WalkingPad, Domyos, FitShow… Allume le tapis, puis choisis-le dans la liste (un ProForm ou NordicTrack s'appelle souvent « I_TL… »). <a href="#" id="btnCompat">Mon tapis est-il compatible ?</a></p>
   <div class="connAlt"><span>Tapis sans Bluetooth ?</span><button id="btnFoot">👟 Capteur de foulée</button><button id="btnAudioOpen">🔌 Câble audio (vieux iFit)</button></div>
@@ -67,8 +67,8 @@
 </div>
 
 <div class="card" id="setupBar">
-  <div class="sbRow" id="sbTmRow"><span class="sbIco">🏃</span><div class="sbTx"><b>Tapis</b><span id="sbTm">Pas connecté</span></div><button id="sbTmBtn">Connecter</button></div>
-  <div class="sbRow"><span class="sbIco" style="color:#ff6b6b">❤</span><div class="sbTx"><b>Ceinture cardio</b><span id="sbHr">Pas connectée</span></div><button id="sbHrBtn">Connecter</button></div>
+  <div class="sbRow" id="sbTmRow"><span class="sbIco">🏃</span><div class="sbTx"><b>Tapis</b><span id="sbTm">Pas jumelé</span></div><button id="sbTmBtn">Jumeler</button></div>
+  <div class="sbRow"><span class="sbIco" style="color:#ff6b6b">❤</span><div class="sbTx"><b>Ceinture cardio</b><span id="sbHr">Pas jumelée</span></div><button id="sbHrBtn">Jumeler</button></div>
   <div id="sbTry" class="hide" style="margin:4px 0 6px;font-size:13px;color:#e8c547">⚠️ Protocole expérimental : fais d'abord un <a href="#" id="sbTryGo" style="color:var(--blue)">essai de 3 minutes à basse vitesse</a>, debout près du bouton STOP du tapis.</div>
   <a href="#" id="sbHrSet" class="hide"></a>
 </div>
@@ -79,7 +79,7 @@
       <div class="m in"><div class="l">Inclinaison</div><div class="v"><span id="vInc">0.0</span><small>%</small></div></div>
       <div class="m"><div class="l">Temps</div><div class="v" id="vTime">0:00</div></div>
       <div class="m"><div class="l">Distance · D+</div><div class="v"><span id="vDist">0.00</span><small class="unitD">km</small> <small id="vDplus">0 m</small></div></div>
-      <button type="button" class="m hrM" id="mHR"><span class="l">Cardio</span><span class="v"><span id="vHR">–</span><small>bpm</small></span><span class="hrSub" id="vHRsub">Touche pour connecter ta ceinture</span></button>
+      <button type="button" class="m hrM" id="mHR"><span class="l">Cardio</span><span class="v"><span id="vHR">–</span><small>bpm</small></span><span class="hrSub" id="vHRsub">Touche pour jumeler ta ceinture</span></button>
       <div id="upNext"></div>
     </div>
     <div id="todayBox" class="hide"></div>
@@ -201,7 +201,7 @@
   <p style="margin:0 0 10px">Quelques trucs pour bien partir :</p>
   <div class="hrow"><div class="t" style="white-space:normal">🔑 <b style="display:inline">Clé de sécurité</b> : attache toujours la pince. Le bouton STOP du tapis marche en tout temps.</div></div>
   <div class="hrow"><div class="t" style="white-space:normal">🏆 <b style="display:inline">Ta carrière</b> : crée ton athlète, cours les épreuves de ta saison et monte de la division Régionale jusqu'en Pro. Tes séances d'entraînement rapportent aussi.</div></div>
-  <div class="hrow"><div class="t">▶️ <b style="display:inline">Séance du jour</b> : une fois le tapis connecté, ta séance prévue s'affiche en haut. Un toucher et c'est parti.</div></div>
+  <div class="hrow"><div class="t">▶️ <b style="display:inline">Séance du jour</b> : une fois le tapis jumelé, ta séance prévue s'affiche en haut. Un toucher et c'est parti.</div></div>
   <div class="hrow"><div class="t">🔊 <b style="display:inline">Annonces vocales</b> : active-les dans Réglages pour entendre les changements de segment et chaque km sans regarder l'écran.</div></div>
   <div class="hrow"><div class="t">📈 <b style="display:inline">Journal</b> : tes séances, tes séries et tes records. Exporte ton profil (Réglages) pour changer d'appareil.</div></div>
   <div class="hrow"><div class="t">🧪 Pas de tapis sous la main ? Le <b style="display:inline">mode démo</b> simule tout, sans rien enregistrer.</div></div>
@@ -213,7 +213,7 @@
 <div id="arena" class="hide">
   <div id="arenaView"></div>
   <div class="aTop"><div style="display:flex;gap:6px;pointer-events:auto"><button class="glass" id="aFull" title="Plein écran" style="color:#fff;font-size:18px;padding:8px 11px">⛶</button><button class="glass" id="aCam" title="Changer de caméra" aria-label="Changer de caméra" style="color:#fff;font-size:18px;padding:8px 11px">🎥</button></div><div class="glass"><div id="aTitle"></div><div id="aClock">0:00</div></div><div class="glass" id="aPos"></div></div>
-  <div class="aSide"><div class="glass" id="aInfo"></div><div class="glass" id="aBoard"></div><button class="glass hide" id="aAuto"></button><button class="glass" id="aHR" style="color:#ff6b6b">❤ Connecter la ceinture</button></div>
+  <div class="aSide"><div class="glass" id="aInfo"></div><div class="glass" id="aBoard"></div><button class="glass hide" id="aAuto"></button><button class="glass" id="aHR" style="color:#ff6b6b">❤ Jumeler la ceinture</button></div>
   <div class="aBottom">
     <div style="text-align:center"><div id="aNext" class="glass hide"></div></div>
     <div id="aStrip"></div>

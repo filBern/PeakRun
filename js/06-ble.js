@@ -187,13 +187,13 @@ async function connect(demo) {
     try { await tx(2, 0x95, [], false, 'numéro de série'); } catch (e) { log('n° de série ignoré : ' + e.message); ctl.failed = false; }
     await poll();
     ctl.ready = true;
-    setStatus(ctl.t.label || (demo === 'audio' ? 'Câble audio' : demo === true ? 'Démo' : 'Connecté'), 'ok');
+    setStatus(ctl.t.label || (demo === 'audio' ? 'Câble audio' : demo === true ? 'Démo' : 'Jumelé'), 'ok');
     safe(() => gstore.set('tmLast', demo === 'audio' ? 'audio' : demo === 'ble' ? 'ble' : demo === 'foot' ? 'foot' : demo ? gstore.get('tmLast', 'ifit') : 'ifit'));
     onConnected(demo === true);
     loop();
   } catch (e) {
     log('Échec de connexion : ' + (e && e.message || e));
-    setStatus('Déconnecté', 'err');
+    setStatus('Aucun appareil', 'err');
     if (e && e.name === 'NotFoundError') toast('Aucun appareil choisi.');
     else toast('Connexion impossible : ' + (e && e.message || e), 8000);
     try { ctl.t && ctl.t.close(); } catch (x) {}
@@ -212,7 +212,7 @@ async function tryReconnect() {
     catch (e) { log('reconnexion ' + k + '/4 : ' + (e && e.message || e)); await sleep(2500); }
   }
   reconnecting = false;
-  if (ctl.lost) { setStatus('Déconnecté', 'err'); toast('Impossible de rejoindre le tapis. Utilise le bouton STOP du tapis si la courroie roule, puis reconnecte-le.', 10000); }
+  if (ctl.lost) { setStatus('Aucun appareil', 'err'); toast('Impossible de rejoindre le tapis. Utilise le bouton STOP du tapis si la courroie roule, puis reconnecte-le.', 10000); }
 }
 async function resumeLink() {
   if (ctl.bike) return bikeResume();
@@ -225,7 +225,7 @@ async function resumeLink() {
   await poll();
   if (ctl.mode === 2) { await tx(4, 0x90, ctl.unlock, false, 'déverrouillage'); await writeF({ 108: 1 }, 'armer'); await writeF({ 95: 0 }, 'armer 2'); ctl.armed = true; ctl.owned = true; }
   else { ctl.armed = false; ctl.owned = false; }
-  ctl.ready = true; setStatus(ctl.t.label || 'Connecté', 'ok'); log('reconnecté (mode ' + ctl.mode + ')');
+  ctl.ready = true; setStatus(ctl.t.label || 'Jumelé', 'ok'); log('reconnecté (mode ' + ctl.mode + ')');
   if (ctl.mode === 2) { if (run.w) run.paused = false; if (typeof race !== 'undefined' && race.active) race.paused = false; }
   toast(ctl.mode === 2 ? 'Tapis reconnecté : la séance continue.' : 'Tapis reconnecté.', 4000);
   loop();
@@ -598,17 +598,17 @@ async function pickTransport(kind) {
 
 /* ---------- Liste des tapis compatibles ---------- */
 const TM_LIST = [
-  ['testé', 'iFit / FitPro (Bluetooth)', 'ProForm, NordicTrack, Freemotion, Weslo, HealthRider, Reebok et Golds Gym avec Bluetooth « iFit » (appareil souvent nommé I_TL…)', 'Connecter mon tapis roulant'],
+  ['testé', 'iFit / FitPro (Bluetooth)', 'ProForm, NordicTrack, Freemotion, Weslo, HealthRider, Reebok et Golds Gym avec Bluetooth « iFit » (appareil souvent nommé I_TL…)', 'Jumeler mon tapis roulant'],
   ['expérimental', 'Câble audio iFit (« chirps »)', 'Anciens ProForm, NordicTrack, Image, Weslo avec prise iFit 3,5 mm (avant le Bluetooth). Le tapis ne renvoie rien et ne peut pas être arrêté par l\'app.', 'Bouton câble audio'],
-  ['expérimental', 'Bluetooth FTMS (norme)', 'La plupart des tapis récents « compatibles Zwift / Kinomap » : Horizon (7.0 AT, 7.8 AT, Paragon), Xterra, Sole et Spirit récents, Bowflex récents, Echelon, Domyos récents (T540C, T900C), Kingsmith récents, JTX, Technogym MyRun, Wahoo KICKR Run, NoblePro, Merach, Sportstech, Urevo, Sperax, Deerun, Mobvoi, Zipro, beaucoup de tapis de marche', 'Connecter mon tapis roulant'],
-  ['expérimental', 'KingSmith WalkingPad (FE00)', 'WalkingPad A1, A1 Pro, C1, C2, R1, R1 Pro (sans inclinaison). Les modèles récents parlent aussi FTMS.', 'Connecter mon tapis roulant'],
-  ['expérimental', 'FitShow (FFF0 / FFE0)', 'Tapis génériques gérés par l\'app FitShow (souvent nommés FS-…) : Muscle Squad, Fitfiu, Capital Sports, Enerfit, Bodytone, ArtGo et d\'autres marques chinoises. Vitesse supposée en km/h.', 'Connecter mon tapis roulant'],
-  ['expérimental', 'Domyos (ancien protocole)', 'Domyos T540, T900, Intense Run, Incline Run d\'avant FTMS (nom Domyos-TC…). Inclinaison supposée de 0 à 10 %.', 'Connecter mon tapis roulant'],
-  ['expérimental', 'Echelon Stride (protocole Echelon)', 'Echelon Stride, Stride 6s et versions européennes (noms ECH-STRIDE, ECH-UK, ECH-FR, STRIDE…). Le Stride 4 demande une authentification : pas pris en charge.', 'Connecter mon tapis roulant'],
+  ['expérimental', 'Bluetooth FTMS (norme)', 'La plupart des tapis récents « compatibles Zwift / Kinomap » : Horizon (7.0 AT, 7.8 AT, Paragon), Xterra, Sole et Spirit récents, Bowflex récents, Echelon, Domyos récents (T540C, T900C), Kingsmith récents, JTX, Technogym MyRun, Wahoo KICKR Run, NoblePro, Merach, Sportstech, Urevo, Sperax, Deerun, Mobvoi, Zipro, beaucoup de tapis de marche', 'Jumeler mon tapis roulant'],
+  ['expérimental', 'KingSmith WalkingPad (FE00)', 'WalkingPad A1, A1 Pro, C1, C2, R1, R1 Pro (sans inclinaison). Les modèles récents parlent aussi FTMS.', 'Jumeler mon tapis roulant'],
+  ['expérimental', 'FitShow (FFF0 / FFE0)', 'Tapis génériques gérés par l\'app FitShow (souvent nommés FS-…) : Muscle Squad, Fitfiu, Capital Sports, Enerfit, Bodytone, ArtGo et d\'autres marques chinoises. Vitesse supposée en km/h.', 'Jumeler mon tapis roulant'],
+  ['expérimental', 'Domyos (ancien protocole)', 'Domyos T540, T900, Intense Run, Incline Run d\'avant FTMS (nom Domyos-TC…). Inclinaison supposée de 0 à 10 %.', 'Jumeler mon tapis roulant'],
+  ['expérimental', 'Echelon Stride (protocole Echelon)', 'Echelon Stride, Stride 6s et versions européennes (noms ECH-STRIDE, ECH-UK, ECH-FR, STRIDE…). Le Stride 4 demande une authentification : pas pris en charge.', 'Jumeler mon tapis roulant'],
   ['expérimental', 'Vélo ProForm / NordicTrack iFit (Bluetooth)', 'Vélos iFit à console Bluetooth (ex. ProForm Le Tour de France, Studio Bike) : puissance, cadence, résistance et inclinaison lues et commandées. Séances en watts et courses libres en vélo.', 'Vélo ProForm / NordicTrack iFit'],
-  ['expérimental', 'Zipro (RZ_TREADMIL)', 'Tapis Zipro dont le Bluetooth s\'appelle RZ_TREADMIL… (ex. Notus, Peacemaker selon la version).', 'Connecter mon tapis roulant'],
+  ['expérimental', 'Zipro (RZ_TREADMIL)', 'Tapis Zipro dont le Bluetooth s\'appelle RZ_TREADMIL… (ex. Notus, Peacemaker selon la version).', 'Jumeler mon tapis roulant'],
   ['lecture seule', 'Capteur de foulée (RSC)', 'Stryd, Zwift RunPod, Garmin Running Dynamics Pod, Polar Stride et autres capteurs Bluetooth : n\'importe quel tapis, l\'app suit ta vitesse mais tu règles vitesse et inclinaison à la main.', 'Bouton capteur de foulée'],
-  ['lecture seule', 'FTMS sans point de contrôle', 'Tapis FTMS qui envoient leurs données sans accepter de commandes (ex. Bowflex T6/BXT216, Life Fitness T5, Nautilus T618, Octane ZR7/ZR8)', 'Connecter mon tapis roulant'],
+  ['lecture seule', 'FTMS sans point de contrôle', 'Tapis FTMS qui envoient leurs données sans accepter de commandes (ex. Bowflex T6/BXT216, Life Fitness T5, Nautilus T618, Octane ZR7/ZR8)', 'Jumeler mon tapis roulant'],
   ['pas encore', 'Protocoles Bluetooth propres à une marque', 'Spirit et Sole (anciens, module ISSC), True, Kettler Run 7, Toorx/TRX AppGate, Echelon Stride 4, Pafers / BH i.Boxster, Lifespan (TR1200, TR5000), Octane, Activio, ESLinker, Sperax RM01/RM02, Deerun, PitPat, Superun, Ypoo, Technogym MyRun (ancien) : possibles depuis un iPad, mais chaque marque a son propre langage, pas encore ajouté. Leurs modèles récents parlent souvent FTMS : essaie « Autre tapis Bluetooth ».', 'Capteur de foulée en attendant'],
   ['impossible', 'NordicTrack / ProForm avec écran iFit Wi-Fi', 'Commerciaux et récents à grand écran (X22i, 2450, Commercial 1750…) : contrôle par Wi-Fi ou ADB, pas par Bluetooth.', 'Inaccessible depuis Safari/Bluefy'],
   ['impossible', 'Bluetooth « classique »', 'Toorx avec module RFCOMM, Technogym MyRun en mode classique : un iPad ne permet pas le Bluetooth classique aux pages web.', '—'],
@@ -620,7 +620,7 @@ function tmCompatHTML() {
   const col = { 'testé': '#3ddc84', 'expérimental': '#e8c547', 'lecture seule': '#8fc1ff', 'pas encore': '#b0b8c0', 'impossible': '#ff8080' };
   return `<h3>Tapis compatibles</h3><p class="stats">« Testé » : essayé sur un vrai tapis. « Expérimental » : programmé selon la description publique du protocole, jamais essayé sur un vrai tapis : reste près du bouton STOP du tapis la première fois. « Impossible » : un iPad ne peut pas joindre ce tapis depuis une page web. Sur iPad, utilise l'app Bluefy.</p>
     ${TM_LIST.map(([st, nm, desc, how]) => `<div style="padding:9px 0;border-top:1px solid var(--line)"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(nm)}</b><span class="tag" style="background:${col[st]}22;color:${col[st]}">${st}</span></div><div class="stats">${esc(desc)}</div>${how !== '—' ? `<div class="stats" style="font-size:12px">Connexion : ${esc(how)}</div>` : ''}</div>`).join('')}
-    <p class="stats" style="margin-top:8px">Ton tapis n'est pas dans la liste ? Le bouton « Connecter mon tapis roulant » reconnaît le protocole tout seul. Sinon, un capteur de foulée marche avec n'importe quel tapis.</p>`;
+    <p class="stats" style="margin-top:8px">Ton tapis n'est pas dans la liste ? Le bouton « Jumeler mon tapis roulant » reconnaît le protocole tout seul. Sinon, un capteur de foulée marche avec n'importe quel tapis.</p>`;
 }
 function showTmCompat() {
   let sh = $('tmSheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'tmSheet'; sh.className = 'sheet'; sh.style.zIndex = 50; document.body.appendChild(sh); }

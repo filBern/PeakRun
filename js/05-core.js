@@ -559,7 +559,7 @@ function heatHTML(h) {
 }
 function renderHist() {
   const el = $('t-hist'); const h = store.get('history', []);
-  if (!h.length) { el.innerHTML = `<div class="card empty">Aucune séance enregistrée pour l'instant.<br>Termine une séance (ou une course) avec le tapis connecté et elle apparaîtra ici, avec tes séries et tes records.</div>`; return; }
+  if (!h.length) { el.innerHTML = `<div class="card empty">Aucune séance enregistrée pour l'instant.<br>Termine une séance (ou une course) avec le tapis jumelé et elle apparaîtra ici, avec tes séries et tes records.</div>`; return; }
   const st = streaks(h), m0 = mondayOf(new Date()), weeks = [];
   for (let k = 7; k >= 0; k--) { const a = new Date(m0); a.setDate(a.getDate() - 7 * k); weeks.push({ a: a, km: 0, n: 0, sec: 0, dp: 0 }); }
   for (const x of h) { const m = dayKey(mondayOf(x.date)); const w = weeks.find(w => dayKey(w.a) === m); if (w) { w.km += x.km || 0; w.n++; w.sec += x.sec || 0; w.dp += x.dplus || 0; } }

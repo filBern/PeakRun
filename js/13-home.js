@@ -284,7 +284,7 @@ function renderHome() {
   const rr = !run.w && !race.active && safe2(pendingRace), rs = !run.w && !rr && safe2(pendingResume);
   const resume = rr || rs ? `<div class="gcard gwide gresume"><div class="glabel">⏯ Reprendre</div><b>${esc(rr ? rr.o.title : rs.w.name)}</b>
       <div class="stats">${rr ? `Arrêtée à ${fmt1(toDisp(rr.d / 1000))} ${uD()} sur ${fmt1(toDisp(rr.o.course.D / 1000))} (${fmtTime(rr.t)})` : `Arrêtée à ${fmtTime(rs.total)} (segment ${rs.idx + 1}/${rs.w.segs.length})`}</div>
-      <button class="primary gbig" id="hmResume">${ctl.ready ? 'Reprendre maintenant' : 'Connecter le tapis pour reprendre'}</button></div>` : '';
+      <button class="primary gbig" id="hmResume">${ctl.ready ? 'Reprendre maintenant' : 'Jumeler le tapis pour reprendre'}</button></div>` : '';
   // prochaine épreuve
   let nextH;
   if (nx == null) nextH = `<div class="gcard gwide gnext"><div class="glabel">🏁 Saison ${C.season} terminée</div><div class="gtitle">${ord(R.rank)} sur ${R.of} · ${me.pts} pts</div>
@@ -297,7 +297,7 @@ function renderHome() {
       <div class="stats">${CCAT[ev.cat][0]} · ${fmt1(toDisp(ev.km))} ${uD()} · ${Math.round(crs.dplus)} m D+ · ${WX_SKY[wx.sky][0]} ${WX_SKY[wx.sky][1]} · ${WX_TOD[wx.tod][0]} ${WX_TOD[wx.tod][1]} · ${crField(C).length} rivaux</div>
       <div class="gobj">🎯 <b>${esc(crObjTxt(o))}</b></div>${safe2(() => athTip(ev, crs))}
       <div class="row" style="margin-top:10px"><button class="primary gbig" data-crrun="${nx}" ${dis ? 'disabled' : ''}>▶ Courir</button></div>
-      ${!ctl.ready ? '<div class="stats" style="margin-top:6px">Connecte le tapis (ou essaie le mode démo) juste en dessous pour courir.</div>' : ''}</div>`;
+      ${!ctl.ready ? '<div class="stats" style="margin-top:6px">Jumelle le tapis (ou essaie le mode démo) juste en dessous pour courir.</div>' : ''}</div>`;
   }
   // héros
   const hero = `<div class="ghero gwide">
@@ -414,8 +414,8 @@ const NEWS = [
   ['🎮', 'PeakRun devient un jeu', 'L\'accueil, c\'est ta carrière : ton athlète, la prochaine épreuve et son objectif, l\'entraînement du jour, le classement, le Journal du trail et tes rivaux. Nouveaux onglets : Entraînement (programme, séances, muscu), Courses. Tes séances rapportent une bourse. Cérémonie de fin de saison avec podium.'],
   ['🏆', 'Carrière en saisons', 'Courses › Carrière : chaque saison, 12 épreuves de 5 km à l\'ultra (côtes, élimination, course de nuit) dans l\'ordre que tu veux. Une seule cible par course (temps, place ou rival). 64 rivaux qui vieillissent et progressent, classement de division, montées et descentes de Régionale à Pro, Journal du trail, bourses, boutique et camps d\'entraînement. Ta progression d\'avant est reprise.'],
   ['🌦️', 'Météo et heure en 3D', 'Pluie, brouillard, neige, aube, coucher de soleil ou nuit à la frontale. Course libre › Météo et heure (aléatoire par défaut). Les autres coureurs ralentissent un peu par mauvais temps ; ton tapis, jamais.'],
-  ['❤', 'Tapis et ceinture au même endroit', 'En haut de la page : l\'état du tapis et de la ceinture cardio, avec un bouton pour (re)connecter chacun, avant et après la connexion du tapis. La dernière ceinture est retenue.'],
-  ['📡', 'Autres tapis Bluetooth (expérimental)', 'Le bouton « Connecter mon tapis roulant » : l\'app reconnaît la norme FTMS (Horizon, Xterra, Sole et Spirit récents, Echelon, Domyos récents, beaucoup de tapis de marche…), les WalkingPad, les tapis FitShow et les anciens Domyos. Jamais essayé sur ces tapis : reste près du bouton STOP la première fois.'],
+  ['❤', 'Tapis et ceinture au même endroit', 'En haut de la page : l\'état du tapis et de la ceinture cardio, avec un bouton pour (re)jumeler chacun, avant et après la connexion du tapis. La dernière ceinture est retenue.'],
+  ['📡', 'Autres tapis Bluetooth (expérimental)', 'Le bouton « Jumeler mon tapis roulant » : l\'app reconnaît la norme FTMS (Horizon, Xterra, Sole et Spirit récents, Echelon, Domyos récents, beaucoup de tapis de marche…), les WalkingPad, les tapis FitShow et les anciens Domyos. Jamais essayé sur ces tapis : reste près du bouton STOP la première fois.'],
   ['👟', 'Capteur de foulée', 'N\'importe quel tapis avec un Stryd, un Zwift RunPod ou un capteur Garmin : l\'app suit ta vitesse, et te dit quoi régler à la main.'],
   ['📋', 'Tapis compatibles', 'La liste complète, avec ce qui marche, ce qui est expérimental et ce qui est impossible depuis un iPad : lien sous les boutons de connexion, et dans Réglages.'],
   ['🗓', 'Ta semaine de muscu', 'Muscu › Ma semaine : choisis tes jours (ou « Proposer une semaine »). Le calendrier suit, avec des conseils (pas de grosses jambes la veille de la sortie longue) et les séries prévues par muscle pour la masse. Nouvelle séance Haut du corps B.'],
