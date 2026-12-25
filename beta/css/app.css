@@ -800,3 +800,5 @@ body.focus #appFoot,body.castScreen #appFoot{display:none}
 .fbBox b{align-self:end}.fbBox>span{align-self:start}
 @media (max-width:559px){#appFoot{padding-left:var(--f4);padding-right:var(--f4);margin-bottom:120px}.fbBox b,.fbBox>span{align-self:auto}}
 @media (max-width:559px){#appFoot{margin-bottom:0;padding-bottom:110px}}
+@media (max-width:559px){.pilLong{display:none}}
+#connPill{gap:0!important}

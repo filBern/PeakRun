@@ -54,20 +54,20 @@ async function connectBike(demo) {
   try {
     if (demo) { ctl.t = new BikeSim(); await ctl.t.open(); }
     else {
-      if (!navigator.bluetooth) { toast("Ce navigateur ne gère pas le Bluetooth. Sur iPhone/iPad, ouvre cette page dans l'app Bluefy.", 8000); setStatus('Déconnecté', 'err'); return; }
+      if (!navigator.bluetooth) { toast("Ce navigateur ne gère pas le Bluetooth. Sur iPhone/iPad, ouvre cette page dans l'app Bluefy.", 8000); setStatus('Aucun appareil', 'err'); return; }
       ctl.t = new BleTransport(); await ctl.t.open(onChunk, () => fail('Bluetooth déconnecté'));
       await bikeHandshake();
     }
     await pollBike();
     ctl.ready = true;
-    setStatus(demo ? 'Vélo démo' : 'Vélo connecté', 'ok');
+    setStatus(demo ? 'Vélo démo' : 'Vélo jumelé', 'ok');
     safe(() => gstore.set('tmLast', demo ? gstore.get('tmLast', 'ifit') : 'bike'));
     onConnected(!!demo);
-    toast(demo ? 'Vélo simulé : séances et courses vélo en démo (rien n\'est enregistré).' : 'Vélo connecté. Va dans Entraînement › Vélo, ou lance une course libre en vélo.', 6000);
+    toast(demo ? 'Vélo simulé : séances et courses vélo en démo (rien n\'est enregistré).' : 'Vélo jumelé. Va dans Entraînements › Vélo, ou lance une course libre en vélo.', 6000);
     loop();
   } catch (e) {
     log('Échec de connexion du vélo : ' + (e && e.message || e));
-    setStatus('Déconnecté', 'err'); ctl.bike = false;
+    setStatus('Aucun appareil', 'err'); ctl.bike = false;
     toast(e && e.name === 'NotFoundError' ? 'Aucun appareil choisi.' : 'Connexion au vélo impossible : ' + (e && e.message || e), 8000);
     try { ctl.t && ctl.t.close(); } catch (x) {}
   }
@@ -89,7 +89,7 @@ async function bikeResume() { // reconnexion automatique du vélo (retour d'une 
   Object.assign(ctl, { failed: false, pending: null }); ctl.asm.reset();
   await ctl.t.reopen();
   await bikeHandshake(); await pollBike();
-  ctl.ready = true; setStatus('Vélo connecté', 'ok'); log('vélo reconnecté');
+  ctl.ready = true; setStatus('Vélo jumelé', 'ok'); log('vélo reconnecté');
   if (run.w) run.paused = false; if (race.active) race.paused = false;
   toast('Vélo reconnecté.', 3000); loop();
 }
@@ -166,7 +166,7 @@ const BKW = (() => {
 function bikeSegs(w) { const F = BK.ftp(); return w.segs.map(s => ({ d: s.d, s: Math.round(s.p * F), i: s.i, n: s.n, c: s.c, p: s.p })); }
 function bikeStart(id) {
   const w = BKW.find(x => x.id === id); if (!w) return;
-  if (!ctl.ready || !ctl.bike) { toast('Connecte d\'abord le vélo (ou essaie le vélo en démo) dans la zone de connexion.', 6000); const c = $('connectCard'); if (c) { c.classList.remove('hide'); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+  if (!ctl.ready || !ctl.bike) { toast('Jumelle d\'abord le vélo (ou essaie le vélo en démo) dans la zone de connexion.', 6000); const c = $('connectCard'); if (c) { c.classList.remove('hide'); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
   if (run.w || race.active) return toast('Termine d\'abord ce qui roule.');
   BK.wSum = 0; BK.wN = 0;
   startWorkout({ id: w.id, name: '🚴 ' + w.name, segs: bikeSegs(w), bike: true, ftpTest: !!w.ftpTest });
@@ -183,7 +183,7 @@ function renderBike() {
     </div>
     <p class="stats" style="margin:8px 0 0">Ton FTP, c'est la puissance que tu peux tenir environ une heure. Inconnu ? Fais le « Test FTP 20 min ». Le poids sert à la vitesse virtuelle en course.</p>
     ${hist.length ? `<p class="stats" style="margin:6px 0 0">Cette semaine : ${wk.length} sortie${wk.length > 1 ? 's' : ''}, ${Math.round(wk.reduce((a, x) => a + (x.sec || 0), 0) / 60)} min.</p>` : ''}
-    ${ctl.bike ? '' : '<div class="row" style="margin-top:10px;gap:8px"><button class="primary" id="bkConn">Connecter le vélo</button><button id="bkDemo">Essayer en démo</button></div>'}</div>
+    ${ctl.bike ? '' : '<div class="row" style="margin-top:10px;gap:8px"><button class="primary" id="bkConn">Jumeler le vélo</button><button id="bkDemo">Essayer en démo</button></div>'}</div>
     ${grp.map(g => `<h2>${esc(g)}</h2>${BKW.filter(w => w.grp === g).map(w => { const m = Math.round(mins(w.segs)), pk = Math.max(...w.segs.map(s => s.p)); return `<div class="card" style="padding:14px 16px">
       <div style="display:flex;gap:10px;align-items:center;justify-content:space-between"><div style="min-width:0"><b>${esc(w.name)}</b><div class="stats">${m} min, jusqu'à ${Math.round(pk * F)} W</div></div>
       <button class="${ctl.bike ? 'primary' : ''}" data-bk="${w.id}" style="flex:none">▶ Démarrer</button></div>

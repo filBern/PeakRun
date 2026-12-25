@@ -249,7 +249,7 @@ function crMapSync(C) {
   return false;
 }
 function crRunNode(n) {
-  if (!ctl.ready) return toast('Connecte d\'abord le tapis (ou lance le mode démo).');
+  if (!ctl.ready) return toast('Jumelle d\'abord le tapis (ou lance le mode démo).');
   if (run.w || race.active) return toast('Une séance est déjà en cours.');
   const C = crGet(), M = crMap(C), ev = C.cur.evs.find(e => e.i === n.ev); if (!ev) return;
   const fat = M.perks.includes('frais') || (M.restAt && crFatigue(C) && (C.all || []).every(x => x.date < M.restAt)) ? null : crFatigue(C);

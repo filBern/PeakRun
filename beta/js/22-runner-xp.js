@@ -58,7 +58,7 @@ function hzSheet() {
 }
 function hzStart(say) {
   const R = hzRange(); run.hz = { lo: R.lo, hi: R.hi }; HZS.ema = 0; HZS.hiT = 0; HZS.loT = 0;
-  if (say) { toast(`❤ Pouls cible : ${R.lo} à ${R.hi} bpm. ${HR.dev ? '' : 'Connecte ta ceinture cardio pour qu\'il agisse.'}`, 5000); safe(() => Voice.ok() && Voice.say('Pouls cible activé.')); }
+  if (say) { toast(`❤ Pouls cible : ${R.lo} à ${R.hi} bpm. ${HR.dev ? '' : 'Jumelle ta ceinture cardio pour qu\'il agisse.'}`, 5000); safe(() => Voice.ok() && Voice.say('Pouls cible activé.')); }
   render();
 }
 function hzStop() { const had = run.hzAdj; run.hz = null; run.hzAdj = 0; if (had && run.w) { run.spdT = performance.now(); queue.push(() => setTarget(segSpeed(curSeg()), null)); } toast('Pouls cible coupé : retour aux vitesses prévues.'); render(); }

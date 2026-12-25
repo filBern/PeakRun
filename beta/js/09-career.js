@@ -191,7 +191,7 @@ function crFatigue(C) {
 
 /* ---------- Lancer une épreuve ---------- */
 function crRun(i) {
-  if (!ctl.ready) return toast('Connecte d\'abord le tapis (ou lance le mode démo).');
+  if (!ctl.ready) return toast('Jumelle d\'abord le tapis (ou lance le mode démo).');
   const C = crGet(), ev = C.cur.evs.find(e => e.i === i), nx = crNext(C);
   if (nx == null || i < nx || i > nx + 2) return;
   const fat = crFatigue(C);

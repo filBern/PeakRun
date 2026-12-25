@@ -288,7 +288,7 @@ async function connectHR() {
     HR.dev = dev; HR.first = false; HR.want = true; HR.everDev = true; HR.sim = null;
     dev.addEventListener('gattserverdisconnected', hrLost);
     if (!dev.gatt.connected) await hrAttach(dev);
-    toast('Ceinture cardio connectée : ' + (dev.name || '')); log('ceinture cardio connectée : ' + (dev.name || '?'));
+    toast('Ceinture cardio jumelée : ' + (dev.name || '')); log('ceinture cardio jumelée : ' + (dev.name || '?'));
   } catch (e) { if (e && e.name !== 'NotFoundError') { toast('Connexion cardio impossible : ' + (e.message || e)); log('cardio : ' + (e.message || e)); } if (HR.dev && !HR.dev.gatt.connected) HR.dev = null; }
   paintHR(); safe2(renderHRCard);
 }
@@ -312,13 +312,13 @@ async function hrLost() {
     await new Promise(r => setTimeout(r, 2000));
     try { await hrAttach(HR.dev); log('ceinture cardio reconnectée'); return; } catch (e) {}
   }
-  toast('Ceinture cardio déconnectée. Reconnecte-la avec ❤.'); HR.dev = null; paintHR();
+  toast('Ceinture cardio déconnectée. Jumelle-la de nouveau avec ❤.'); HR.dev = null; paintHR();
 }
-function paintHR() { safe2(renderSetup); const t = HR.bpm ? '❤ ' + HR.bpm : ''; document.querySelectorAll('.hrChip').forEach(el => { el.textContent = t; el.classList.toggle('hide', !HR.bpm); }); const a = document.getElementById('aHR'); if (a) a.classList.toggle('hide', !!HR.dev || (isDemo() && !!HR.bpm)); const bt = document.getElementById('btnHR'); if (bt) bt.textContent = HR.dev ? '❤ Connectée' + (HR.bpm ? ' · ' + HR.bpm + ' bpm' : ' · en attente du pouls') : 'Connecter une ceinture cardio'; }
+function paintHR() { safe2(renderSetup); const t = HR.bpm ? '❤ ' + HR.bpm : ''; document.querySelectorAll('.hrChip').forEach(el => { el.textContent = t; el.classList.toggle('hide', !HR.bpm); }); const a = document.getElementById('aHR'); if (a) a.classList.toggle('hide', !!HR.dev || (isDemo() && !!HR.bpm)); const bt = document.getElementById('btnHR'); if (bt) bt.textContent = HR.dev ? '❤ Connectée' + (HR.bpm ? ' · ' + HR.bpm + ' bpm' : ' · en attente du pouls') : 'Jumeler une ceinture cardio'; }
 function renderHRCard() {
   const el = $('hrCard'); if (!el) return; const c = hrCfg();
   el.innerHTML = `<div class="stats">Ta fréquence cardiaque s'affiche pendant les séances et les courses. Avec un seuil, elle peut aussi régler ta vitesse.</div>
-    <div class="row" style="margin-top:8px"><button id="btnHR">${HR.dev ? '❤ Connectée' + (HR.bpm ? ' · ' + HR.bpm + ' bpm' : '') : 'Connecter une ceinture cardio'}</button></div>
+    <div class="row" style="margin-top:8px"><button id="btnHR">${HR.dev ? '❤ Connectée' + (HR.bpm ? ' · ' + HR.bpm + ' bpm' : '') : 'Jumeler une ceinture cardio'}</button></div>
     <h4 style="margin:14px 0 4px;font-size:14px">Régulateur cardio</h4>
     <div class="set"><div><label>Seuil de ${esc(PROFILE.name)} (bpm)</label><input id="hrCap" type="number" inputmode="numeric" min="100" max="220" placeholder="Aucun" value="${c.cap || ''}"></div>
       <div><label>S'applique</label><label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" id="hrRace" style="width:auto" ${c.race ? 'checked' : ''}> En course</label><label style="display:flex;gap:6px;align-items:center;color:var(--tx);margin-top:4px"><input type="checkbox" id="hrRun" style="width:auto" ${c.run ? 'checked' : ''}> En séance</label></div></div>

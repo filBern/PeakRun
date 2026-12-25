@@ -259,7 +259,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-aibk],[data-aidone]'); if (!b) return;
   const s = aiFind(b.dataset.aibk || b.dataset.aidone); if (!s) return;
   if (b.dataset.aidone) { if (done[s.id]) delete done[s.id]; else done[s.id] = new Date().toISOString(); store.set('done', done); renderAll(); return; }
-  if (!ctl.ready || !ctl.bike) { toast('Connecte d\'abord le vélo (ou essaie le vélo en démo) dans la zone de connexion.', 6000); const c = $('connectCard'); if (c) { c.classList.remove('hide'); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+  if (!ctl.ready || !ctl.bike) { toast('Jumelle d\'abord le vélo (ou essaie le vélo en démo) dans la zone de connexion.', 6000); const c = $('connectCard'); if (c) { c.classList.remove('hide'); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
   if (run.w || race.active) return toast('Termine d\'abord ce qui roule.');
   const F = BK.ftp(); BK.wSum = 0; BK.wN = 0;
   startWorkout({ id: s.id, name: '🚴 ' + s.title, segs: s.bk.map(x => ({ d: x.d, s: Math.round(x.p * F), i: x.i, n: x.n, c: x.c, p: x.p })), bike: true });

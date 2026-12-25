@@ -463,7 +463,7 @@ const race = { active: false };
 function safe2(f) { try { return f() || ''; } catch (e) { try { log('extra : ' + (e && e.message)); } catch (e2) {} return ''; } }
 function maxI() { return ctl.lim ? Math.min(ctl.lim.maxI, 15) : 10; }
 async function startRace(o) {
-  if (!ctl.ready) return toast('Connecte d\'abord le tapis (ou lance le mode démo).');
+  if (!ctl.ready) return toast('Jumelle d\'abord le tapis (ou lance le mode démo).');
   if (run.w || race.active) return toast('Une séance est déjà en cours.');
   if (loopOn() && !['session', 'pacer'].includes(o.kind)) o.course = loopCourse(o.course);
   const ghost = o.ghostOther ? o.ghostOther : o.ghostKey && ghosts[o.ghostKey] ? ghosts[o.ghostKey] : null;
@@ -944,7 +944,7 @@ function startSessionRace(s) {
 /* ---------- Séance du programme en 3D (le programme pilote le tapis) ---------- */
 const w3 = { on: false };
 async function startWorkout3D(w) {
-  if (!ctl.ready) return toast('Connecte d\'abord le tapis (ou lance le mode démo).');
+  if (!ctl.ready) return toast('Jumelle d\'abord le tapis (ou lance le mode démo).');
   Voice.unlock();
   const course = Race.courseFromSegs('w:' + (w.id || w.name), w.name, w.segs);
   const gtrack = store.get('wtrack:' + (w.id || w.name), null);

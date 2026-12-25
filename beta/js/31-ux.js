@@ -6,12 +6,12 @@
    7. Trois onglets stables ; Journal et Réglages dans l'en-tête. */
 (function () {
   // ---------- 1. feuille de connexion ----------
-  const first = () => !store.get('connSeen', false) && !(store.get('history', []) || []).length;
+  const first = () => false; // les appareils se jumellent toujours depuis le bouton de l'en-tête
   let sheet = null;
   function connSheet() {
     if (sheet) return sheet;
     sheet = document.createElement('div'); sheet.id = 'connSheet'; sheet.className = 'sheet hide';
-    sheet.innerHTML = '<div class="sheetBox connBox"><div class="connTop"><b>Connecter un appareil</b><button id="connClose" aria-label="Fermer">✕</button></div><div id="connSlot"></div></div>';
+    sheet.innerHTML = '<div class="sheetBox connBox"><div class="connTop"><b>Jumeler un appareil</b><button id="connClose" aria-label="Fermer">✕</button></div><div id="connSlot"></div></div>';
     document.body.appendChild(sheet);
     sheet.addEventListener('click', e => { if (e.target === sheet) closeConn(); });
     $('connClose').onclick = closeConn;
@@ -30,7 +30,7 @@
   function pill() {
     let b = $('connPill'); const st = $('status'); if (!st) return;
     if (!b) { b = document.createElement('button'); b.id = 'connPill'; b.className = 'pill'; st.after(b); b.onclick = openConn; st.style.cursor = 'pointer'; st.onclick = openConn; }
-    const on = !!ctl.ready; b.textContent = on ? 'Changer' : 'Connecter'; b.classList.toggle('primaryPill', !on);
+    const on = !!ctl.ready; b.innerHTML = on ? 'Mes appareils' : 'Jumeler<span class="pilLong">&nbsp;un appareil</span>'; b.classList.toggle('primaryPill', !on);
     st.title = 'Appareils';
   }
   extend('setStatus', 'pastille de connexion à jour', function (next, ...a) {
@@ -49,7 +49,7 @@
     const b = e.target.closest && e.target.closest('.needConn'); if (!b || ctl.ready) return;
     if (b.matches('[data-mstart]')) return; // la muscu se fait sans appareil
     e.preventDefault(); e.stopImmediatePropagation();
-    toast('Connecte ton tapis ou essaie la démo pour lancer.', 3500); openConn();
+    toast('Jumelle ton tapis ou essaie la démo pour lancer.', 3500); openConn();
   }, true);
 
   // ---------- 3. Course libre : options repliées ----------
@@ -93,7 +93,7 @@
     const t = $('mHR'); if (!t) return;
     const on = !!HR.dev, bpm = HR.bpm || 0;
     $('vHR').textContent = bpm ? bpm : '–';
-    $('vHRsub').textContent = bpm ? '' : on ? 'Ceinture connectée · en attente du pouls (mouille les électrodes)' : 'Touche pour connecter ta ceinture';
+    $('vHRsub').textContent = bpm ? '' : on ? 'Ceinture jumelée · en attente du pouls (mouille les électrodes)' : 'Touche pour jumeler ta ceinture';
     t.classList.toggle('off', !on); t.classList.toggle('live', !!bpm);
     t.onclick = () => { if (!HR.dev) safe(connectHR); };
   }
@@ -128,7 +128,7 @@
     b.onclick = () => {
       const errs = (typeof ERRS !== 'undefined' ? ERRS : []).slice(-8).map(l => l.replace(/https?:\/\/\S+/g, '…')).join('\n');
       const info = ['Version : ' + (beta ? 'bêta ' : '') + ver, 'Navigateur : ' + navigator.userAgent, 'Écran : ' + screen.width + '×' + screen.height + ' (fenêtre ' + innerWidth + '×' + innerHeight + ')',
-        'Bluetooth web : ' + (navigator.bluetooth ? 'oui' : 'non'), 'Appareil connecté : ' + (ctl.ready ? (isDemo() ? 'démo' : 'oui') : 'non'), 'Onglet : ' + (document.querySelector('main>section:not(.hide)') || {}).id,
+        'Bluetooth web : ' + (navigator.bluetooth ? 'oui' : 'non'), 'Appareil jumelé : ' + (ctl.ready ? (isDemo() ? 'démo' : 'oui') : 'non'), 'Onglet : ' + (document.querySelector('main>section:not(.hide)') || {}).id,
         errs ? 'Dernières erreurs :\n' + errs : 'Aucune erreur notée'].join('\n');
       b.href = 'https://github.com/filBern/PeakRun/issues/new?template=probleme.yml&infos=' + encodeURIComponent(info.slice(0, 3000));
     };
