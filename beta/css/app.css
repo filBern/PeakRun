@@ -774,3 +774,7 @@ button:disabled{opacity:.55;color:var(--mut)!important;background:#e7edf0!import
 .chip.on,.repF .chip.on{color:#fff!important}
 :focus-visible{outline:3px solid #1f7ae0!important;outline-offset:2px!important}
 .hdBtn{display:inline-flex;align-items:center;gap:6px}.hdBtn .prFlatIcon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* tuile cardio dans la séance */
+.metrics .hrM{grid-column:1/-1;display:flex;align-items:baseline;gap:var(--f4);flex-wrap:wrap;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.metrics .hrM .v{color:#c0392b}.metrics .hrM.off .v{color:var(--mut)}.metrics .hrM .hrSub{font-size:13px;color:var(--mut);flex-basis:100%}
+.metrics .hrM.live .hrSub{display:none}
