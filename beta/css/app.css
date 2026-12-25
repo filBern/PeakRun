@@ -732,3 +732,13 @@ h2{margin:var(--f6) 2px var(--f4)!important}
 .repW summary{padding:var(--f4)!important;gap:var(--f4)!important}
 @media (max-width:559px){.card{padding:var(--f4)!important}h2{margin-top:var(--f5)!important}.gold{display:block}}
 @media (max-width:759px){section>.blk+.blk{margin-top:var(--f5)!important}}
+/* répertoire en grille : plus de séances visibles d'un coup */
+.repList{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(233px,1fr));gap:var(--f4)!important;align-items:stretch}
+.repW{display:flex;flex-direction:column}
+.repW summary{flex-wrap:wrap;align-items:flex-start;padding:var(--f4)!important;gap:var(--f3) var(--f4)!important;height:100%;box-sizing:border-box;align-content:space-between}
+.repW .repTx{flex:1 1 calc(100% - 42px)}.repW .repTx b{font-size:15px;line-height:1.3}.repW .repTx small{display:block;margin-top:var(--f2);line-height:1.45}
+.repW .repGo{flex:1 1 100%;margin-top:var(--f3)}
+.repW[open]{grid-column:1/-1}.repW[open] summary{height:auto}.repW[open] .repGo{flex:0 0 auto;margin-left:auto}
+.repMore{padding:0 var(--f4) var(--f4)!important}
+@media (max-width:559px){.repList{grid-template-columns:repeat(2,minmax(0,1fr))}.repW .repIco{display:none}.repW .repTx{flex-basis:100%}}
+.repList>.repW{margin:0!important}.repW[open] summary{flex-wrap:nowrap;align-items:center}.repW[open] .repTx{flex:1 1 auto}.repW[open] .repGo{margin-top:0}
