@@ -164,10 +164,10 @@ function render() {
   const s = curSeg();
   if (run.w && s) {
     const remain = run.w.segs.slice(run.idx).reduce((a, x) => a + x.d, 0) - run.segT;
-    $('segName').textContent = (run.paused ? '⏸ En pause · ' : '') + run.w.name + ' · ' + (run.idx + 1) + '/' + run.w.segs.length + ' · fin dans ' + fmtTime(remain);
+    $('segName').innerHTML = esc((run.paused ? '⏸ En pause · ' : '') + run.w.name + ' · ' + (run.idx + 1) + '/' + run.w.segs.length) + '<span class="finIn"> · fin dans ' + fmtTime(remain) + '</span>';
     $('segLabel').textContent = s.n || '';
     $('segLeft').textContent = fmtTime(s.d - run.segT); $('segLeft').classList.toggle('soon', s.d - run.segT <= 5.5 && !!run.w.segs[run.idx + 1]);
-    $('segTarget').innerHTML = fmt1(toDisp(clampS(segSpeed(s)))) + ' ' + uS() + '<br>' + fmt1(clampI(segInc(s))) + ' %' + (typeof hrLine === 'function' ? hrLine() : '');
+    $('segTarget').innerHTML = '<span class="tgL">Visé</span>' + fmt1(toDisp(clampS(segSpeed(s)))) + ' ' + uS() + '<br>' + fmt1(clampI(segInc(s))) + ' %'; // le pouls a sa tuile Cardio
     $('segBar').style.width = (100 * run.segT / s.d) + '%';
     const n = run.w.segs[run.idx + 1];
     $('segNext').textContent = n ? 'Ensuite : ' + (n.n ? n.n + ', ' : '') + fmtTime(n.d) + ' à ' + fmt1(toDisp(clampS(n.s + run.adjS))) + ' ' + uS() + ', ' + fmt1(clampI(n.i + run.adjI)) + ' %' : 'Dernier segment';
@@ -179,6 +179,7 @@ function render() {
       const more = run.w.segs.length - run.idx - 1 - nx.length;
       $('upNext').innerHTML = `<div class="l">Séance · ${Math.round(pct)} % · reste ${fmtTime(remain)}</div><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>${nx.length ? '<div class="l" style="margin-top:12px">À venir</div>' + nx.join('') + (more > 0 ? `<div class="more">+ ${more} autre${more > 1 ? 's' : ''} segment${more > 1 ? 's' : ''}</div>` : '') : '<div class="more">Dernier segment : tiens bon !</div>'}`;
       $('upNext2').innerHTML = $('upNext').innerHTML;
+      document.body.classList.toggle('upVis', [$('upNext'), $('upNext2')].some(e => e && getComputedStyle(e).display !== 'none')); // « À venir » visible : pas de doublons
     });
     $('btnPause').textContent = run.paused ? '▶ Reprendre' : 'Pause'; $('btnPause').classList.toggle('primary', run.paused);
   } else {

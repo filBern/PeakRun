@@ -816,3 +816,7 @@ body.focus #appFoot,body.castScreen #appFoot{display:none}
 .xpChart svg{height:auto!important;width:100%;color:var(--tx)}
 .xpPanel+.xpPanel{border-top:1px solid var(--line);padding-top:var(--f3)}
 .xpHd{display:flex;align-items:baseline;gap:var(--f3);flex-wrap:wrap;font-size:13px}.xpHd b{font-size:14px}.xpHd>span{color:var(--mut)}.xpHd .xpLeg{margin:0 0 0 auto}
+/* écran de séance sans doublons */
+body.upVis .finIn,body.upVis #segNext{display:none}
+body.focus .hrChip{display:none!important}
+#segTarget .tgL{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
