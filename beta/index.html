@@ -8,11 +8,25 @@
 <title>PeakRun</title>
 <meta name="apple-mobile-web-app-title" content="PeakRun">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" type="image/png" href="icon.png">
+<meta name="description" content="PeakRun : jeu d'entraînement trail pour tapis roulant et vélo d'exercice. Courses 3D contre des coureurs virtuels, saisons sur carte, plans personnalisés. Gratuit, sans compte, dans le navigateur (Bluetooth).">
+<link rel="canonical" href="https://filbern.github.io/PeakRun/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PeakRun">
+<meta property="og:title" content="PeakRun · entraînement trail sur tapis roulant">
+<meta property="og:description" content="Courses 3D contre des coureurs virtuels, saisons sur carte et plans personnalisés, pour ton tapis roulant ou ton vélo. Gratuit, sans compte.">
+<meta property="og:url" content="https://filbern.github.io/PeakRun/">
+<meta property="og:image" content="https://filbern.github.io/PeakRun/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="fr_CA">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"PeakRun","url":"https://filbern.github.io/PeakRun/","description":"Jeu d'entraînement trail pour tapis roulant et vélo d'exercice : courses 3D contre des coureurs virtuels, saisons sur carte, plans personnalisés.","applicationCategory":"HealthApplication","operatingSystem":"Navigateur web avec Bluetooth (Chrome, Edge, Bluefy)","inLanguage":"fr","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CAD"},"license":"https://www.gnu.org/licenses/gpl-3.0.html","image":"https://filbern.github.io/PeakRun/og.png"}</script>
 <link rel="stylesheet" href="css/app.css">
 
 </head>
 <body>
+<noscript><p style="padding:21px;font:16px system-ui">PeakRun a besoin de JavaScript. Active-le dans ton navigateur, puis recharge la page.</p></noscript>
 <main>
 <header>
   <h1 class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="17" fill="#126c76"/><path d="M7 46 28 14l13 20 8-12 10 17-7 1-4-7-8 13-12-20-13 20Z" fill="#fff"/><path d="M15 54c13-1 21-5 29-10 5-3 10-4 15-4v6c-7 0-11 2-16 5-8 5-17 8-28 9Z" fill="#f0ae56"/></svg><span>PEAKRUN<small>S'entraîner pour grimper</small></span></h1>
@@ -162,6 +176,9 @@
     <input type="file" id="fImport" accept=".json,application/json" class="hide">
   </div>
   <div class="row" style="margin-top:14px"><button id="btnShowNews">✨ Quoi de neuf ?</button><button id="btnTipAgain">Revoir l'aide de la 3D</button></div>
+  <div class="card privCard" style="margin-top:14px"><b>Tes données</b>
+    <p class="stats">Tout reste dans cet appareil : aucun compte, aucun suivi, aucune publicité. <a href="confidentialite.html" style="color:var(--blue)">Confidentialité et conditions d'utilisation</a></p>
+    <div class="row"><button id="btnWipe" class="danger">Effacer toutes mes données</button></div></div>
   <details><summary>Journal technique (à m'envoyer si ça ne marche pas)</summary>
     <div class="row" style="margin-top:8px"><button id="btnCopyLog">Copier le journal</button></div>
     <div id="log"></div></details>

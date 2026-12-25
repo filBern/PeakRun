@@ -1,10 +1,15 @@
 name: PeakRun · vérifier et publier
 
-# À chaque changement de la bêta (dossier beta/) : l'app est ouverte dans Chromium et testée
-# (chargement, démo, course 3D, séance, vélo, carte de saison, écran du projecteur).
-# Publication à la racine (la version régulière) seulement si tout passe, quand on la demande :
+# Intégration et déploiement continus.
+# À chaque changement de la bêta (dossier beta/) :
+#   1. recherche de clés secrètes et de données personnelles (scan.py) ;
+#   2. tests de fumée : chargement, démo, course 3D, séance, vélo, carte, projecteur (verifier.py) ;
+#   3. tests unitaires, de régression, d'appareils, de réseau lent, hors ligne, d'accessibilité et de budget (tests.py).
+# Publication à la racine (la version régulière) seulement si tout passe, et seulement sur demande :
 #   - bouton « Run workflow » dans l'onglet Actions, case « publier » cochée ;
 #   - ou un commit dont le message contient [publier].
+# Retour en arrière : « Run workflow » avec la case « restaurer » cochée remet la version régulière
+# telle qu'elle était avant la dernière publication (ou au commit indiqué).
 on:
   push:
     branches: [main]
@@ -15,6 +20,14 @@ on:
         description: 'Copier la bêta dans la version régulière si toutes les vérifications passent'
         type: boolean
         default: false
+      restaurer:
+        description: 'Revenir à la version régulière précédente (annule la dernière publication)'
+        type: boolean
+        default: false
+      commit:
+        description: '(facultatif, avec « restaurer ») commit à remettre en place'
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -25,23 +38,33 @@ concurrency:
 
 jobs:
   verifier:
+    if: ${{ !inputs.restaurer }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Aucune clé ni donnée personnelle
+        env:
+          PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}
+        run: python3 .github/peakrun/scan.py
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Installer Chromium et Playwright
+      - name: Installer Chromium, Playwright et axe-core
         run: |
           pip install -q playwright
           python -m playwright install --with-deps chromium
-      - name: Vérifier la bêta
+          mkdir -p /tmp/axe && cd /tmp/axe && npm i -s axe-core@4
+      - name: Tests de fumée
         run: python .github/peakrun/verifier.py beta
+      - name: Tests unitaires, régressions, appareils, réseau, accessibilité, budget
+        run: python .github/peakrun/tests.py beta
 
   publier:
     needs: verifier
-    if: ${{ inputs.publier || contains(github.event.head_commit.message, '[publier]') }}
+    if: ${{ !inputs.restaurer && (inputs.publier || contains(github.event.head_commit.message, '[publier]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -66,3 +89,36 @@ jobs:
           git commit -m "PeakRun : bêta vérifiée, copiée dans la version régulière"
           for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
           exit 1
+
+  restaurer:
+    if: ${{ inputs.restaurer }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Remettre la version régulière précédente
+        env:
+          CIBLE: ${{ inputs.commit }}
+        run: |
+          if [ -z "$CIBLE" ]; then
+            DERNIERE=$(git log --format=%H --author=peakrun-verificateur -n 1)
+            [ -z "$DERNIERE" ] && { echo "Aucune publication à annuler"; exit 1; }
+            CIBLE="$DERNIERE~1"
+          fi
+          echo "Version régulière remise comme au commit $CIBLE"
+          for f in $(git ls-tree --name-only "$CIBLE"); do
+            case "$f" in beta|.github|ecran|LICENSE|README.md) continue;; esac
+            rm -rf "$f"; git checkout "$CIBLE" -- "$f"
+          done
+          for f in $(git ls-tree --name-only HEAD); do
+            case "$f" in beta|.github|ecran|LICENSE|README.md) continue;; esac
+            git cat-file -e "$CIBLE:$f" 2>/dev/null || git rm -rq "$f"
+          done
+          git config user.name "peakrun-verificateur"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "Rien à changer"; exit 0; }
+          git commit -m "PeakRun : retour à la version régulière précédente"
+          git push

@@ -1,0 +1,4 @@
+# PeakRun : tout le site peut être indexé, sauf la bêta (version d'essai).
+User-agent: *
+Disallow: /PeakRun/beta/
+Sitemap: https://filbern.github.io/PeakRun/sitemap.xml

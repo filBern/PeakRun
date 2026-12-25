@@ -1,0 +1,51 @@
+name: PeakRun · surveillance
+
+# Surveillance de disponibilité et alertes.
+# Deux fois par jour, le site en ligne est ouvert pour de vrai : version régulière, bêta, écran du projecteur,
+# page de confidentialité et plan du site. L'app doit se charger sans erreur JavaScript.
+# Si quelque chose ne répond pas, la tâche échoue et GitHub envoie un courriel au propriétaire du dépôt
+# (réglage par défaut des notifications GitHub Actions).
+on:
+  schedule:
+    - cron: '17 11,23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  surveiller:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Les pages répondent
+        run: |
+          set -e
+          for u in "" "beta/" "ecran" "confidentialite.html" "sitemap.xml" "og.png" "manifest.webmanifest"; do
+            code=$(curl -sL -o /dev/null -w '%{http_code}' --max-time 30 "https://filbern.github.io/PeakRun/$u")
+            echo "$code  /PeakRun/$u"
+            [ "$code" = "200" ] || { echo "::error::/PeakRun/$u répond $code"; exit 1; }
+          done
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: L'app se charge sans erreur
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps chromium
+          python - <<'EOF'
+          import sys
+          from playwright.sync_api import sync_playwright
+          ko = []
+          with sync_playwright() as p:
+              b = p.chromium.launch()
+              for path in ['', 'beta/', '?ecran']:
+                  pg = b.new_page(); err = []
+                  pg.on('pageerror', lambda e: err.append(str(e)[:150]))
+                  pg.goto('https://filbern.github.io/PeakRun/' + path, timeout=60000); pg.wait_for_timeout(4000)
+                  ok = pg.evaluate("typeof goTab === 'function' || !!document.querySelector('.cwCode')")
+                  print(('✅' if ok and not err else '❌'), '/PeakRun/' + path, err[:2])
+                  if not ok or err: ko.append(path)
+              b.close()
+          sys.exit(1 if ko else 0)
+          EOF

@@ -50,11 +50,13 @@ function renderRep() {
     <div class="repList">${list.length ? '' : '<p class="hint">Aucune séance avec ces deux filtres. Essaie une autre durée.</p>'}</div>`;
   const L = box.querySelector('.repList');
   for (const w of list) {
-    const t = tLab[w.type] || ['', '🏃', ''], d = document.createElement('details'); d.className = 'repW'; d.dataset.type = w.type;
-    d.innerHTML = `<summary><span class="repTx"><b></b><small>${fmtDur(w.dur)} · ${fmt1(toDisp(segKm(w.segs)))} ${uD()} · D+ ≈ ${Math.round(segDplus(w.segs))} m · ${t[2]}</small></span><button class="repGo">▶ Démarrer</button></summary>
+    const t = tLab[w.type] || ['', '🏃', ''], d = document.createElement('div'); d.className = 'repW'; d.dataset.type = w.type;
+    d.innerHTML = `<div class="repHd" role="button" tabindex="0" aria-expanded="false"><span class="repTx"><b></b><small>${fmtDur(w.dur)} · ${fmt1(toDisp(segKm(w.segs)))} ${uD()} · D+ ≈ ${Math.round(segDplus(w.segs))} m · ${t[2]}</small></span></div><button class="repGo">▶ Démarrer</button>
       <div class="repMore"><div class="prof" style="height:40px">${profileHTML(w.segs, -1, 40)}</div><p class="stats why"></p><button class="repCopy">${w.type === 'mes' ? 'Modifier' : 'Copier et modifier'}</button></div>`;
     d.querySelector('b').textContent = w.name; const y = d.querySelector('.why'); if (w.why) y.textContent = '💡 ' + w.why; else y.remove();
     d.querySelector('.repGo').onclick = e => { e.preventDefault(); e.stopPropagation(); repStart(w); };
+    const hd = d.querySelector('.repHd'), tog = () => { const o = !d.classList.contains('open'); d.classList.toggle('open', o); hd.setAttribute('aria-expanded', o); };
+    hd.onclick = tog; hd.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } };
     d.querySelector('.repCopy').onclick = () => openEditor(w.type === 'mes' ? w : Object.assign({}, w, { id: 'p-' + w.id }));
     L.append(d);
   }
@@ -63,8 +65,8 @@ function renderRep() {
   $('repRand').onclick = () => {
     if (!list.length) return toast('Aucune séance avec ces filtres.');
     const w = list[Math.floor(Math.random() * list.length)], el = [...L.children].find(x => x.querySelector('b') && x.querySelector('b').textContent === w.name);
-    L.querySelectorAll('details[open]').forEach(x => x.open = false);
-    if (el) { el.open = true; el.classList.add('repPick'); setTimeout(() => el.classList.remove('repPick'), 1600); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    L.querySelectorAll('.repW.open').forEach(x => x.classList.remove('open'));
+    if (el) { el.classList.add('open'); el.classList.add('repPick'); setTimeout(() => el.classList.remove('repPick'), 1600); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     toast('🎲 ' + w.name + ' · ' + fmtDur(w.dur), 4000);
   };
 }

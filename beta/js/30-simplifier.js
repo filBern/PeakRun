@@ -7,7 +7,7 @@ const noMoney = s => typeof s !== 'string' ? s : s
   .replace(/\s*\+?[\d\s\u202f\u00a0]+ \$ et /g, ' ')
   .replace(/\s*(·|,)?\s*(prime|prix|Prime)?\s*:?\s*\+?[\d\s\u202f\u00a0]+ \$( de prix| en poche| empochés)?/g, '')
   .replace(/\s*(·|,)?\s*\+\d+ XP/g, '')
-  .replace(/\s+([.,!])/g, '$1').replace(/^\s*·\s*/, '').trim();
+  .replace(/\s+([.,])/g, '$1').replace(/^\s*·\s*/, '').trim();
 extend('gamePop', 'sans montants ni XP', function (next, ic, title, txt, ms) {
   if (/payé|bourse/i.test(title || '')) return; // la bourse d'entraînement n'existe plus à l'écran
   const t = noMoney(txt);

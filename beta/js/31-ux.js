@@ -99,5 +99,26 @@
   }
   if (typeof paintHR === 'function') extend('paintHR', 'tuile cardio dans la séance', function (next) { const r = next(); safe(hrTile); return r; });
   safe(hrTile);
+  // ---------- effacer toutes ses données ----------
+  const wipe = $('btnWipe'); if (wipe) wipe.onclick = async () => {
+    if (run.w || race.active) return toast('Termine la séance avant d\'effacer.');
+    if (!confirm('Effacer TOUTES les données de PeakRun sur cet appareil (profils, séances, carrière, réglages) ?\nFais une sauvegarde avant si tu veux les garder. Impossible d\'annuler.')) return;
+    try { Object.keys(localStorage).filter(k => k.startsWith('tapis.')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    try { if (window.caches) for (const k of await caches.keys()) if (k.startsWith('peakrun')) await caches.delete(k); } catch (e) {}
+    try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) {}
+    toast('Données effacées. Rechargement…'); setTimeout(() => location.reload(), 800);
+  };
+  // ---------- accessibilité : chaque champ reçoit le nom de son étiquette ----------
+  window.a11yLabels = function (root) {
+    (root || document).querySelectorAll('select,input:not([type=hidden]),textarea').forEach(el => {
+      if ((el.labels && el.labels.length) || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return;
+      let lab = el.previousElementSibling; while (lab && lab.tagName !== 'LABEL' && !(lab.tagName === 'DIV' && lab.classList.contains('l'))) lab = lab.previousElementSibling;
+      if (!lab && el.parentElement) lab = el.parentElement.querySelector('label');
+      const txt = (lab && lab.textContent.trim()) || el.placeholder || el.title || el.name || '';
+      if (txt) el.setAttribute('aria-label', txt.replace(/\s+/g, ' ').slice(0, 80));
+    });
+  };
+  extend('goTab', 'champs nommés', function (next, t) { const r = next(t); setTimeout(() => safe(a11yLabels), 0); return r; });
+  safe(a11yLabels);
   safe(headerNav); safe(pill); safe(placeConn); safe(() => { renderRaces(); renderList(); }); safe(refreshNeed);
 })();

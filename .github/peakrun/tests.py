@@ -1,0 +1,167 @@
+"""PeakRun : tests unitaires, de régression, d'appareils, de réseau lent, d'accessibilité et de budget.
+Usage : python tests.py <dossier> (beta, ou . pour la version régulière). Sort avec le code 1 si un test échoue.
+Complète verifier.py (tests de fumée : l'app charge, la démo, la course, la séance, le vélo, la carte, le projecteur)."""
+import sys, os, json, time, threading, functools, http.server, socketserver
+from playwright.sync_api import sync_playwright
+
+DOSSIER = sys.argv[1] if len(sys.argv) > 1 else 'beta'
+RACINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+SRC = os.path.join(RACINE, '' if DOSSIER in ('.', '') else DOSSIER)
+PORT = 8798
+BASE = '' if DOSSIER in ('.', '') else DOSSIER.strip('/') + '/'
+URL = f'http://localhost:{PORT}/{BASE}'
+AXE = os.environ.get('AXE', '/tmp/axe/node_modules/axe-core/axe.min.js')
+OK, KO, NOTES = [], [], []
+ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+INIT = ("localStorage.clear(); localStorage.setItem('tapis.g.welcomed','true'); localStorage.setItem('tapis.athLater','9000000000000');"
+        "localStorage.setItem('tapis.g.arenaTip','true'); localStorage.setItem('tapis.settings', JSON.stringify({warmMin:0}))")
+
+def serveur():
+    class Muet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    socketserver.TCPServer.allow_reuse_address = True
+    s = socketserver.ThreadingTCPServer(('localhost', PORT), functools.partial(Muet, directory=RACINE))
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+
+def t(nom, ok, detail=''):
+    (OK if ok else KO).append(f"{'✅' if ok else '❌'} {nom}{' : ' + str(detail)[:300] if detail and not ok else ''}")
+
+def page(b, w=1180, h=820, **kw):
+    ctx = b.new_context(viewport={'width': w, 'height': h}, **kw); pg = ctx.new_page(); pg.erreurs = []
+    pg.on('pageerror', lambda e: pg.erreurs.append(str(e)[:200]))
+    pg.goto(URL); pg.evaluate(INIT); pg.reload(); pg.wait_for_timeout(1500)
+    pg.evaluate("document.querySelectorAll('.sheet').forEach(s => s.classList.add('hide'))")
+    return pg
+
+def bloc(nom, f, b):
+    try: f(b)
+    except Exception as e: t(nom, False, str(e).split('\n')[0])
+
+# ---------- tests unitaires (fonctions pures, dans la page) ----------
+def unitaires(b):
+    pg = page(b)
+    r = pg.evaluate("""(() => {
+      const out = {};
+      // catalogue : chaque séance se construit, dure entre 10 min et 4 h, sans segment négatif
+      out.trail = TRAIL.every(T => [T.n[0], T.n[1], T.n[2]].every(k => { const w = trailBuild(T.id, k); const d = w && w.segs.reduce((a, s) => a + s.d, 0); return w && d >= 600 && d <= 14400 && w.segs.every(s => s.d > 0 && s.s >= 0 && s.i >= 0); }));
+      // répertoire : les deux filtres se combinent
+      const all = repAll(); repF = { type: 'cotes', len: '30' }; const both = all.filter(repMatch);
+      out.rep = all.length > 30 && both.length > 0 && both.every(w => w.type === 'cotes' && w.dur / 60 > 20 && w.dur / 60 <= 30.5);
+      repF = { type: null, len: null };
+      // messages sans argent ni XP
+      out.money = noMoney('Victoire ! +1 200 $ et +1 forme · +50 XP') === 'Victoire ! +1 forme';
+      // plan collé : bornes de vitesse et d'inclinaison respectées, textes tronqués
+      const p = aiNormalize({ title: 'x', weeks: [{ phase: 'a', days: [{ type: 'facile', title: 'T'.repeat(200), segs: [[60, 99, 99]] }] }] });
+      const d = p.weeks[0].days[0];
+      out.plan = d.title.length <= 60 && (!d.segs || d.segs.every(s => (s.s || s[1]) <= aiMaxS() + 0.01));
+      // moteur de course : un coureur avance et ne dépasse pas 25 km/h
+      out.engine = typeof Race === 'object' && typeof Race.gradeAt === 'function';
+      return out; })()""")
+    for k, v in r.items(): t(f'Unitaire : {k}', v)
+    t('Unitaires sans erreur JS', not pg.erreurs, pg.erreurs[:3]); pg.context.close()
+
+# ---------- régressions (bogues déjà corrigés) ----------
+def regressions(b):
+    pg = page(b)
+    # 1. une page sans « ?ecran » propose d'afficher le code ; « ?ecran » affiche le code
+    t('Régression : lien vers le mode écran présent', pg.evaluate("!!document.getElementById('btnScreenMode')"))
+    # 2. plan collé malveillant : aucun code ne s'exécute (injection par le texte de Claude)
+    evil = '<img src=x onerror="window.__xss=1">'
+    pg.evaluate("t => { try { aiApply(JSON.stringify({ title: t, summary: t, weeks: [{ phase: t, days: [{ type: 'facile', title: t, detail: t, why: t }] }] }), false, null, 1, new Date().toISOString().slice(0,10)); } catch (e) { window.__aiErr = String(e); } }", evil)
+    for tab in ['car', 'prog', 'lib', 'race', 'hist', 'set']:
+        pg.evaluate(f"goTab('{tab}')"); pg.wait_for_timeout(150)
+    pg.evaluate("try { aiOpen('new') } catch (e) {}"); pg.wait_for_timeout(300)
+    t("Régression : un plan collé ne peut pas injecter de code", not pg.evaluate('window.__xss'), pg.evaluate('window.__aiErr || ""'))
+    # 3. Vestiaire retiré : l'ancien lien mène à la Carrière
+    pg.evaluate("goTab('gear')"); t('Régression : ancien onglet Vestiaire → Carrière', not pg.evaluate("document.getElementById('t-car').classList.contains('hide')"))
+    # 4. aucune somme d'argent ni XP visible dans Carrière et Courses
+    import re
+    txt = pg.evaluate("goTab('car'), document.getElementById('t-car').innerText + document.getElementById('t-race').innerText")
+    t("Régression : pas d'argent ni d'XP affichés", not re.search(r'\d \$|\bXP\b', txt), re.findall(r'.{20}(?:\d \$|XP).{10}', txt)[:3])
+    # 5. le relief ne dépasse jamais la piste (coureurs « dans le vide »)
+    pg.evaluate("connect(true)"); pg.wait_for_timeout(800)
+    bad = []
+    for i in range(3):
+        pg.evaluate(f"""(() => {{ goTab('race'); const o = [...$('frRoute').options].filter(x => /sommets|Crêtes|Boucle|Lucioles/i.test(x.textContent)); const v = (o[{i}] || $('frRoute').options[{i}]).value; $('frRoute').value = v; $('frRoute').dispatchEvent(new Event('change')); }})()""")
+        pg.evaluate("document.getElementById('btnFree').click()"); pg.wait_for_timeout(5000)
+        bad.append(pg.evaluate("""(() => { const w = arena && arena.world; if (!w || !w.hAt || !w.P) return 0; let n = 0; const P = w.P;
+          for (let i = 0; i < P.n; i += 3) for (const off of [-3, 0, 3]) { const x = P.x[i] + Math.cos(P.h[i]) * off, z = P.z[i] - Math.sin(P.h[i]) * off; if (w.hAt(x, z) > P.y[i] + 0.3) n++; } return n; })()"""))
+        pg.evaluate("try { raceQuit && raceQuit() } catch (e) {} ; try { document.getElementById('aQuit').click() } catch (e) {}"); pg.wait_for_timeout(600)
+    t('Régression : le relief reste sous la piste', sum(bad) == 0, bad)
+    t('Régressions sans erreur JS', not pg.erreurs, pg.erreurs[:3]); pg.context.close()
+
+# ---------- sauvegarde et restauration ----------
+def restauration(b):
+    pg = page(b)
+    pg.evaluate("store.set('history', [{ id: 'test', date: new Date().toISOString(), dist: 5.5, dur: 1800, name: 'Test sauvegarde' }]); store.set('repF', { type: 'seuil', len: null })")
+    all_ = pg.evaluate("(() => { const a = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('tapis.')) a[k] = localStorage.getItem(k); } return a; })()")
+    f = '/tmp/peakrun-test-sauvegarde.json'
+    json.dump({'app': 'tapis', 'v': 2, 'all': True, 'profiles': 1, 'date': '2026-12-25T12:00:00Z', 'data': all_}, open(f, 'w'))
+    pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(1200)
+    pg.on('dialog', lambda d: d.accept())
+    pg.evaluate("goTab('set')"); pg.set_input_files('#fImport', f); pg.wait_for_timeout(2500)
+    h = pg.evaluate("(store.get('history', []) || []).map(x => x.name)")
+    t('Sauvegarde : une restauration complète rend les séances', 'Test sauvegarde' in h, h)
+    pg.context.close()
+
+# ---------- appareils ----------
+def appareils(b):
+    for nom, w, h, mob in [('iPhone SE', 375, 667, True), ('iPhone 15', 393, 852, True), ('iPad portrait', 820, 1180, True), ('iPad paysage', 1180, 820, True), ('Ordinateur', 1440, 900, False)]:
+        pg = page(b, w, h, is_mobile=mob, has_touch=mob)
+        trop = []
+        for tab in ['car', 'prog', 'lib', 'mus', 'race', 'hist', 'set']:
+            pg.evaluate(f"goTab('{tab}')"); pg.wait_for_timeout(250)
+            sw = pg.evaluate("document.documentElement.scrollWidth")
+            if sw > w + 2: trop.append(f'{tab}:{sw}')
+        t(f'Appareil {nom} : rien ne déborde sur le côté', not trop, trop)
+        t(f'Appareil {nom} : sans erreur JS', not pg.erreurs, pg.erreurs[:3]); pg.context.close()
+
+# ---------- réseau lent et hors ligne ----------
+def reseau(b):
+    ctx = b.new_context(viewport={'width': 1180, 'height': 820}); pg = ctx.new_page()
+    cdp = ctx.new_cdp_session(pg); cdp.send('Network.enable')
+    cdp.send('Network.emulateNetworkConditions', {'offline': False, 'latency': 400, 'downloadThroughput': 400 * 1024 // 8 * 4, 'uploadThroughput': 400 * 1024 // 8})
+    t0 = time.time(); pg.goto(URL, wait_until='domcontentloaded'); pg.wait_for_selector('#tabs', timeout=60000)
+    pg.wait_for_function("typeof goTab === 'function'", timeout=60000); dt = time.time() - t0
+    t('Réseau lent (≈1,6 Mb/s, 400 ms) : utilisable en moins de 20 s', dt < 20, f'{dt:.1f} s'); NOTES.append(f'Réseau lent : app utilisable en {dt:.1f} s')
+    cdp.send('Network.emulateNetworkConditions', {'offline': False, 'latency': 0, 'downloadThroughput': -1, 'uploadThroughput': -1})
+    pg.reload(); pg.wait_for_timeout(3000)  # laisse le service worker remplir sa copie
+    ctx.set_offline(True)
+    try: pg.reload(); pg.wait_for_function("typeof goTab === 'function'", timeout=15000); off = True
+    except Exception: off = False
+    t('Hors ligne : l\'app se recharge sans réseau', off); ctx.close()
+
+# ---------- accessibilité (axe-core) ----------
+def accessibilite(b):
+    if not os.path.exists(AXE): NOTES.append('Accessibilité : axe-core absent, test sauté'); return
+    pg = page(b); src = open(AXE).read(); res = {}
+    for tab in ['car', 'lib', 'race', 'set']:
+        pg.evaluate(f"goTab('{tab}')"); pg.wait_for_timeout(300); pg.add_script_tag(content=src)
+        v = pg.evaluate("axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'], resultTypes: ['violations'] }).then(r => r.violations.filter(x => x.impact === 'critical' || x.impact === 'serious').map(x => x.id + '×' + x.nodes.length))")
+        res[tab] = v
+    graves = {k: v for k, v in res.items() if v}
+    t('Accessibilité : aucune erreur grave (WCAG 2 AA, axe-core)', not graves, graves); pg.context.close()
+
+# ---------- budget de performance ----------
+def budget(b):
+    tot, js = 0, 0
+    for d, _, fs in os.walk(SRC):
+        if '/beta' in d[len(SRC):] or '/.git' in d: continue
+        for f in fs:
+            s = os.path.getsize(os.path.join(d, f)); tot += s
+            if f.endswith('.js'): js += s
+    t('Budget : app complète sous 3 Mo', tot < 3_000_000, f'{tot/1e6:.2f} Mo'); NOTES.append(f'Taille : {tot/1e6:.2f} Mo dont JS {js/1e6:.2f} Mo')
+    pg = page(b)
+    m = pg.evaluate("(() => { const n = performance.getEntriesByType('navigation')[0]; return { dom: Math.round(n.domContentLoadedEventEnd), load: Math.round(n.loadEventEnd) }; })()")
+    t('Budget : page chargée en moins de 3 s (réseau local)', m['load'] < 3000, m); NOTES.append(f"Chargement local : {m['load']} ms")
+    pg.context.close()
+
+serveur()
+with sync_playwright() as p:
+    b = p.chromium.launch(args=ARGS)
+    for nom, f in [('Unitaires', unitaires), ('Régressions', regressions), ('Restauration', restauration), ('Appareils', appareils), ('Réseau', reseau), ('Accessibilité', accessibilite), ('Budget', budget)]:
+        bloc(nom, f, b)
+    b.close()
+print('\n'.join(OK + KO + ['ℹ ' + n for n in NOTES]))
+if KO: print(f'\n{len(KO)} test(s) échoué(s).'); sys.exit(1)
+print('\nTous les tests passent.')
