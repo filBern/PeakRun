@@ -694,3 +694,7 @@ body.casting #arena.raceOn #castPad{display:grid;position:absolute;left:50%;top:
 .repMore{padding:0 12px 12px 50px}.repMore .why{font-size:12px;margin:6px 0}.repCopy{padding:6px 12px;font-size:13px}
 @media (max-width:560px){.repHead{flex-direction:column;align-items:stretch}.repF>span{width:100%}.repMore{padding-left:12px}}
 .repF .chip.zero{opacity:.45}
+/* simplification */
+.mwFold>summary,#setAdv>summary{cursor:pointer;list-style:none;padding:2px 0}.mwFold>summary::-webkit-details-marker,#setAdv>summary::-webkit-details-marker{display:none}
+.mwFold>summary b::before,#setAdv>summary b::before{content:'▸ ';color:var(--blue)}.mwFold[open]>summary b::before,#setAdv[open]>summary b::before{content:'▾ '}
+#setAdv{column-span:all;break-inside:avoid}#setAdv .advBody{margin-top:10px}#setAdv .advBody>.card{margin:8px 0}

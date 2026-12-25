@@ -304,8 +304,7 @@ function renderHome() {
     <div class="gav">${athAvatarSVG(a, 76)}<span class="glv">${lv.n}</span></div>
     <div style="flex:1;min-width:0"><div class="gname">${esc(nm)}</div>
       <div class="gsub">${D.ic} Division ${D.nm} · Saison ${C.season} · ${started ? ord(R.rank) + ' sur ' + R.of : 'saison à lancer'} · ${me.pts} pts</div>
-      <div class="gbar gxp"><i style="width:${Math.round(100 * lv.cur / lv.need)}%"></i></div>
-      <div class="gsub">Niveau ${lv.n} · ${lv.xp} XP · 💰 ${cMoney(C.cash)} · <span style="color:${F[3]}">${F[0]} ${F[1]}</span></div>
+      <div class="gsub"><span style="color:${F[3]}">${F[0]} ${F[1]}</span></div>
       <div class="stats" style="margin-top:2px">${esc(F[2])}</div></div>
     <button class="gedit" id="hmAth" title="Modifier ton athlète">✎</button></div>`;
   const top = $('gTop'); if (top) { top.innerHTML = `<div class="ghome">${hero}${resume}${nextH}</div>`; top.classList.toggle('hide', box.classList.contains('hide')); bindCareer(top); }
