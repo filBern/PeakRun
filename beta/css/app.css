@@ -804,3 +804,10 @@ body.focus #appFoot,body.castScreen #appFoot{display:none}
 #connPill{gap:0!important}
 /* iPad / iPhone : un champ sous 16 px fait zoomer la page au toucher, et Bluefy garde ce zoom au rechargement */
 @media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+/* message à l'écran pour chaque son de séance */
+#cueBan{position:fixed;left:50%;top:var(--f5);transform:translate(-50%,-140%);z-index:80;display:flex;align-items:center;gap:var(--f4);max-width:min(92vw,720px);padding:var(--f4) var(--f5);border-radius:var(--f5);background:#145c65;color:#fff;font-size:21px;font-weight:700;line-height:1.3;box-shadow:0 8px 34px rgba(0,0,0,.25);transition:transform .25s ease;pointer-events:none}
+#cueBan.on{transform:translate(-50%,0)}
+#cueBan .cueIc{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:18px}
+#cueBan.cue-up{background:#b75a16}#cueBan.cue-down{background:#2b7bb9}#cueBan.cue-warn{background:#c0392b}#cueBan.cue-win{background:#2f9e66}#cueBan.cue-go{background:#145c65}#cueBan.cue-seg{background:#1d2b33}
+#cueBan.cue-n{font-size:89px;padding:var(--f4) var(--f6);top:30%;background:rgba(20,92,101,.92)}
+@media (prefers-reduced-motion:reduce){#cueBan{transition:none}}

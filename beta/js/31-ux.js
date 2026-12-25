@@ -134,5 +134,30 @@
     };
   }
   safe(footInfo);
+
+  // ---------- chaque son a son message à l'écran (séances) ----------
+  // Avec le réglage « sons » (par défaut), les annonces deviennent des bips : on affiche aussi le texte, en gros.
+  const KIND = t => { const s = String(t).toLowerCase();
+    if (/^[123]\.?$/.test(s)) return ['n', ''];
+    if (/^go\b|^c'est parti|départ|on repart|repartir/.test(s)) return ['go', '▶'];
+    if (/bravo|record|arrivée|terminé|victoire|badge|gagn|podium/.test(s)) return ['win', '★'];
+    if (/ravito|boire|gorgée|attention|éliminé|dernier|pouls (est )?haut|trop|au-dessus/.test(s)) return ['warn', '!'];
+    if (/récup|ralent|repos|marche|descente|plus lent|on relâche/.test(s)) return ['down', '▼'];
+    if (/sprint|accél|plus rapide|côte|monte|effort|répétition|on pousse|pente/.test(s)) return ['up', '▲'];
+    return ['info', 'i']; };
+  let cueT = 0;
+  window.showCue = function (txt, kind) {
+    if (!txt || !(run.w || race.active)) return;
+    let el = $('cueBan'); if (!el) { el = document.createElement('div'); el.id = 'cueBan'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'assertive'); document.body.appendChild(el); }
+    const [k, ic] = kind ? [kind, ''] : KIND(txt);
+    el.className = 'cue-' + k + ' on'; el.innerHTML = (ic ? '<span class="cueIc">' + ic + '</span>' : '') + '<span class="cueTx"></span>'; el.querySelector('.cueTx').textContent = txt;
+    clearTimeout(cueT); cueT = setTimeout(() => el.classList.remove('on'), k === 'n' ? 900 : 5000);
+  };
+  const say0 = Voice.say.bind(Voice);
+  Voice.say = function (txt, urgent) { safe(() => { if (!race.active) showCue(txt); }); return say0(txt, urgent); }; // la course a déjà ses bannières
+  if (typeof beep === 'function') extend('beep', 'le bip du changement de segment s\'affiche', function (next, ...a) {
+    safe(() => { if (run.w && !race.active) { const n = curSeg(); if (n) showCue('Segment suivant : ' + (n.n || 'segment ' + (run.idx + 1)) + ' · ' + fmt1(toDisp(segSpeed(n))) + ' ' + uS() + ' · ' + fmt1(segInc(n)) + ' %', 'seg'); } });
+    return next(...a);
+  });
   safe(headerNav); safe(pill); safe(placeConn); safe(() => { renderRaces(); renderList(); }); safe(refreshNeed);
 })();
