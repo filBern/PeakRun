@@ -1,0 +1,20 @@
+name: Proposer une idée
+description: Une amélioration, une nouvelle séance, un parcours, une fonction
+title: "[Idée] "
+labels: [idée]
+body:
+  - type: markdown
+    attributes:
+      value: Merci ! Ce que tu écris ici est **public** : n'y mets pas de renseignements personnels.
+  - type: textarea
+    id: idee
+    attributes:
+      label: Ton idée
+      description: Qu'est-ce qui rendrait PeakRun meilleur pour toi ?
+    validations:
+      required: true
+  - type: textarea
+    id: pourquoi
+    attributes:
+      label: Pourquoi ?
+      description: Le problème que ça réglerait ou le moment où tu en aurais besoin.

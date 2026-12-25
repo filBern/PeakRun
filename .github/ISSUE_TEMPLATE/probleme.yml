@@ -1,0 +1,33 @@
+name: Signaler un problème
+description: Quelque chose ne marche pas comme prévu dans PeakRun
+title: "[Problème] "
+labels: [bogue]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Ce que tu écris ici est **public** : n'y mets ni ton nom, ni ton courriel, ni d'autres renseignements personnels.
+        **Sécurité** : si le tapis ne s'arrête pas, utilise d'abord la clé de sécurité ou le bouton STOP du tapis.
+  - type: textarea
+    id: quoi
+    attributes:
+      label: Que s'est-il passé ?
+      description: Ce que tu faisais, ce que tu attendais, ce qui est arrivé à la place.
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Comment le reproduire
+      placeholder: "1. Ouvrir Courses\n2. Lancer la course libre\n3. …"
+  - type: dropdown
+    id: appareil
+    attributes:
+      label: Appareil d'entraînement
+      options: [Tapis iFit (ProForm, NordicTrack), Autre tapis Bluetooth, Vélo, Capteur de foulée, Câble audio, Mode démo, Écran du projecteur, Aucun]
+  - type: textarea
+    id: infos
+    attributes:
+      label: Infos techniques
+      description: Remplies automatiquement par le bouton de l'app (version, navigateur, dernières erreurs). Vérifie qu'il n'y a rien de personnel.
+      render: text
