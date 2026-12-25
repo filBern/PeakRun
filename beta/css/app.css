@@ -811,3 +811,8 @@ body.focus #appFoot,body.castScreen #appFoot{display:none}
 #cueBan.cue-up{background:#b75a16}#cueBan.cue-down{background:#2b7bb9}#cueBan.cue-warn{background:#c0392b}#cueBan.cue-win{background:#2f9e66}#cueBan.cue-go{background:#145c65}#cueBan.cue-seg{background:#1d2b33}
 #cueBan.cue-n{font-size:89px;padding:var(--f4) var(--f6);top:30%;background:rgba(20,92,101,.92)}
 @media (prefers-reduced-motion:reduce){#cueBan{transition:none}}
+/* bilan : graphiques séparés avec échelles */
+.xpChart{padding:var(--f4)!important;display:flex;flex-direction:column;gap:var(--f4)}
+.xpChart svg{height:auto!important;width:100%;color:var(--tx)}
+.xpPanel+.xpPanel{border-top:1px solid var(--line);padding-top:var(--f3)}
+.xpHd{display:flex;align-items:baseline;gap:var(--f3);flex-wrap:wrap;font-size:13px}.xpHd b{font-size:14px}.xpHd>span{color:var(--mut)}.xpHd .xpLeg{margin:0 0 0 auto}

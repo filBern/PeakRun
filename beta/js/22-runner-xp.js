@@ -156,19 +156,37 @@ function xpSeries(pts) { // [t, m, alt, hr, kmh?, inc?] → séries lissées
   return out;
 }
 function xpChartHTML(cur, prev) {
+  // Trois graphiques séparés, alignés sur le même temps, chacun avec son échelle : vitesse, pouls, pente.
   const S = xpSeries(cur); if (!S) return '';
-  const P = prev ? xpSeries(prev) : null, T = Math.max(S[S.length - 1].t, P ? P[P.length - 1].t : 0), W = 600, H = 150;
-  const vMax = Math.max(8, ...S.map(p => p.v)) * 1.1, hrs = S.map(p => p.hr).filter(Boolean).concat(P ? P.map(p => p.hr).filter(Boolean) : []);
-  const hLo = hrs.length ? Math.min(...hrs) - 8 : 80, hHi = hrs.length ? Math.max(...hrs) + 5 : 190, iMax = 15;
-  const X = t => (t / T * W).toFixed(1), Yv = v => (H - v / vMax * (H - 10)).toFixed(1), Yh = h => (H - (h - hLo) / (hHi - hLo) * (H - 10)).toFixed(1), Yi = i => (H - i / iMax * H * 0.45).toFixed(1);
-  const line = (L, f, k) => L.filter(p => k === 'hr' ? p.hr : true).map((p, j) => (j ? 'L' : 'M') + X(p.t) + ' ' + f(p[k])).join(' ');
-  const inc = S.some(p => p.inc != null) ? `<path d="M0 ${H} ${S.filter(p => p.inc != null).map(p => 'L' + X(p.t) + ' ' + Yi(p.inc)).join(' ')} L${X(S[S.length - 1].t)} ${H} Z" fill="rgba(140,150,160,.28)"/>` : '';
-  const hasHr = S.some(p => p.hr), hasPh = P && P.some(p => p.hr);
-  return `<div class="xpChart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${inc}
-    ${hasPh ? `<path d="${line(P, Yh, 'hr')}" fill="none" stroke="#ff6b6b" stroke-width="1.5" stroke-dasharray="5 5" opacity=".55" vector-effect="non-scaling-stroke"/>` : ''}
-    ${hasHr ? `<path d="${line(S, Yh, 'hr')}" fill="none" stroke="#ff6b6b" stroke-width="2" vector-effect="non-scaling-stroke"/>` : ''}
-    <path d="${line(S, Yv, 'v')}" fill="none" stroke="#ff8a3d" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
-    <div class="xpLeg"><span><i style="background:#ff8a3d"></i>Vitesse</span>${hasHr ? '<span><i style="background:#ff6b6b"></i>Pouls</span>' : ''}${hasPh ? '<span><i style="background:#ff6b6b;opacity:.5"></i>Pouls la dernière fois</span>' : ''}${inc ? '<span><i style="background:rgba(140,150,160,.6)"></i>Pente</span>' : ''}</div></div>`;
+  const P = prev ? xpSeries(prev) : null, T = Math.max(S[S.length - 1].t, P ? P[P.length - 1].t : 0) || 1;
+  const W = 600, L = 46, R = 10, PW = W - L - R, X = t => (L + t / T * PW).toFixed(1);
+  const nice = (lo, hi, n) => { const raw = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(raw || 1))), st = [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= raw) || raw; const a = Math.floor(lo / st) * st, b = Math.ceil(hi / st) * st, out = []; for (let v = a; v <= b + 1e-9; v += st) out.push(+v.toFixed(2)); return out; };
+  const fmtT = t => Math.round(t / 60) + ' min';
+  const tStep = [60, 120, 300, 600, 900, 1200, 1800].find(k => T / k <= 7) || 3600, tTicks = []; for (let t = 0; t <= T + 1; t += tStep) tTicks.push(t);
+  const panel = (title, unit, ticks, series, opts = {}) => {
+    const H = opts.h || 120, top = 8, bot = opts.axis ? 22 : 6, ph = H - top - bot, lo = ticks[0], hi = ticks[ticks.length - 1] || 1;
+    const Y = v => (top + ph - (v - lo) / ((hi - lo) || 1) * ph).toFixed(1);
+    const grid = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${L - 6}" y="${+Y(v) + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".7">${Number.isInteger(v) ? v : v.toFixed(1)}</text>`).join('');
+    const vgrid = tTicks.map(t => `<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${top + ph}" stroke="currentColor" stroke-opacity=".07"/>` + (opts.axis ? `<text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".7">${fmtT(t)}</text>` : '')).join('');
+    const paths = series.map(sr => { const pts = sr.pts.filter(p => p[1] != null); if (pts.length < 2) return '';
+      const d = pts.map((p, j) => (j ? 'L' : 'M') + X(p[0]) + ' ' + Y(Math.max(lo, Math.min(hi, p[1])))).join(' ');
+      return sr.fill ? `<path d="${d} L${X(pts[pts.length - 1][0])} ${Y(lo)} L${X(pts[0][0])} ${Y(lo)} Z" fill="${sr.color}" fill-opacity=".25" stroke="${sr.color}" stroke-width="1.5"/>`
+        : `<path d="${d}" fill="none" stroke="${sr.color}" stroke-width="${sr.w || 2}"${sr.dash ? ' stroke-dasharray="5 5" opacity=".6"' : ''} stroke-linejoin="round"/>`; }).join('');
+    const leg = series.filter(sr => sr.lab).map(sr => `<span><i style="background:${sr.color};${sr.dash ? 'opacity:.6' : ''}"></i>${sr.lab}</span>`).join('');
+    return `<div class="xpPanel"><div class="xpHd"><b>${title}</b> <span>${unit}</span>${leg ? `<div class="xpLeg">${leg}</div>` : ''}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title} en ${unit}">${grid}${vgrid}${paths}</svg></div>`;
+  };
+  const vs = S.map(p => [p.t, toDisp(p.v)]), vMax = Math.max(...vs.map(p => p[1]), 4);
+  const hasHr = S.some(p => p.hr), hasPh = P && P.some(p => p.hr), hasInc = S.some(p => p.inc != null);
+  const showOrder = [];
+  const hrs = S.map(p => p.hr).filter(Boolean).concat(hasPh ? P.map(p => p.hr).filter(Boolean) : []);
+  const panels = [['v']]; if (hasHr || hasPh) panels.push(['hr']); if (hasInc) panels.push(['inc']);
+  const last = panels[panels.length - 1][0];
+  let out = panel('Vitesse', uS(), nice(0, vMax * 1.05, 4), [{ pts: vs, color: '#e07b2e', w: 2.5 }], { axis: last === 'v' });
+  if (hasHr || hasPh) out += panel('Pouls', 'bpm', nice(Math.min(...hrs) - 5, Math.max(...hrs) + 5, 4), [
+    ...(hasPh ? [{ pts: P.filter(p => p.hr).map(p => [p.t, p.hr]), color: '#d64545', dash: true, lab: 'la dernière fois' }] : []),
+    ...(hasHr ? [{ pts: S.filter(p => p.hr).map(p => [p.t, p.hr]), color: '#d64545', lab: hasPh ? 'aujourd\'hui' : '' }] : [])], { axis: last === 'hr' });
+  if (hasInc) out += panel('Pente', '%', nice(0, Math.max(2, ...S.filter(p => p.inc != null).map(p => p.inc)), 2), [{ pts: S.filter(p => p.inc != null).map(p => [p.t, p.inc]), color: '#7d8a94', fill: true }], { h: 90, axis: true });
+  return `<div class="xpChart">${out}</div>`;
 }
 function xpCompare(cur, prevPts, prevH) {
   const eff = pts => { const L = pts.filter(p => p[3] > 0); if (L.length < 6) return null; const t = pts[pts.length - 1][0] - pts[0][0], m = pts[pts.length - 1][1] - pts[0][1]; const hr = L.reduce((a, p) => a + p[3], 0) / L.length; return t > 120 && m > 200 ? { mpb: m / (hr * t / 60), hr: Math.round(hr) } : null; };
