@@ -47,7 +47,7 @@ def chargement(b):
 def demo_et_course(b):
     for w, h in [(1180, 820), (430, 932)]:
         pg = page(b, w, h)
-        for t in ['car', 'prog', 'race', 'gear', 'hist', 'set']:
+        for t in ['car', 'prog', 'race', 'hist', 'set']:
             pg.evaluate(f"goTab('{t}')"); pg.wait_for_timeout(250)
         pg.evaluate("goTab('car')"); pg.click('#btnDemo'); pg.wait_for_timeout(1500)
         verif(f'Démo connectée ({w} px)', pg.evaluate('isDemo() && ctl.ready'))

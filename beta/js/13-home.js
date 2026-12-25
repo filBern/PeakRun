@@ -86,12 +86,12 @@ renderProfChip();
    Le mode démo n'enregistre rien (crSave refuse déjà). */
 
 /* ---------- Navigation : Carrière, Entraînement (Programme / Séances / Muscu), Courses, Vestiaire, Journal, Réglages ---------- */
-const TAB_SECS = ['car', 'prog', 'lib', 'mus', 'bike', 'race', 'gear', 'hist', 'set'], TRAIN_SUB = ['prog', 'lib', 'mus', 'bike'];
+const TAB_SECS = ['car', 'prog', 'lib', 'mus', 'bike', 'race', 'hist', 'set'], TRAIN_SUB = ['prog', 'lib', 'mus', 'bike'];
 let trainSub = 'prog';
 function goTab(t) {
-  if (!TAB_SECS.includes(t)) t = 'car';
+  if (!TAB_SECS.includes(t)) t = 'car'; // l'ancien Vestiaire (retiré) mène à la Carrière : athlète, boutique et palmarès y sont
   const main = TRAIN_SUB.includes(t) ? 'prog' : t;
-  if (['gear', 'hist', 'set'].includes(main)) {
+  if (['hist', 'set'].includes(main)) {
     const nav = $('tabs'), more = nav && nav.querySelector('[data-pr-more]');
     if (nav && more) {
       nav.classList.add('pr-more-open');
@@ -108,7 +108,6 @@ function goTab(t) {
   if (t === 'mus') safe(renderMus);
   if (t === 'bike') safe(renderBike);
   if (t === 'car') safe(renderHome);
-  if (t === 'gear') safe(renderGear);
 }
 
 /* ---------- Petits outils de jeu ---------- */
@@ -413,7 +412,7 @@ const NEWS = [
   ['😈', 'Ta némésis en course', 'Pendant une course, ta némésis (le rival qui t\'a battu le plus souvent) porte une étiquette rouge et une flèche bien visible dans la 3D, et l\'écart s\'affiche en direct : « 12 s devant toi » ou « tu as 8 s d\'avance ». Le Journal te prévient aussi quand elle te dépasse.'],
   ['📴', 'Hors ligne', 'Une fois ouverte avec internet, l\'app garde une copie et s\'ouvre même sans réseau, si le navigateur le permet (état dans Réglages).'],
   ['⚔', 'Défis de rival et objectifs de carrière', 'Chaque semaine, un rival te lance un défi basé sur tes vraies séances (D+, distance, sortie longue, muscu…) avec une prime. Nouveaux objectifs de carrière à long terme : monter jusqu\'en Pro, gagner des épreuves, records sur toutes les distances, un podium avant ton jour J.'],
-  ['🎮', 'PeakRun devient un jeu', 'L\'accueil, c\'est ta carrière : ton athlète, la prochaine épreuve et son objectif, l\'entraînement du jour, le classement, le Journal du trail et tes rivaux. Nouveaux onglets : Entraînement (programme, séances, muscu), Courses, Vestiaire (équipement, badges, boutique, palmarès). Tes séances rapportent une bourse. Cérémonie de fin de saison avec podium.'],
+  ['🎮', 'PeakRun devient un jeu', 'L\'accueil, c\'est ta carrière : ton athlète, la prochaine épreuve et son objectif, l\'entraînement du jour, le classement, le Journal du trail et tes rivaux. Nouveaux onglets : Entraînement (programme, séances, muscu), Courses. Tes séances rapportent une bourse. Cérémonie de fin de saison avec podium.'],
   ['🏆', 'Carrière en saisons', 'Courses › Carrière : chaque saison, 12 épreuves de 5 km à l\'ultra (côtes, élimination, course de nuit) dans l\'ordre que tu veux. Une seule cible par course (temps, place ou rival). 64 rivaux qui vieillissent et progressent, classement de division, montées et descentes de Régionale à Pro, Journal du trail, bourses, boutique et camps d\'entraînement. Ta progression d\'avant est reprise.'],
   ['🌦️', 'Météo et heure en 3D', 'Pluie, brouillard, neige, aube, coucher de soleil ou nuit à la frontale. Course libre › Météo et heure (aléatoire par défaut). Les autres coureurs ralentissent un peu par mauvais temps ; ton tapis, jamais.'],
   ['❤', 'Tapis et ceinture au même endroit', 'En haut de la page : l\'état du tapis et de la ceinture cardio, avec un bouton pour (re)connecter chacun, avant et après la connexion du tapis. La dernière ceinture est retenue.'],

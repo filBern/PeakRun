@@ -1,7 +1,7 @@
 /* PeakRun · Mise en page en colonnes */
 /* Regroupe chaque titre (h2) avec ce qui le suit, pour la mise en page en colonnes sur iPad et ordinateur. */
 (function () {
-  const IDS = ['t-race', 't-mus', 't-hist', 't-set', 't-gear'];
+  const IDS = ['t-race', 't-mus', 't-hist', 't-set'];
   const mq = window.matchMedia('(min-width:700px)');
   function group(sec) {
     if (!sec) return;
