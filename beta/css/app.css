@@ -802,3 +802,5 @@ body.focus #appFoot,body.castScreen #appFoot{display:none}
 @media (max-width:559px){#appFoot{margin-bottom:0;padding-bottom:110px}}
 @media (max-width:559px){.pilLong{display:none}}
 #connPill{gap:0!important}
+/* iPad / iPhone : un champ sous 16 px fait zoomer la page au toucher, et Bluefy garde ce zoom au rechargement */
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}

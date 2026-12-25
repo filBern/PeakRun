@@ -1,6 +1,9 @@
 /* PeakRun · Suivi des erreurs (local seulement : rien n'est envoyé ailleurs)
    Toute erreur JavaScript est notée avec l'heure dans le « Journal technique » (Réglages), qu'on peut copier pour un rapport. */
 const ERRS = [];
+// Au chargement, remettre la page à l'échelle 1 (iPad : un zoom resté d'avant le rechargement)
+(function () { const m = document.querySelector('meta[name=viewport]'); if (!m || !/iPad|iPhone|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;
+  const c = m.getAttribute('content'); m.setAttribute('content', c + ', maximum-scale=1'); setTimeout(() => m.setAttribute('content', c), 600); })();
 (function () {
   const note = (msg, src) => { const t = new Date().toTimeString().slice(0, 8), line = '⚠ ' + String(msg).slice(0, 300) + (src ? ' (' + src + ')' : '');
     ERRS.push(t + ' ' + line); if (ERRS.length > 100) ERRS.shift(); try { if (typeof log === 'function') log(line); } catch (e) {} };
