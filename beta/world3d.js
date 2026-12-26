@@ -1,6 +1,7 @@
 // Monde 3D de course (three.js) : sentier, relief, forêt, coureurs, caméra derrière le joueur.
 import * as THREE from './three.module.min.js';
 import { setupPost, windify, setupLife, lifeFrame, loopTerrain, settleOnTerrain, addCrowd, crowdFrame } from './world-fx.js';
+const tx = s => { try { return typeof T === 'function' ? T(s) : s; } catch (e) { return s; } }; // textes peints dans la 3D, traduits
 
 const STEP = 4; // m entre deux points du tracé
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)) >>> 0) / 4294967296; }
@@ -634,7 +635,7 @@ export class World3D {
       g.position.set(p.x + Math.cos(p.h) * lat, 0, p.z - Math.sin(p.h) * lat); g.rotation.y = p.h; W.add(g); }
     // ballons colorés près de l'arche de départ
     if (VK === 'fete') { const p = this.at(40); for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), lam(BC[(k + (sd > 0 ? 2 : 0)) % BC.length].getHex())); const lat = sd * (HW + 4.5) + (r() - 0.5) * 0.9; b.position.set(p.x + Math.cos(p.h) * lat + (r() - 0.5), 6 + r() * 1.6, p.z - Math.sin(p.h) * lat + (r() - 0.5)); b.scale.y = 1.2; W.add(b); } }
-    this.addMarkers(W, 'DÉPART · ARRIVÉE');
+    this.addMarkers(W, tx('DÉPART · ARRIVÉE'));
   }
   // grande roue : jante lumineuse, rayons, nacelles de couleur ; elle tourne lentement
   ferris(W, x, z, R) {
@@ -769,10 +770,10 @@ export class World3D {
       const bar = textSprite(txt, { size: 54, bg: color, scale: 2 }); bar.position.set(0, 3.7, 0); g.add(bar);
       g.position.set(p.x, p.y + y0, p.z); g.rotation.y = p.h; W.add(g);
     };
-    if (startTxt) arch(0, startTxt, '#c0392b'); else { arch(0, 'DÉPART', '#c0392b'); arch(this.course.D, 'ARRIVÉE', '#1e8449'); }
+    if (startTxt) arch(0, startTxt, '#c0392b'); else { arch(0, tx('DÉPART'), '#c0392b'); arch(this.course.D, tx('ARRIVÉE'), '#1e8449'); }
     const tab = new THREE.MeshLambertMaterial({ color: 0xe8e2d0 }), cup = new THREE.MeshLambertMaterial({ color: 0x3a8fd6 }), jug = new THREE.MeshLambertMaterial({ color: 0xf39c12 });
     for (const d of (this.course.ravitos || [])) {
-      arch(d, 'RAVITO', '#1f6fb2');
+      arch(d, tx('RAVITO'), '#1f6fb2');
       const p = this.at(d + 6), g = new THREE.Group(), lat = this.P.loop ? 3.6 : 3.2;
       const top = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 0.9), tab); top.position.y = 0.95; g.add(top);
       for (const sx of [-1.2, 1.2]) for (const sz of [-0.38, 0.38]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.95, 0.06), tab); l.position.set(sx, 0.47, sz); g.add(l); }
@@ -898,6 +899,14 @@ export class World3D {
       if (!this.P.loop) for (const c of this.chunks) c.visible = c.userData.d1 > d - 120 && c.userData.d0 < d + 420;
       const near = [...this.runners.values()].filter(r => r.label).map(r => [Math.abs(r.shown - d), r]).sort((a, b) => a[0] - b[0]);
       near.forEach(([gap, r], i) => { r.label.visible = r.def.nem ? gap < 300 : gap < 60 && i < 4 && d > 25; r.label.position.y = 2.25 + (i % 2) * 0.42; });
+      { // étiquettes qui se chevauchent à l'écran : on garde la plus proche (la némésis passe toujours)
+        const cam = this.camera, th = Math.tan(cam.fov * Math.PI / 360), boxes = [], v = this._lv || (this._lv = new THREE.Vector3());
+        for (const [, r] of near.slice().sort((a, b) => (b[1].def.nem ? 1 : 0) - (a[1].def.nem ? 1 : 0))) { const L = r.label; if (!L.visible) continue;
+          L.getWorldPosition(v); const dist = v.distanceTo(cam.position); v.project(cam); if (v.z > 1) continue;
+          const hw = L.scale.x / 2 / (dist * th * cam.aspect), hh = L.scale.y / 2 / (dist * th);
+          if (boxes.some(o => Math.abs(o[0] - v.x) < o[2] + hw && Math.abs(o[1] - v.y) < o[3] + hh)) { L.visible = false; continue; }
+          boxes.push([v.x, v.y, hw, hh]); }
+      }
       for (const r of this.runners.values()) { const a = r.obj.userData.nemArrow; if (a) { a.position.y = 2.95 + Math.sin(now / 260) * 0.12; a.scale.setScalar(1 + Math.min(2, Math.abs(r.shown - d) / 60)); } }
     }
     if (this.trains) for (const T of this.trains) { // petits trains et leur fumée

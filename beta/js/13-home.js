@@ -7,13 +7,13 @@ function renderProfList() {
     const q = makeStore(pfxOf(p.id)).get('quest', null);
     const st2 = makeStore(pfxOf(p.id)), ap = st2.get('aiPlan', null), sub = ap ? 'Plan de Claude · ' + ap.weeks.length + ' sem.' : q && q.goal && !q.keepTQ ? Coach.GOALS[q.goal].label + ' · ' + q.weeks + ' sem.' : 'Aucun plan';
     return `<div class="prow"><div class="t"><b>${esc(p.name)}</b>${p.id === PID ? ' <span style="display:inline;color:var(--acc)">· actif</span>' : ''}<span>${esc(sub)}</span></div>
-      ${p.id === PID ? '' : `<button data-sw="${p.id}">Choisir</button>`}<button data-ed="${p.id}">Modifier</button>${p.id === 'main' ? '' : `<button data-del="${p.id}">✕</button>`}</div>`;
+      ${p.id === PID ? '' : `<button data-sw="${p.id}">Choisir</button>`}<button data-ed="${p.id}">Modifier</button>${p.id === 'main' ? '' : `<button data-del="${p.id}" aria-label="Supprimer le profil" title="Supprimer le profil">✕</button>`}</div>`;
   }).join('');
   $('profList').querySelectorAll('[data-sw]').forEach(b => b.onclick = () => switchProfile(b.dataset.sw));
   $('profList').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { $('profSheet').classList.add('hide'); openQuest(b.dataset.ed); });
   $('profList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     const p = profiles.find(x => x.id === b.dataset.del);
-    if (!confirm('Supprimer le profil de ' + p.name + ' et toute sa progression ?')) return;
+    if (!confirm(T('Supprimer le profil de ' + p.name + ' et toute sa progression ?'))) return;
     const pfx = pfxOf(p.id); try { Object.keys(localStorage).filter(k => k.startsWith(pfx)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
     profiles = profiles.filter(x => x.id !== p.id); gstore.set('profiles', profiles);
     if (p.id === PID) switchProfile('main'); else renderProfList();
@@ -66,7 +66,7 @@ function openQuest(id) {
     st.set('quest', q);
     // allures calculées (uniquement si le profil est nouveau ou si la personne le confirme)
     const sset = st.get('settings', {}), newP = Coach.paces(q);
-    if (isNew || !sset.p || confirm('Recalculer les allures de ' + name + ' à partir de ces réponses ?')) { sset.p = newP; st.set('settings', sset); st.set('rating', null); }
+    if (isNew || !sset.p || confirm(T('Recalculer les allures de ' + name + ' à partir de ces réponses ?'))) { sset.p = newP; st.set('settings', sset); st.set('rating', null); }
     saveProf(p, name, isNew);
   };
   $('questSheet').classList.remove('hide');

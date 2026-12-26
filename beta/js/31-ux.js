@@ -102,7 +102,7 @@
   // ---------- effacer toutes ses données ----------
   const wipe = $('btnWipe'); if (wipe) wipe.onclick = async () => {
     if (run.w || race.active) return toast('Termine la séance avant d\'effacer.');
-    if (!confirm('Effacer TOUTES les données de PeakRun sur cet appareil (profils, séances, carrière, réglages) ?\nFais une sauvegarde avant si tu veux les garder. Impossible d\'annuler.')) return;
+    if (!confirm(T('Effacer TOUTES les données de PeakRun sur cet appareil (profils, séances, carrière, réglages) ?\nFais une sauvegarde avant si tu veux les garder. Impossible d\'annuler.'))) return;
     try { Object.keys(localStorage).filter(k => k.startsWith('tapis.')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
     try { if (window.caches) for (const k of await caches.keys()) if (k.startsWith('peakrun')) await caches.delete(k); } catch (e) {}
     try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) {}

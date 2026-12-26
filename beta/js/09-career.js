@@ -22,7 +22,7 @@ const CDIV = [ // divisions : plage de niveau (km/h équivalent à plat) au dép
   { nm: 'Pro', ic: '🏆', lo: 13.4, hi: 17.4, cash: 8 }
 ];
 const CDIV_N = 16; // coureurs CPU par division
-const CFN = ['Mathis', 'Léa', 'Olivier', 'Rosalie', 'Jérémie', 'Florence', 'Xavier', 'Béatrice', 'Antoine', 'Juliette', 'Samuel', 'Mégane', 'Félix-Olivier', 'Noémie', 'Gabriel', 'Laurence', 'Vincent', 'Ariane', 'Maxime', 'Charlotte', 'Thomas', 'Justine', 'Nicolas', 'Élodie', 'Raphaël', 'Camille', 'Hugo', 'Sarah-Maude', 'Loïc', 'Anaïs', 'Zacharie', 'Alexia', 'Benjamin', 'Marianne', 'Émile', 'Clara', 'Jacob', 'Océane', 'Édouard', 'Maëlle', 'William', 'Eve', 'Philippe', 'Coralie', 'Simon', 'Lou', 'Étienne', 'Victoria'];
+const CFN = ['Mathis', 'Léa', 'Olivier', 'Rosalie', 'Jérémie', 'Florence', 'Xavier', 'Béatrice', 'Antoine', 'Juliette', 'Samuel', 'Mégane', 'Jean-Sébastien', 'Noémie', 'Gabriel', 'Laurence', 'Vincent', 'Ariane', 'Maxime', 'Charlotte', 'Thomas', 'Justine', 'Nicolas', 'Élodie', 'Raphaël', 'Camille', 'Hugo', 'Sarah-Maude', 'Loïc', 'Anaïs', 'Zacharie', 'Alexia', 'Benjamin', 'Marianne', 'Émile', 'Clara', 'Jacob', 'Océane', 'Édouard', 'Maëlle', 'William', 'Eve', 'Philippe', 'Coralie', 'Simon', 'Lou', 'Étienne', 'Victoria'];
 const CLN = 'ABCDEFGHIJKLMNOPRSTUVWY';
 const CARCH = ['regulier', 'grimpeur', 'descendeur', 'partant', 'finisseur', 'veteran', 'elite', 'debutant'];
 const CPTS = [30, 25, 21, 18, 16, 14, 12, 10, 8, 6, 5, 4, 3, 2, 1];

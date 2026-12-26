@@ -215,7 +215,6 @@ function renderBike() {
       $('segTarget').classList.remove('tgDup'); $('segTarget').innerHTML = `<b>${tw} W</b>${s.c ? '<br>' + s.c + ' tr/min' : ''}${s.i ? '<br>pente ' + fmt1(s.i) + ' %' : ''}` + (typeof hrLine === 'function' ? hrLine() : '');
       const n = run.w.segs[run.idx + 1];
       $('segNext').textContent = n ? 'Ensuite : ' + (n.n ? n.n + ', ' : '') + fmtTime(n.d) + ' à ' + Math.round(n.s + bkAdj()) + ' W' + (n.c ? ', ' + n.c + ' tr/min' : '') : 'Dernier segment';
-      const pr = $('prof'); if (pr && !pr.dataset.bk) { pr.innerHTML = pr.innerHTML.replace(/Vitesse/g, 'Puissance').split(' ' + uS() + '<').join(' W<'); }
       for (const id of ['upNext', 'upNext2']) { const up = $(id); if (!up) continue; let k = run.idx + 1;
         up.querySelectorAll(':scope > div').forEach(row => { const sp = row.querySelectorAll('span'), x = run.w.segs[k]; if (sp.length < 2 || !x || !row.querySelector('b')) return; sp[sp.length - 1].textContent = fmtTime(x.d) + ' · ' + Math.round(x.s + bkAdj()) + ' W' + (x.c ? ' · ' + x.c + ' tr/min' : ''); k++; }); }
     }

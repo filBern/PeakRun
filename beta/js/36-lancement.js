@@ -49,7 +49,7 @@
     }
     const w = $('welGuide');
     if (w && !w.innerHTML) { w.innerHTML = guideHTML(g); wireCopy(w); }
-    const h = $('bleHint'); if (h) h.textContent = g.t;
+    const h = $('bleHint'); if (h) { h.textContent = g.t; if ($('brGuideConn')) h.classList.add('hide'); } // le guide dit déjà la même chose
   }
 
   /* Accueil */
@@ -71,3 +71,12 @@
     setTimeout(() => { try { showTmCompat(); } catch (e) {} }, 300);
   }
 })();
+
+// ---------- Échap ferme la fenêtre du dessus (le STOP de la manette reste actif à côté) ----------
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  const open = [...document.querySelectorAll('.sheet:not(.hide)')].filter(s => !['safeSheet', 'untSheet'].includes(s.id) && s.offsetParent !== null);
+  const sh = open.sort((a, b) => (+getComputedStyle(a).zIndex || 0) - (+getComputedStyle(b).zIndex || 0)).pop(); if (!sh) return;
+  const btn = [...sh.querySelectorAll('button')].find(b => /Close$/.test(b.id) || /^(✕|Fermer|Close|Plus tard|Later)$/.test(b.textContent.trim()) || /^(Fermer|Close)$/.test(b.getAttribute('aria-label') || ''));
+  if (btn) btn.click(); else sh.classList.add('hide');
+});

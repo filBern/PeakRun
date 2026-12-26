@@ -622,6 +622,11 @@ function raceSpeed(delta) {
   queue.push(() => setTarget(race.setS, null)); $('aSpeed').textContent = fmt1(toDisp(race.setS));
 }
 function racePause() {
+  // avant le départ (échauffement, compte à rebours) : Pause arrête le tapis tout de suite et annule la course, sans question
+  if (race.active && race.state !== 'run' && race.state !== 'done') {
+    race.active = false; wake(false); queue.length = 0; queue.push(() => stopBelt(false)); clearRaceSnap();
+    $('aWarm') && $('aWarm').classList.add('hide'); closeArena(); toast('Course annulée : arrêt du tapis.'); return;
+  }
   if (!race.active || race.state !== 'run') return;
   setTimeout(() => safe(() => { if (race.rvHold) rvPanel(); }), 50);
   if (!race.paused) { race.paused = true; queue.push(() => stopBelt(true)); }
@@ -900,7 +905,7 @@ function profileSVG(course) {
     ${(D >= 10000 ? Race.ravitos(course) : []).map(d => `<line x1="${f(X(d))}" x2="${f(X(d))}" y1="${padT}" y2="${padT + h}" stroke="#4ea1ff" stroke-width="1.5" stroke-dasharray="2 3"/><text x="${f(X(d))}" y="${padT + 12}" font-size="13" text-anchor="middle">💧</text>`).join('')}
     <circle cx="${f(X(top[0]))}" cy="${f(Y(top[1]))}" r="3.5" fill="#fff"/><circle cx="${f(X(end[0]))}" cy="${f(Y(end[1]))}" r="3.5" fill="#fff"/>${ticks}</svg>
     <div class="stats" style="margin-top:6px;font-size:12px">${legend}</div>
-    <div class="stats" style="font-size:12px;margin-top:2px">${(D / 1000).toFixed(1)} km · ${Math.round(course.dplus)} m D+ · pente max ${Math.round(Math.min(mx, maxI()))} %${D >= 10000 ? ' · 💧 ' + Race.ravitos(course).length + ' ravito' + (Race.ravitos(course).length > 1 ? 's' : '') : ''}${course.sections.some(s => s.g < 0) ? ' · les descentes se font tapis à plat' : ''}</div>${kom ? `<div class="stats" style="font-size:12px;margin-top:2px"><span style="color:#ffd84a">⏱ Montée chronométrée</span> : ${fmtM(kom.len)} à ${Math.round(kom.avg)} % (du km ${fmt1(toDisp(kom.a / 1000))} au km ${fmt1(toDisp(kom.b / 1000))})${kb ? ' · ton record : ' + fmtTime(kb) : ''}</div>` : ''}${spr ? `<div class="stats" style="font-size:12px;margin-top:2px"><span style="color:#7fd4ff">⚡ Sprint chronométré</span> : 300 m au km ${fmt1(toDisp(spr.a / 1000))}${sbst ? ' · ton record : ' + fmtTime(sbst) : ''}</div>` : ''}`;
+    <div class="stats" style="font-size:12px;margin-top:2px">${fmt1(toDisp(D / 1000))} ${uD()} · ${Math.round(course.dplus)} m D+ · pente max ${Math.round(Math.min(mx, maxI()))} %${D >= 10000 ? ' · 💧 ' + Race.ravitos(course).length + ' ravito' + (Race.ravitos(course).length > 1 ? 's' : '') : ''}${course.sections.some(s => s.g < 0) ? ' · les descentes se font tapis à plat' : ''}</div>${kom ? `<div class="stats" style="font-size:12px;margin-top:2px"><span style="color:#ffd84a">⏱ Montée chronométrée</span> : ${fmtM(kom.len)} à ${Math.round(kom.avg)} % (${uD()} ${fmt1(toDisp(kom.a / 1000))}–${fmt1(toDisp(kom.b / 1000))})${kb ? ' · ton record : ' + fmtTime(kb) : ''}</div>` : ''}${spr ? `<div class="stats" style="font-size:12px;margin-top:2px"><span style="color:#7fd4ff">⚡ Sprint chronométré</span> : 300 m au ${uD()} ${fmt1(toDisp(spr.a / 1000))}${sbst ? ' · ton record : ' + fmtTime(sbst) : ''}</div>` : ''}`;
 }
 function startFreeRace() {
   const rk = $('frRoute').value, r = Program.ROUTES[rk], dv = $('frDist').value, mode = $('frDiff').value, n = +$('frN').value;

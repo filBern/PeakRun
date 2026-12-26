@@ -864,3 +864,10 @@ kbd{display:inline-block;padding:1px 7px;border:1px solid #b9c9d2;border-bottom-
 .impHelp{margin-top:10px}.impHelp ul{margin:6px 0;padding-left:18px}.impHelp li{margin-bottom:6px}
 .impSum{background:#fff;border:1px solid #cfe1e4;border-radius:10px;padding:10px 12px;margin-top:10px}.impSum ul{margin:6px 0;padding-left:18px}
 .impWarn{color:#8a4b00}
+
+/* STOP toujours à l'écran sur téléphone pendant une séance */
+@media (max-width:700px){#live .card>#btnStop{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.25)}}
+/* téléphone : l'en-tête tient sur une ligne, un long nom de profil est coupé */
+@media (max-width:440px){body:not(.focus) main>header>div{flex-wrap:nowrap!important;min-width:0}body:not(.focus) main>header{gap:6px}#btnProf{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brand{min-width:0;flex-shrink:1}}
+/* champ de collage du plan Claude : police normale */
+textarea{font-family:inherit}

@@ -119,7 +119,7 @@ const Race = (() => {
     const all = [...RIVALS.map(r => ({ id: r.id, name: r.name, arch: ARCH[r.arch].label, v0: r.v0, color: r.color })), { id: 'me', name: 'Toi', v0: rating, me: true, color: '#ff8a3d' }].sort((a, b) => b.v0 - a.v0);
     return all;
   }
-  const FREE_NAMES = ['Alex', 'Camille', 'Sam', 'Gabrielle', 'Mathieu', 'Léa', 'Nicolas', 'Audrey', 'Félix-Antoine', 'Rosalie', 'Simon', 'Maude', 'Vincent', 'Noémie'];
+  const FREE_NAMES = ['Alex', 'Camille', 'Sam', 'Gabrielle', 'Mathieu', 'Léa', 'Nicolas', 'Audrey', 'Louis-Philippe', 'Rosalie', 'Simon', 'Maude', 'Vincent', 'Noémie'];
   const FREE_ARCHS = ['regulier', 'grimpeur', 'descendeur', 'partant', 'finisseur', 'veteran', 'debutant', 'elite'];
   const COLORS = ['#6ea0d6', '#5ea883', '#e66e60', '#f2c14e', '#b07cc6', '#3fb6c6', '#f08bb5', '#9fd356', '#c9a27a', '#e8e8e8', '#ff9f68', '#8fb1ff'];
   function freeField(level, n, spread, seed) {

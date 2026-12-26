@@ -129,8 +129,9 @@ const Import = (() => {
   }
 
   // résumé : 8 dernières semaines de course (ou toutes les sorties si elles sont plus vieilles)
+  const isRun = a => !a.sport || RUN.test(a.sport);
   function summarize(acts) {
-    const runs = acts.filter(a => RUN.test(a.sport || 'running') || !a.sport).sort((a, b) => a.start - b.start);
+    const runs = acts.filter(isRun).sort((a, b) => a.start - b.start);
     if (!runs.length) return null;
     const lastT = runs[runs.length - 1].start, recent = runs.filter(a => a.start >= lastT - 56 * 86400);
     const span = Math.max(1, Math.min(8, (lastT - recent[0].start) / (7 * 86400) + 1));
@@ -147,7 +148,7 @@ const Import = (() => {
   }
   function level(s) { if (!s) return 0; if (s.kmWeek < 8 || s.perWeek < 1.5) return 1; if (s.kmWeek < 30) return 2; return 3; }
   function days(s) { const n = Math.max(2, Math.min(5, Math.round(s.perWeek))); return s.dayCount.map((c, k) => [c, k]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, n).map(x => x[1]).sort((a, b) => a - b); }
-  return { readFiles, summarize, level, days };
+  return { readFiles, summarize, level, days, isRun };
 })();
 
 /* ---------- Dans le questionnaire du profil ---------- */
@@ -165,7 +166,7 @@ const Import = (() => {
 
   function render(s, bad) {
     const r = $('impRes'); if (!r) return;
-    if (!s) { r.innerHTML = `<p class="impWarn">Aucune sortie de course trouvée dans ces fichiers.${bad.length ? ' Fichiers illisibles : ' + bad.length + '.' : ''}</p>`; return; }
+    if (!s) { r.innerHTML = `<p class="impWarn">Aucune sortie de course trouvée dans ces fichiers.${bad.length ? ' Fichiers ignorés (illisibles ou sans course) : ' + bad.length + '.' : ''}</p>`; return; }
     const d = t => new Date(t * 1000).toLocaleDateString(typeof LANG !== 'undefined' && LANG === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'short', year: 'numeric' });
     r.innerHTML = `<div class="impSum"><b>${s.n} sorties lues</b> (${d(s.from)} au ${d(s.to)})<ul>
       <li>Environ ${s.kmWeek} km par semaine, ${s.perWeek} sorties par semaine</li>
@@ -192,7 +193,7 @@ const Import = (() => {
       const files = [...e.target.files]; if (!files.length) return;
       $('impRes').innerHTML = '<p>Lecture en cours…</p>';
       const { acts, bad } = await Import.readFiles(files);
-      render(Import.summarize(acts), bad);
+      render(Import.summarize(acts), bad.concat(acts.filter(a => !Import.isRun(a)).map(a => a.sport)));
       try { stat('import-fichiers'); } catch (x) {}
     };
     const save = $('qSave'), prev = save.onclick;
