@@ -23,12 +23,12 @@ p,li{margin:0 0 13px}a{color:#145c65;font-weight:700}.maj{color:#506775;font-siz
 <h1>Confidentialité et conditions d'utilisation</h1>
 <p class="maj">Mise à jour : décembre 2026</p>
 
-<div class="box"><b>En bref :</b> PeakRun n'a ni compte, ni serveur, ni publicité, ni outil de suivi. Tes séances, ta carrière et tes réglages restent dans le navigateur de ton appareil. Personne d'autre, ni le créateur de l'app, ne peut les voir.</div>
+<div class="box"><b>En bref :</b> PeakRun n'a ni compte, ni serveur, ni publicité. Tes séances, ta carrière et tes réglages restent dans le navigateur de ton appareil : personne d'autre, ni le créateur de l'app, ne peut les voir. Seuls des compteurs anonymes (nombre de visites, séances terminées…) sont envoyés, et tu peux les refuser.</div>
 
 <h2>Ce qui est enregistré, et où</h2>
 <ul>
 <li><b>Dans ton appareil seulement</b> (stockage local du navigateur) : profils, séances, résultats de course, carrière, allures, réglages, plans d'entraînement collés depuis Claude, seuil cardio.</li>
-<li><b>Aucun cookie</b> et aucun outil de mesure d'audience : il n'y a donc rien à accepter.</li>
+<li><b>Aucun cookie</b> : il n'y a donc rien à accepter.</li>
 <li>Les polices et la 3D sont incluses dans l'app : aucune requête vers Google Fonts ou un autre service de ce genre.</li>
 </ul>
 
@@ -38,6 +38,7 @@ p,li{margin:0 0 13px}a{color:#145c65;font-weight:700}.maj{color:#506775;font-siz
 <li><b>Écran du projecteur</b> : l'image de la course va directement de ta tablette au projecteur (WebRTC). Pour qu'ils se trouvent, deux courts messages passent par des relais publics (HiveMQ, EMQX, Mosquitto), chiffrés avec une clé tirée du code à 6 caractères. Les relais ne voient pas leur contenu.</li>
 <li><b>Strava</b> (seulement si tu le connectes) : l'app envoie à Strava les séances que tu choisis de partager. Tes jetons Strava restent dans ton appareil, et tu peux te déconnecter dans Réglages.</li>
 <li><b>Plans avec Claude</b> : l'app prépare un texte que <i>tu</i> copies dans l'app Claude, puis tu colles la réponse. PeakRun n'envoie rien à Claude par lui-même.</li>
+<li><b>Statistiques anonymes</b> (GoatCounter, logiciel libre) : l'app compte les visites et quelques événements du jeu (séance ou course terminée et sa durée par tranche, type d'appareil jumelé, fonctions utilisées), avec la langue, la taille de l'écran et le navigateur. Aucune donnée enregistrée dans l'appareil n'est envoyée : ni nom, ni pouls, ni poids, ni allures, ni contenu des séances. GoatCounter n'utilise pas de cookie ; une visite unique est reconnue par une empreinte qui change toutes les 4 heures, ce qui empêche de suivre une personne. Pour refuser : Réglages › Tes données › décocher « Partager des statistiques anonymes ». Rien n'est envoyé non plus si ton navigateur demande « Ne pas suivre ». Voir la <a href="https://www.goatcounter.com/help/privacy">politique de GoatCounter</a>.</li>
 <li><b>Hébergement</b> : l'app est servie par GitHub Pages, qui peut noter les adresses IP des visiteurs dans ses journaux techniques (voir la <a href="https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement">déclaration de confidentialité de GitHub</a>).</li>
 </ul>
 

@@ -326,9 +326,9 @@ const Voice = {
   speakOk() { return this.ok() && this.mode() !== 'sons' && 'speechSynthesis' in window; },
   pick() {
     if (this.v || !('speechSynthesis' in window)) return this.v;
-    const vs = speechSynthesis.getVoices(), fr = vs.filter(v => /^fr/i.test(v.lang));
+    const vs = speechSynthesis.getVoices(), L = typeof LANG !== 'undefined' && LANG === 'en' ? 'en' : 'fr', fr = vs.filter(v => new RegExp('^' + L, 'i').test(v.lang)), loc = L === 'en' ? /^en[-_](CA|US)/i : /^fr[-_]CA/i;
     // les voix « améliorées » ou « premium » d'iPadOS sont beaucoup plus naturelles
-    this.v = fr.find(v => /^fr[-_]CA/i.test(v.lang) && /premium|enhanced|améliorée/i.test(v.name)) || fr.find(v => /premium|enhanced|améliorée/i.test(v.name)) || fr.find(v => /^fr[-_]CA/i.test(v.lang)) || fr[0] || null;
+    this.v = fr.find(v => loc.test(v.lang) && /premium|enhanced|améliorée/i.test(v.name)) || fr.find(v => /premium|enhanced|améliorée/i.test(v.name)) || fr.find(v => loc.test(v.lang)) || fr[0] || null;
     return this.v;
   },
   // à appeler pendant un toucher (iOS débloque le son seulement après un geste)
@@ -339,7 +339,7 @@ const Voice = {
     if (!this.speakOk()) return;
     try {
       if (urgent) speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(txt); u.lang = 'fr-CA'; const v = this.pick(); if (v) u.voice = v; u.rate = 0.98;
+      const u = new SpeechSynthesisUtterance(typeof T === 'function' ? T(txt) : txt); u.lang = typeof LANG !== 'undefined' && LANG === 'en' ? 'en-CA' : 'fr-CA'; const v = this.pick(); if (v) u.voice = v; u.rate = 0.98;
       speechSynthesis.speak(u); this.last = performance.now();
     } catch (e) {}
   }
