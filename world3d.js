@@ -1,6 +1,7 @@
 // Monde 3D de course (three.js) : sentier, relief, forêt, coureurs, caméra derrière le joueur.
 import * as THREE from './three.module.min.js';
 import { setupPost, windify, setupLife, lifeFrame, loopTerrain, settleOnTerrain, addCrowd, crowdFrame } from './world-fx.js';
+const tx = s => { try { return typeof T === 'function' ? T(s) : s; } catch (e) { return s; } }; // textes peints dans la 3D, traduits
 
 const STEP = 4; // m entre deux points du tracé
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)) >>> 0) / 4294967296; }
@@ -89,7 +90,7 @@ function makeRunner(color, { ghost = false, gear = null, bike = false } = {}) {
     if (gear.hat === 'couronne') { const gm = mat(gear.hatColor || 0xe8c547); add(new THREE.CylinderGeometry(0.15, 0.15, 0.07, 14, 1, true), gm, 0, 1.79, 0); for (let i = 0; i < 6; i++) { const an = i / 6 * Math.PI * 2; add(new THREE.ConeGeometry(0.03, 0.09, 6), gm, Math.sin(an) * 0.145, 1.865, Math.cos(an) * 0.145); } }
     if (gear.hat === 'bandeau') add(new THREE.CylinderGeometry(0.155, 0.155, 0.05, 12), mat(gear.hatColor || 0xffffff), 0, 1.74, 0);
     if (gear.vest) { add(new THREE.BoxGeometry(0.44, 0.4, 0.27), mat(gear.vest), 0, 1.3, 0); add(new THREE.BoxGeometry(0.12, 0.16, 0.06), mat(0x3a7bd5), -0.1, 1.28, 0.15); add(new THREE.BoxGeometry(0.12, 0.16, 0.06), mat(0x3a7bd5), 0.1, 1.28, 0.15); }
-    if (gear.lamp) { add(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 12), mat(0x111111), 0, 1.7, 0); const l = add(new THREE.BoxGeometry(0.07, 0.05, 0.04), new THREE.MeshBasicMaterial({ color: 0xfff7c2 }), 0, 1.71, 0.16); l.userData.lamp = true; }
+    if (gear.lamp) { add(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 12), mat(0x111111), 0, 1.7, 0); const l = add(new THREE.BoxGeometry(0.07, 0.05, 0.04), new THREE.MeshBasicMaterial({ color: 0xb9ae7c }), 0, 1.71, 0.16); l.userData.lamp = true; }
   }
   // corps arrondi (capsules), proportions de coureur, bras pliés, cheveux : plus naturel que des boîtes
   const cap = (r, len, m, sx = 1, sz = 1) => { const o = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), m); o.scale.set(sx, 1, sz); return o; };
@@ -168,7 +169,7 @@ export class World3D {
     const sun = new THREE.DirectionalLight(SI[0], SI[1] * dim * (this.winter && tod === 'day' ? 1.2 : 1)); sun.position.set(-40, tod === 'dawn' ? 25 : 80, 30); this.scene.add(sun);
     // la nuit : frontale du joueur (projecteur qui suit la caméra)
     if (this.night) {
-      this.lamp = new THREE.SpotLight(0xfff3d6, 40, 45, 0.6, 0.5, 1.2); this.lamp.target = new THREE.Object3D();
+      this.lamp = new THREE.SpotLight(0xfff3d6, 14, 40, 0.55, 0.6, 1.4); // frontale douce : n'éblouit pas les coureurs devant this.lamp.target = new THREE.Object3D();
       this.scene.add(this.lamp); this.scene.add(this.lamp.target);
     }
     // précipitations : neige (flocons) ou pluie (traits) autour de la caméra, coupées si l'appareil peine
@@ -389,6 +390,8 @@ export class World3D {
     const n = Math.max(40, Math.round(Lp / STEP)), st = this.lstep = Lp / n, CLR = 5.5, NEAR = 7;
     const S = course.sections, elev = s => { let k = 0; while (k < S.length - 1 && S[k + 1].d0 <= s) k++; const q = S[k]; return Math.max(0, q.y0 + (s - q.d0) * q.g / 100); };
     const Y = new Float32Array(n); for (let i = 0; i < n; i++) Y[i] = elev(i * st);
+    // relief visuel aplati : un tour peut grimper de 60 m, ce qui ferait une piste suspendue dans le ciel ; la pente du tapis, elle, suit toujours le vrai profil
+    { let ym = 0; for (let i = 0; i < n; i++) ym = Math.max(ym, Y[i]); const k = ym > 14 ? 14 / ym : 1; if (k < 1) for (let i = 0; i < n; i++) Y[i] *= k; }
     // formes de circuit : irrégulière, en 8, avec boucle intérieure, en trèfle (les trois dernières se croisent)
     const TAU = Math.PI * 2, shapes = {
       blob: q => { const a = [0.16 + q() * 0.16, 0.08 + q() * 0.12, q() * 0.08, 0.03 + q() * 0.06, q() * 0.04], p = a.map(() => q() * TAU), sx = 1.2 + q() * 0.9, sm = a.reduce((u, v) => u + v, 0), f = sm > 0.62 ? 0.62 / sm : 1;
@@ -632,7 +635,7 @@ export class World3D {
       g.position.set(p.x + Math.cos(p.h) * lat, 0, p.z - Math.sin(p.h) * lat); g.rotation.y = p.h; W.add(g); }
     // ballons colorés près de l'arche de départ
     if (VK === 'fete') { const p = this.at(40); for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), lam(BC[(k + (sd > 0 ? 2 : 0)) % BC.length].getHex())); const lat = sd * (HW + 4.5) + (r() - 0.5) * 0.9; b.position.set(p.x + Math.cos(p.h) * lat + (r() - 0.5), 6 + r() * 1.6, p.z - Math.sin(p.h) * lat + (r() - 0.5)); b.scale.y = 1.2; W.add(b); } }
-    this.addMarkers(W, 'DÉPART · ARRIVÉE');
+    this.addMarkers(W, tx('DÉPART · ARRIVÉE'));
   }
   // grande roue : jante lumineuse, rayons, nacelles de couleur ; elle tourne lentement
   ferris(W, x, z, R) {
@@ -767,10 +770,10 @@ export class World3D {
       const bar = textSprite(txt, { size: 54, bg: color, scale: 2 }); bar.position.set(0, 3.7, 0); g.add(bar);
       g.position.set(p.x, p.y + y0, p.z); g.rotation.y = p.h; W.add(g);
     };
-    if (startTxt) arch(0, startTxt, '#c0392b'); else { arch(0, 'DÉPART', '#c0392b'); arch(this.course.D, 'ARRIVÉE', '#1e8449'); }
+    if (startTxt) arch(0, startTxt, '#c0392b'); else { arch(0, tx('DÉPART'), '#c0392b'); arch(this.course.D, tx('ARRIVÉE'), '#1e8449'); }
     const tab = new THREE.MeshLambertMaterial({ color: 0xe8e2d0 }), cup = new THREE.MeshLambertMaterial({ color: 0x3a8fd6 }), jug = new THREE.MeshLambertMaterial({ color: 0xf39c12 });
     for (const d of (this.course.ravitos || [])) {
-      arch(d, 'RAVITO', '#1f6fb2');
+      arch(d, tx('RAVITO'), '#1f6fb2');
       const p = this.at(d + 6), g = new THREE.Group(), lat = this.P.loop ? 3.6 : 3.2;
       const top = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 0.9), tab); top.position.y = 0.95; g.add(top);
       for (const sx of [-1.2, 1.2]) for (const sz of [-0.38, 0.38]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.95, 0.06), tab); l.position.set(sx, 0.47, sz); g.add(l); }
@@ -808,7 +811,7 @@ export class World3D {
     list.forEach((def, k) => {
       const gs = def.player ? SLOTS[0] : def.ghost ? [0, 0.9] : SLOTS[slot++] || [0, 0];
       const obj = makeRunner(def.color || '#ccc', { ghost: def.ghost, gear: def.gear, bike: !!this.opts.bike });
-      if (this.night && !def.ghost && !(def.gear && def.gear.lamp)) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.05), new THREE.MeshBasicMaterial({ color: 0xfff7c2 })); l.position.set(0, 1.72, 0.15); obj.add(l); } // frontale
+      if (this.night && !def.ghost && !(def.gear && def.gear.lamp)) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.05), new THREE.MeshBasicMaterial({ color: 0xb9ae7c })); l.position.set(0, 1.72, 0.15); obj.add(l); } // frontale (teinte retenue : pas de halo aveuglant)
       const LANES = [-0.7, 0.7, -1.15, 1.15, -0.4, 0.4]; const lane = def.lane != null ? def.lane : (def.player ? 0 : LANES[(k - 1 + LANES.length) % LANES.length]);
       let label = null;
       if (!def.player) { label = def.nem ? textSprite(def.name, { size: 46, scale: 0.9, color: '#ffd0d0', bg: 'rgba(120,16,24,.85)' }) : textSprite(def.name, { size: 44, scale: 0.75, color: def.ghost ? '#ddd' : '#fff' }); label.position.y = 2.25; obj.add(label); }
@@ -896,6 +899,14 @@ export class World3D {
       if (!this.P.loop) for (const c of this.chunks) c.visible = c.userData.d1 > d - 120 && c.userData.d0 < d + 420;
       const near = [...this.runners.values()].filter(r => r.label).map(r => [Math.abs(r.shown - d), r]).sort((a, b) => a[0] - b[0]);
       near.forEach(([gap, r], i) => { r.label.visible = r.def.nem ? gap < 300 : gap < 60 && i < 4 && d > 25; r.label.position.y = 2.25 + (i % 2) * 0.42; });
+      { // étiquettes qui se chevauchent à l'écran : on garde la plus proche (la némésis passe toujours)
+        const cam = this.camera, th = Math.tan(cam.fov * Math.PI / 360), boxes = [], v = this._lv || (this._lv = new THREE.Vector3());
+        for (const [, r] of near.slice().sort((a, b) => (b[1].def.nem ? 1 : 0) - (a[1].def.nem ? 1 : 0))) { const L = r.label; if (!L.visible) continue;
+          L.getWorldPosition(v); const dist = v.distanceTo(cam.position); v.project(cam); if (v.z > 1) continue;
+          const hw = L.scale.x / 2 / (dist * th * cam.aspect), hh = L.scale.y / 2 / (dist * th);
+          if (boxes.some(o => Math.abs(o[0] - v.x) < o[2] + hw && Math.abs(o[1] - v.y) < o[3] + hh)) { L.visible = false; continue; }
+          boxes.push([v.x, v.y, hw, hh]); }
+      }
       for (const r of this.runners.values()) { const a = r.obj.userData.nemArrow; if (a) { a.position.y = 2.95 + Math.sin(now / 260) * 0.12; a.scale.setScalar(1 + Math.min(2, Math.abs(r.shown - d) / 60)); } }
     }
     if (this.trains) for (const T of this.trains) { // petits trains et leur fumée

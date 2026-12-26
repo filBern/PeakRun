@@ -22,7 +22,7 @@ const CDIV = [ // divisions : plage de niveau (km/h équivalent à plat) au dép
   { nm: 'Pro', ic: '🏆', lo: 13.4, hi: 17.4, cash: 8 }
 ];
 const CDIV_N = 16; // coureurs CPU par division
-const CFN = ['Mathis', 'Léa', 'Olivier', 'Rosalie', 'Jérémie', 'Florence', 'Xavier', 'Béatrice', 'Antoine', 'Juliette', 'Samuel', 'Mégane', 'Félix-Olivier', 'Noémie', 'Gabriel', 'Laurence', 'Vincent', 'Ariane', 'Maxime', 'Charlotte', 'Thomas', 'Justine', 'Nicolas', 'Élodie', 'Raphaël', 'Camille', 'Hugo', 'Sarah-Maude', 'Loïc', 'Anaïs', 'Zacharie', 'Alexia', 'Benjamin', 'Marianne', 'Émile', 'Clara', 'Jacob', 'Océane', 'Édouard', 'Maëlle', 'William', 'Eve', 'Philippe', 'Coralie', 'Simon', 'Lou', 'Étienne', 'Victoria'];
+const CFN = ['Mathis', 'Léa', 'Olivier', 'Rosalie', 'Jérémie', 'Florence', 'Xavier', 'Béatrice', 'Antoine', 'Juliette', 'Samuel', 'Mégane', 'Jean-Sébastien', 'Noémie', 'Gabriel', 'Laurence', 'Vincent', 'Ariane', 'Maxime', 'Charlotte', 'Thomas', 'Justine', 'Nicolas', 'Élodie', 'Raphaël', 'Camille', 'Hugo', 'Sarah-Maude', 'Loïc', 'Anaïs', 'Zacharie', 'Alexia', 'Benjamin', 'Marianne', 'Émile', 'Clara', 'Jacob', 'Océane', 'Édouard', 'Maëlle', 'William', 'Eve', 'Philippe', 'Coralie', 'Simon', 'Lou', 'Étienne', 'Victoria'];
 const CLN = 'ABCDEFGHIJKLMNOPRSTUVWY';
 const CARCH = ['regulier', 'grimpeur', 'descendeur', 'partant', 'finisseur', 'veteran', 'elite', 'debutant'];
 const CPTS = [30, 25, 21, 18, 16, 14, 12, 10, 8, 6, 5, 4, 3, 2, 1];
@@ -30,16 +30,16 @@ const CPURSE = [400, 250, 180, 140, 110, 90, 75, 60, 50, 40];
 // catégories de distance : [libellé, multiplicateur de points, jours de récupération conseillés]
 const CCAT = { '5': ['5 km', 1, 2], '10': ['10 km', 1, 3], '15': ['15 km', 1, 4], '21': ['Demi', 1.25, 6], '28': ['25–30 km', 1.25, 9], '42': ['Marathon', 1.5, 14], '50': ['Ultra', 2, 21] };
 const CPOOL = {
-  '5': [['f_bosses'], ['g_coups'], ['bromont5'], ['g_lucioles'], ['f_russes', 5], ['duch25', 5]],
-  '10': [['f_dragon'], ['pioui'], ['loups'], ['f_cretes'], ['quebec21', 10], ['uthc20', 10], ['f_cent', 10]],
-  '15': [['f_ultra'], ['chicchocs15'], ['duch25', 15], ['qmt30', 15], ['uthc28', 15]],
-  '21': [['f_demi'], ['quebec21'], ['uthc20'], ['duchesnay']],
-  '28': [['duch25'], ['uthc28'], ['qmt30'], ['albert23']],
-  '42': [['g_sommets'], ['quebec42'], ['montreal42'], ['uthc42']],
-  '50': [['duch48'], ['qmt50'], ['uthc65']],
-  kom: [['g_orignal'], ['cygnes'], ['chouenne'], ['f_escalier']],
+  '5': [['f_bosses'], ['g_coups'], ['takao'], ['g_lucioles'], ['f_russes', 5], ['jungfrau', 5]],
+  '10': [['f_dragon'], ['table'], ['angels'], ['f_cretes'], ['berlin21', 10], ['brokenarrow', 10], ['f_cent', 10]],
+  '15': [['f_ultra'], ['bennevis'], ['jungfrau', 15], ['sierre', 15], ['dipsea']],
+  '21': [['f_demi'], ['berlin21'], ['brokenarrow'], ['tongariro'], ['pikes']],
+  '28': [['sierre'], ['jungfrau', 28], ['zegama', 28], ['grinnell']],
+  '42': [['g_sommets'], ['london42'], ['montreal42'], ['zegama'], ['nyc42'], ['mtblanc']],
+  '50': [['squamish50'], ['mtblanc'], ['zegama']],
+  kom: [['g_orignal'], ['angels'], ['takao'], ['f_escalier']],
   elim: [['f_cretes', 8], ['f_pyramides'], ['f_russes']],
-  night: [['loups'], ['f_dragon'], ['pioui'], ['duchesnay']]
+  night: [['grinnell'], ['f_dragon'], ['table'], ['tongariro']]
 };
 // le calendrier d'une saison : de court à long, avec les formats spéciaux au milieu
 const CPLAN = ['5', '10', 'kom', '15', '10', 'elim', '21', 'night', '28', '5', '42', '50'];

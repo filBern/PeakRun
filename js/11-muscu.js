@@ -2,7 +2,7 @@
 /* ================= Musculation, explosivité, gainage, mobilité =================
    Séances guidées pour un coureur de trail qui veut aussi prendre de la masse :
    bibliothèque d'exercices avec consignes, séances périodisées selon la phase du programme
-   (vers le Coureur des Bois), lecteur guidé avec chrono, repos, voix et suivi des charges. */
+   (vers ta course objectif), lecteur guidé avec chrono, repos, voix et suivi des charges. */
 
 /* ---------- Exercices ----------
    t : 'reps' (répétitions) ou 'time' (secondes) · side : par côté · eq : matériel
@@ -171,7 +171,7 @@ const MSESS = [
     items: [['chatvache', 'tps', 45], ['hanche9090', 'tps', 60], ['psoas', 'tps', 40], ['cheville_mur', 'acc'], ['ischio_el', 'tps', 40], ['pigeon', 'tps', 45], ['respi', 'tps', 120]] }
 ];
 
-/* ---------- Phases (vers le Coureur des Bois, 2027-05-23) ---------- */
+/* ---------- Phases (vers la course objectif du profil) ---------- */
 const MPH = {
   base: { nm: 'Base · hypertrophie', txt: 'Volume modéré, charges moyennes, 2 répétitions en réserve. On bâtit le muscle et les tendons.' },
   force: { nm: 'Force', txt: 'Charges plus lourdes, moins de répétitions, plus de repos. L\'explosivité devient régulière.' },
@@ -179,13 +179,19 @@ const MPH = {
   taper: { nm: 'Affûtage', txt: 'On garde l\'intensité, on coupe le volume de moitié. Pas d\'explosivité les 7 derniers jours.' },
   apres: { nm: 'Entretien', txt: 'Après la course : charges moyennes, plaisir et récupération.' }
 };
+// date de la course objectif du profil (questionnaire ou plan de Claude) ; sans date, cycle de 12 semaines
+function musGoalDate() { const q = store.get('quest', null) || {}, ai = store.get('aiReq', {}) || {}; const g = q.goalDate || ai.date || ''; return /^\d{4}-\d{2}-\d{2}$/.test(g) ? g : null; }
 function musPhase(d = new Date()) {
-  const k = dayKey(d);
-  if (k > '2027-05-23') return 'apres';
-  if (k >= '2027-05-10') return 'taper';
-  if (k >= '2027-04-05') return 'puiss';
-  if (k >= '2027-02-15') return 'force';
-  return 'base';
+  const k = dayKey(d), g = musGoalDate(), off = n => { const x = new Date(g + 'T12:00'); x.setDate(x.getDate() + n); return dayKey(x); };
+  if (g) {
+    if (k > g) return k <= off(28) ? 'apres' : 'base';
+    if (k >= off(-13)) return 'taper';
+    if (k >= off(-48)) return 'puiss';
+    if (k >= off(-97)) return 'force';
+    return 'base';
+  }
+  const q = store.get('quest', null) || {}, t0 = Date.parse((q.start || '2026-01-05') + 'T12:00'), w = Math.floor((d - t0) / (7 * 864e5)) % 12;
+  return w < 6 ? 'base' : w < 10 ? 'force' : 'puiss';
 }
 // prescription d'un élément selon la phase : { sets, reps (ou s), rest, note }
 function musPresc(item, ph) {
@@ -340,8 +346,8 @@ function musVolumeHTML() {
     <div class="stats" style="font-size:12px;margin-top:6px">Depuis lundi. Pour prendre de la masse : vise environ 10 séries par muscle et par semaine (le trait), jusqu'à 20. Les séries comptées sont celles des séances guidées${musPhase() === 'taper' ? ' · en affûtage, la moitié suffit' : ''}.</div></div>`;
 }
 function exHTML(id) {
-  const e = MX[id];
-  return `<div class="stats">${esc(e.mus)} · Matériel : ${esc(e.eq)}</div>
+  const e = MX[id], ill = typeof ILL !== 'undefined' ? safe2(() => ILL.svg(id)) || '' : '';
+  return `${ill}<div class="stats">${esc(e.mus)} · Matériel : ${esc(e.eq)}</div>
     <ol style="margin:8px 0 0 18px;padding:0">${e.how.map(s => `<li style="margin:3px 0">${esc(s)}</li>`).join('')}</ol>
     ${e.cues && e.cues.length ? `<div style="margin-top:8px">${e.cues.map(c => `<div>✅ ${esc(c)}</div>`).join('')}</div>` : ''}
     ${e.err ? `<div style="margin-top:4px">⚠️ ${esc(e.err)}</div>` : ''}

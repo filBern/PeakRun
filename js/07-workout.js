@@ -28,6 +28,7 @@ function askSaveUntethered(w, res) {
   $('untNo').onclick = () => sh.classList.add('hide');
   $('untYes').onclick = () => {
     const v = parseFloat(String($('untKm').value).replace(',', '.')), km = v > 0 ? +(isMph() ? v * 1.609344 : v).toFixed(2) : res.km;
+    if (res.sec > 0 && km / (res.sec / 3600) > 25) { toast('Distance peu plausible pour cette durée (plus de 25 km/h). Vérifie le nombre.', 5000); return; }
     const date = new Date().toISOString(), hist = store.get('history', []);
     if (inPlan) { done[w.id] = date; store.set('done', done); }
     hist.unshift({ date, id: w.id || null, name: w.name, sec: res.sec, km, dplus: res.dplus, est: true }); store.set('history', hist.slice(0, 300));
@@ -46,7 +47,7 @@ function endWorkout(ok) {
     const res = { sec: Math.round(run.total), km: +run.dist.toFixed(2), dplus: Math.round(run.dplus), demo, recs: [], pts: REC.pts.slice() };
     const prev = h.find(x => (w.id && x.id === w.id) || x.name === w.name);
     if (h.length >= 3 && !w.bike) try { const r = recordsOf(h); if (res.km > r.km.km) res.recs.push('plus longue distance'); if (res.dplus > r.dplus.dplus && res.dplus >= 50) res.recs.push('plus gros D+'); if (res.sec > r.sec.sec) res.recs.push('plus long effort'); } catch (e) {}
-    if (demo && run.total >= 120) askSaveUntethered(w, res); // sans tapis : on demande à la fin si la séance doit compter
+    if (demo && run.total >= 120) { res.asked = true; askSaveUntethered(w, res); } // sans tapis : on demande à la fin si la séance doit compter
     if (!demo) {
       if (w.id && /^(tq|gp|ai)-/.test(w.id)) { done[w.id] = new Date().toISOString(); store.set('done', done); }
       res.date = new Date().toISOString();

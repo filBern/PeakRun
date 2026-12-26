@@ -840,3 +840,37 @@ kbd{display:inline-block;padding:1px 7px;border:1px solid #b9c9d2;border-bottom-
 .pmH{font-size:15px;margin:var(--f5) 0 var(--f3)}
 .pmRow{display:grid;grid-template-columns:1fr auto auto;gap:var(--f4);align-items:center;padding:var(--f3) 0;border-top:1px solid var(--line);font-size:14px}.pmRow small{color:var(--mut)}.pmRow button{padding:6px 12px;font-size:13px}
 #sStats{width:auto!important;flex:none;margin-top:4px;min-height:0}
+
+/* Confirmation de sécurité au premier jumelage */
+#safeSheet{z-index:60;align-items:center}.safeBox{max-width:440px}.safeList{margin:8px 0 12px;padding-left:20px}.safeList li{margin:0 0 8px;font-weight:600}.safeRow{gap:8px;margin-top:13px;flex-wrap:wrap}.safeRow button{flex:1 1 160px}.safeBox a{color:inherit;font-weight:700}
+
+/* Accueil de lancement et guide par navigateur */
+.welBox{max-width:540px}.welBox h3{font-size:26px;line-height:1.2;margin:0 0 8px}
+.welLead{font-size:16px;margin:0 0 12px}
+.welList{margin:0 0 13px;padding-left:20px}.welList li{margin:0 0 8px}
+.welBtns{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0 8px}.welBtns button{flex:1 1 200px;min-height:48px;font-size:17px}
+.welSmall{font-size:14px;color:var(--mut);margin:8px 0 0}.welSmall a{font-weight:700}
+.linkBtn{background:none!important;border:0!important;padding:0!important;min-height:0!important;color:inherit;text-decoration:underline;font:inherit;font-weight:700;cursor:pointer;width:auto!important}
+.brGuide{background:#eef6fb;border:1px solid #b9d7e8;color:#16384a;border-radius:12px;padding:12px 14px;margin:0 0 13px;font-size:14px}
+.brGuide b{display:block;font-size:15px;margin-bottom:4px}.brGuide p{margin:0}
+.brRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.brRow .btn,.brRow button{flex:1 1 160px;text-align:center}
+.brRow a.btn{display:inline-block;background:#145c65;color:#fff;border-radius:10px;padding:10px 12px;font-weight:700;text-decoration:none}
+
+/* Import de sorties dans le questionnaire du profil */
+.impBox{background:#f3f8f9;border:1px solid #cfe1e4;border-radius:12px;padding:12px 14px;margin:8px 0 13px;font-size:14px}
+.impBox p{margin:6px 0 10px}.impInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.impBtn{display:inline-block;background:#145c65;color:#fff!important;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+.impBtn:focus-within,.impInput:focus+.impHelp{outline:2px solid #145c65}
+.impHelp{margin-top:10px}.impHelp ul{margin:6px 0;padding-left:18px}.impHelp li{margin-bottom:6px}
+.impSum{background:#fff;border:1px solid #cfe1e4;border-radius:10px;padding:10px 12px;margin-top:10px}.impSum ul{margin:6px 0;padding-left:18px}
+.impWarn{color:#8a4b00}
+
+/* STOP toujours à l'écran sur téléphone pendant une séance */
+@media (max-width:700px){#live .card>#btnStop{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.25)}}
+/* téléphone : l'en-tête tient sur une ligne, un long nom de profil est coupé */
+@media (max-width:440px){body:not(.focus) main>header>div{flex-wrap:nowrap!important;min-width:0}body:not(.focus) main>header{gap:6px}#btnProf{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brand{min-width:0;flex-shrink:1}}
+/* champ de collage du plan Claude : police normale */
+textarea{font-family:inherit}
+/* illustrations des exercices de muscu */
+.exIll{display:block;width:100%;max-width:440px;height:auto;margin:6px 0 10px;background:#f4f8f9;border-radius:12px}
+g.cmN:focus-visible{outline:3px solid #126c76;outline-offset:2px}

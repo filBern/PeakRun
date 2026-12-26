@@ -105,12 +105,13 @@ function profileHTML(segs, activeIdx = -1, h = 44) {
   if (!Array.isArray(segs) || !segs.length) return '';
   const total = segs.reduce((a, s) => a + Math.max(0, +s.d || 0), 0);
   if (!total) return '';
+  const bk = typeof run !== 'undefined' && run.w && run.w.bike && run.w.segs === segs; // vélo : les segments sont en watts
   const num = n => Number(n).toLocaleString('fr-CA', { maximumFractionDigits: 1 });
   const tick = s => s >= 60 && s % 60 === 0 ? num(s / 60) + ' min' : fmtTime(s);
   let elapsed = 0;
   const parts = segs.map((s, i) => {
     const start = elapsed; elapsed += Math.max(0, +s.d || 0);
-    return { start, end: elapsed, incline: +s.i || 0, speed: toDisp(+s.s || 0), i, name: s.n || '' };
+    return { start, end: elapsed, incline: +s.i || 0, speed: bk ? Math.round(+s.s || 0) : toDisp(+s.s || 0), i, name: s.n || '' };
   });
   function plot(key, label, unit, color, fill) {
     const vals = parts.map(p => p[key]);
@@ -137,11 +138,11 @@ function profileHTML(segs, activeIdx = -1, h = 44) {
   }
   const detail = activeIdx < 0 ? '<details class="prPlotDetails"><summary>Détail des segments</summary><div class="prSegmentList">' +
     parts.map(p => '<div><b>' + (p.i + 1) + '. ' + esc(p.name || 'Segment') + '</b><span>' + fmtTime(p.start) + '–' + fmtTime(p.end) +
-      ' · ' + num(p.speed) + ' ' + uS() + ' · ' + num(p.incline) + ' %</span></div>').join('') + '</div></details>' : '';
+      ' · ' + num(p.speed) + ' ' + (bk ? 'W' : uS()) + ' · ' + num(p.incline) + ' %</span></div>').join('') + '</div></details>' : '';
   return '<div class="prProfile"><div class="prProfileHead"><b>Profil de séance</b><span>' +
     (activeIdx >= 0 ? '' : parts.length + ' segments') + '</span></div>' +
     plot('incline', 'Inclinaison', '%', '#9a571c', '#f6dfc3') +
-    plot('speed', 'Vitesse', uS(), '#126c76', '#cce7e8') +
+    plot('speed', bk ? 'Puissance' : 'Vitesse', bk ? 'W' : uS(), '#126c76', '#cce7e8') +
     '<div class="prTimeAxis"><span>' + tick(0) + '</span><span>' + tick(total / 2) + '</span><span>' + tick(total) + '</span></div>' +
     '<div class="prAxisCaption">Temps écoulé</div>' + detail + '</div>';
 }
@@ -267,7 +268,7 @@ function drawRows() {
   const tb = $('edRows'); tb.innerHTML = '';
   edW.segs.forEach((s, k) => {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td><input inputmode="numeric" value="${fmtTime(s.d)}"></td><td><input inputmode="decimal" value="${fmt1(toDisp(s.s))}"></td><td><input inputmode="decimal" value="${s.i}"></td><td><button class="ic">✕</button></td>`;
+    tr.innerHTML = `<td><input inputmode="numeric" value="${fmtTime(s.d)}"></td><td><input inputmode="decimal" value="${fmt1(toDisp(s.s))}"></td><td><input inputmode="decimal" value="${s.i}"></td><td><button class="ic" aria-label="Retirer ce segment" title="Retirer ce segment">✕</button></td>`;
     const [a, b, c] = tr.querySelectorAll('input');
     const tr2 = document.createElement('tr'); tr2.className = 'nmr'; tr2.innerHTML = `<td colspan="4"><input class="nm" placeholder="Nom du segment (optionnel, lu par la voix)" maxlength="40"></td>`;
     const nm = tr2.querySelector('input'); nm.value = s.n || ''; nm.onchange = () => { s.n = nm.value.trim(); if (!s.n) delete s.n; };
@@ -409,7 +410,7 @@ function showEndSheet(w, res, prev) {
     <div class="kpis" style="margin-top:12px"><div class="kpi"><b>${fmtTime(res.sec)}</b><span>Durée</span></div><div class="kpi"><b>${paceTxt(res.sec, res.km).replace(' /' + uD(), '')}</b><span>Allure /${uD()}</span></div><div class="kpi"><b>${res.dplus}</b><span>D+ (m)</span></div></div>
     ${rec}${cmp}${safe2(() => wkSplitsHTML(res.pts, res.sec, res.km * 1000))}
     ${res.demo ? '' : `<div class="endNote">Comment tu l'as trouvée ?<div class="sbtn" id="feelBtns">${FEEL.map((f, k) => `<button data-f="${k}">${f}</button>`).join('')}</div></div>`}
-    ${res.demo ? '<div class="endNote">Mode démo : rien n\'est enregistré.</div>' : `<div class="endNote">🔥 Série : <b>${st.days}</b> jour${st.days > 1 ? 's' : ''} de suite · <b>${st.weeks}</b> semaine${st.weeks > 1 ? 's' : ''} active${st.weeks > 1 ? 's' : ''} d'affilée</div>`}
+    ${res.demo ? (res.asked ? '<div class="endNote">Mode démo : la séance compte seulement si tu choisis de l\'enregistrer.</div>' : '<div class="endNote">Mode démo : rien n\'est enregistré.</div>') : `<div class="endNote">🔥 Série : <b>${st.days}</b> jour${st.days > 1 ? 's' : ''} de suite · <b>${st.weeks}</b> semaine${st.weeks > 1 ? 's' : ''} active${st.weeks > 1 ? 's' : ''} d'affilée</div>`}
     <div class="row" style="margin-top:14px"><button id="endShare">📣 Partager</button><button id="endHist">Voir le journal</button><button class="primary" id="endClose">Fermer</button></div>`;
   safe(() => { if (res.calib) { $('endBox').insertAdjacentHTML('beforeend', hrCalibHTML(res.calib)); const u = $('hrCalUndo'); if (u) u.onclick = e => { e.preventDefault(); hrCalibUndo(); u.parentNode.textContent = 'Allures remises comme avant.'; }; } });
   $('endSheet').classList.remove('hide');

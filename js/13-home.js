@@ -7,13 +7,13 @@ function renderProfList() {
     const q = makeStore(pfxOf(p.id)).get('quest', null);
     const st2 = makeStore(pfxOf(p.id)), ap = st2.get('aiPlan', null), sub = ap ? 'Plan de Claude · ' + ap.weeks.length + ' sem.' : q && q.goal && !q.keepTQ ? Coach.GOALS[q.goal].label + ' · ' + q.weeks + ' sem.' : 'Aucun plan';
     return `<div class="prow"><div class="t"><b>${esc(p.name)}</b>${p.id === PID ? ' <span style="display:inline;color:var(--acc)">· actif</span>' : ''}<span>${esc(sub)}</span></div>
-      ${p.id === PID ? '' : `<button data-sw="${p.id}">Choisir</button>`}<button data-ed="${p.id}">Modifier</button>${p.id === 'main' ? '' : `<button data-del="${p.id}">✕</button>`}</div>`;
+      ${p.id === PID ? '' : `<button data-sw="${p.id}">Choisir</button>`}<button data-ed="${p.id}">Modifier</button>${p.id === 'main' ? '' : `<button data-del="${p.id}" aria-label="Supprimer le profil" title="Supprimer le profil">✕</button>`}</div>`;
   }).join('');
   $('profList').querySelectorAll('[data-sw]').forEach(b => b.onclick = () => switchProfile(b.dataset.sw));
   $('profList').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { $('profSheet').classList.add('hide'); openQuest(b.dataset.ed); });
   $('profList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     const p = profiles.find(x => x.id === b.dataset.del);
-    if (!confirm('Supprimer le profil de ' + p.name + ' et toute sa progression ?')) return;
+    if (!confirm(T('Supprimer le profil de ' + p.name + ' et toute sa progression ?'))) return;
     const pfx = pfxOf(p.id); try { Object.keys(localStorage).filter(k => k.startsWith(pfx)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
     profiles = profiles.filter(x => x.id !== p.id); gstore.set('profiles', profiles);
     if (p.id === PID) switchProfile('main'); else renderProfList();
@@ -37,6 +37,7 @@ function openQuest(id) {
     <textarea id="qGoalTxt" rows="4" style="width:100%" maxlength="1500" placeholder="Ex. : courir un trail de 18 km en mai, prendre du muscle, perdre du poids, revenir d'une blessure, préparer un 10 km en moins d'une heure… Ajoute tes contraintes : jours, autres sports, matériel, douleurs.">${esc(q0.goalText || (st.get('aiReq', {}) || {}).req || '')}</textarea>
     <div class="qh">Claude s'en sert pour bâtir un plan sur mesure (course, vélo et muscu) dans l'onglet Programme.</div>
     <label class="ql">Plan automatique, sans Claude</label><select id="qGoal">${Object.entries(Coach.GOALS).map(([k, g]) => opt(k, g.label, (q0.goal || '10k') === k)).join('')}</select>
+    <label class="ql">Course objectif (facultatif)</label><select id="qRoute"><option value="">Aucune course précise</option>${Object.entries(Program.ROUTES).filter(([k, r]) => !r.bike && r.km).sort((a, b) => a[1].km - b[1].km).map(([k, r]) => opt(k, r.name + ' · ' + r.km + ' km', q0.goalRoute === k)).join('')}</select>
     <label class="ql">Date de l'objectif (facultatif)</label><input type="date" id="qDate" value="${q0.goalDate || ''}">
     <label class="ql">Sinon, durée du plan</label><select id="qWeeks">${[6, 8, 10, 12, 16, 20, 24].map(n => opt(n, n + ' semaines', (q0.weeks || 12) === n)).join('')}</select>
     <h4>Ton point de départ</h4>
@@ -60,13 +61,13 @@ function openQuest(id) {
     const start = Coach.mondayISO(new Date()), goalDate = $('qDate').value || null;
     let weeks = +$('qWeeks').value;
     if (goalDate) { weeks = Math.ceil((Date.parse(goalDate) - Date.parse(start) + 86400000) / (7 * 86400000)); if (weeks < 4) return toast('La date de l\'objectif doit être dans au moins 4 semaines.'); weeks = Math.min(40, weeks); }
-    const q = { id: p.id, goal: $('qGoal').value, level: +$('qLevel').value, t5, days: dsel, maxMin: +$('qMax').value, weeks, start, goalDate, goalText: $('qGoalTxt').value.trim().slice(0, 1500) };
+    const q = { id: p.id, goal: $('qGoal').value, level: +$('qLevel').value, t5, days: dsel, maxMin: +$('qMax').value, weeks, start, goalDate, goalRoute: ($('qRoute') && $('qRoute').value) || null, goalText: $('qGoalTxt').value.trim().slice(0, 1500) };
     if (q.goalText) { const AR = st.get('aiReq', {}) || {}; st.set('aiReq', { ...AR, req: q.goalText, date: goalDate || AR.date || '' }); if (q.goalText !== (q0.goalText || '')) st.set('aiAsk', 1); }
     if (q.goal === 'debut' && q.level >= 2) q.level = 1;
     st.set('quest', q);
     // allures calculées (uniquement si le profil est nouveau ou si la personne le confirme)
     const sset = st.get('settings', {}), newP = Coach.paces(q);
-    if (isNew || !sset.p || confirm('Recalculer les allures de ' + name + ' à partir de ces réponses ?')) { sset.p = newP; st.set('settings', sset); st.set('rating', null); }
+    if (isNew || !sset.p || confirm(T('Recalculer les allures de ' + name + ' à partir de ces réponses ?'))) { sset.p = newP; st.set('settings', sset); st.set('rating', null); }
     saveProf(p, name, isNew);
   };
   $('questSheet').classList.remove('hide');
@@ -421,7 +422,7 @@ const NEWS = [
   ['🗓', 'Ta semaine de muscu', 'Muscu › Ma semaine : choisis tes jours (ou « Proposer une semaine »). Le calendrier suit, avec des conseils (pas de grosses jambes la veille de la sortie longue) et les séries prévues par muscle pour la masse. Nouvelle séance Haut du corps B.'],
   ['🏋️', 'Muscu plus efficace', 'Supersets et « Volume + » dans le détail d\'une séance, durée estimée, séries d\'approche calculées, ↔ Remplacer un exercice par une variante, et tes haltères (Mon matériel) pour les charges proposées.'],
   ['📈', 'Suivi de la muscu', 'Séries par muscle de la semaine, progression de chaque exercice (touche une charge), détail de chaque séance passée. Lecteur en deux colonnes sur iPad à l\'horizontale.'],
-  ['💪', 'Onglet Muscu', 'Séances guidées pour coureur de trail : jambes trail, jambes force, haut du corps, explosivité, gainage, chevilles et mobilité. Consignes de chaque exercice, chrono, repos avec bips et voix, charges notées et suggestion de la prochaine charge. Les séries et les répétitions suivent la phase de ton programme vers le Coureur des Bois. Les séances sont aussi dans le calendrier du Programme, avec un bouton Commencer.'],
+  ['💪', 'Onglet Muscu', 'Séances guidées pour coureur de trail : jambes trail, jambes force, haut du corps, explosivité, gainage, chevilles et mobilité. Consignes de chaque exercice, chrono, repos avec bips et voix, charges notées et suggestion de la prochaine charge. Les séries et les répétitions suivent la phase de ton programme vers ta course objectif. Les séances sont aussi dans le calendrier du Programme, avec un bouton Commencer.'],
   ['↔', 'Déplacer une séance', 'Programme › ↔ Déplacer : échange la séance avec un autre jour (jusqu\'à la fin de la semaine prochaine). « Pas aujourd\'hui » la repousse à demain en un toucher, et une séance manquée peut être replacée sur un jour libre. ↩ la remet à son jour.'],
   ['⏯', 'Reprise d\'une course', 'Si la page se recharge pendant une course, elle t\'est proposée au retour. Elle reprend en pause : le tapis repart seulement quand tu touches « Reprendre ». Une séance en 3D peut aussi être reprise.'],
   ['⚔', 'Duel de l\'épreuve', 'En ligue, un adversaire désigné (juste devant toi au classement) : +30 XP si tu finis devant, et une annonce quand tu le dépasses.'],
@@ -429,7 +430,7 @@ const NEWS = [
   ['📝', 'Notes de séance', 'Journal : touche une séance pour écrire une note (souliers, sensations, météo). Elle suit dans le CSV et le fichier TCX.'],
   ['🏆', 'Ligue plus vivante', 'Prime de la montagne (+3 points au meilleur temps de la montée), prime du sprint (+2), meilleur grimpeur de la saison, ▲/▼ au classement et ta place dans le bilan de chaque épreuve.'],
   ['⚡', 'Meilleurs temps', 'Journal : tes meilleurs 1 km, 5 km, 10 km et demi, trouvés n\'importe où dans tes séances, avec une annonce quand tu en bats un. Graphique par semaine en distance, temps ou D+.'],
-  ['📋', 'Plan de course Duchesnay', 'Onglet Courses › Coureur des Bois › Plan de course au km : allure visée et temps de passage selon ton niveau, et un bouton « Répétition sur le vrai parcours ».'],
+  ['📋', 'Plan de course objectif', 'Onglet Courses › Ta progression › Plan de course au km : allure visée et temps de passage selon ton niveau, et un bouton « Répétition sur le vrai parcours ».'],
   ['👻', 'Ma dernière fois', 'Course libre › Autre fantôme : cours contre ta dernière sortie sur ce parcours, pas seulement ton record.'],
   ['📈', 'Charge d\'entraînement', 'Journal › Bilan de la semaine : tes 7 derniers jours comparés à ta moyenne des 4 semaines, avec un conseil si ça monte trop vite.'],
   ['🎥', 'Caméra et neige', 'En 3D, le bouton 🎥 change la vue : derrière toi, large ou par-dessus l\'épaule. En hiver, il neige (coupé tout seul si l\'iPad peine).'],
@@ -438,7 +439,7 @@ const NEWS = [
   ['🗓', 'Calendrier d\'activité', 'Journal : tes 12 dernières semaines en un coup d\'œil. Et 4 nouveaux badges : roi de la montagne, survivant, duelliste, semaine parfaite.'],
   ['⛰', 'Relief à venir en course', 'En bas de l\'écran : « Côte de 8 % dans 200 m », ce qui reste de la pente actuelle, et une annonce vocale avant les grosses côtes. Le profil est coloré selon la pente.'],
   ['⏱', 'Montée chronométrée', 'Chaque course a sa plus grosse côte chronométrée (bande jaune sur le profil). Ton temps, ton rang et ton record de montée sont au bilan.'],
-  ['🗺', 'Quatre nouveaux parcours', 'La Boucle des Lucioles (4 km), Les Raidillons de Saint-Pothier (5 km, petits murs à 10 %), La Montée du Mont-Orignal (6 km de longues côtes) et le Marathon des Sept Sommets (42,2 km).'],
+  ['🗺', 'Quatre nouveaux parcours', 'La Boucle des Lucioles (4 km), Les Raidillons du Col des Pins (5 km, petits murs à 10 %), La Montée du Grand Pic (6 km de longues côtes) et le Marathon des Sept Sommets (42,2 km).'],
   ['📅', 'Course de la semaine', 'Onglet Courses : un parcours et un peloton fixes pour toute la semaine. +100 XP la première fois, puis améliore ton temps jusqu\'à dimanche.'],
   ['✂', 'Format élimination', 'Course libre › Format : à chaque trait rouge, le dernier saute. Une fois éliminé, continue jusqu\'à l\'arrivée pour l\'entraînement, ou touche Quitter : ton rang est gardé et la séance va au journal.'],
   ['📊', 'Temps de passage et détails', 'Au bilan d\'une course ou d\'une séance : chaque km avec l\'allure, la pente et l\'écart avec ton record. Dans le Journal, touche une séance (« détails › ») pour revoir vitesse, relief et pouls.'],

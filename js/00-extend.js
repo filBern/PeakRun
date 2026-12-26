@@ -1,3 +1,18 @@
+/* Migration unique : anciens identifiants de parcours remplacés (décembre 2026). Les anciens noms ne sont gardés que sous forme d'empreinte. */
+(function () {
+  try {
+    if (localStorage.getItem('tapis.g.mig1')) return;
+    const M = { 'c2e3e966': 'grinnell', '3c8296a0': 'angels', 'ae4822ed': 'table', 'ba1707c8': 'takao', 'c8c8f513': 'tongariro', '85ee1aa6': 'sierre', '01dfd350': 'squamish50', '84bfe817': 'brokenarrow', '7cbfdb7f': 'brokenarrow', '7eb0d41b': 'zegama', 'efb6032c': 'mtblanc', 'ad86fc7a': 'bennevis', '64e6e76c': 'pikes', 'a6502064': 'jungfrau', '994dcd56': 'mtblanc', '275568a5': 'squamish50', 'aac57e1f': 'dipsea', 'fa436811': 'berlin21', '7735224e': 'london42' };
+    const h = w => { let x = 0x811c9dc5; for (const c of new TextEncoder().encode(w)) x = Math.imul(x ^ c, 0x01000193) >>> 0; return x.toString(16).padStart(8, '0'); };
+    const fix = t => t.replace(/\b[a-z][a-z0-9]{3,12}\b/g, w => M[h(w)] || w);
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith('tapis.')) continue;
+      const v = localStorage.getItem(k), k2 = fix(k), v2 = v == null ? v : fix(v);
+      if (k2 !== k) { localStorage.removeItem(k); localStorage.setItem(k2, v2); } else if (v2 !== v) localStorage.setItem(k, v2);
+    }
+    localStorage.setItem('tapis.g.mig1', '1');
+  } catch (e) {}
+})();
 /* PeakRun · Suivi des erreurs (local seulement : rien n'est envoyé ailleurs)
    Toute erreur JavaScript est notée avec l'heure dans le « Journal technique » (Réglages), qu'on peut copier pour un rapport. */
 const ERRS = [];

@@ -23,7 +23,7 @@ function levelOf(xp) { let n = 1; while (xp >= XP_LEVEL(n + 1)) n++; return { n,
 
 /* ---------- Équipement à débloquer ---------- */
 const GEAR = {
-  shirt: [[1, '#ff8a3d', 'Orange'], [2, '#3a7bd5', 'Bleu'], [4, '#2e7d4f', 'Vert forêt'], [7, '#8e44ad', 'Mauve'], [11, '#111111', 'Noir'], [15, '#d4af37', 'Or'], [20, '#c0392b', 'Rouge Coureur des Bois']],
+  shirt: [[1, '#ff8a3d', 'Orange'], [2, '#3a7bd5', 'Bleu'], [4, '#2e7d4f', 'Vert forêt'], [7, '#8e44ad', 'Mauve'], [11, '#111111', 'Noir'], [15, '#d4af37', 'Or'], [20, '#c0392b', 'Rouge sommet']],
   hat: [[1, '', 'Aucun'], [3, 'casquette', 'Casquette'], [5, 'tuque', 'Tuque à pompon'], [8, 'bandeau', 'Bandeau']],
   shoes: [[1, '#f2f2f2', 'Blancs'], [6, '#ff6b1a', 'Orange fluo'], [9, '#4cd964', 'Vert lime'], [13, '#111111', 'Noirs']],
   vest: [[1, '', 'Aucune'], [10, '#2b2f36', 'Veste de trail']],

@@ -129,7 +129,7 @@ Règles :
 - La demande de la personne passe en premier : jours, activités, contraintes, objectif. Respecte les jours disponibles et la durée maximale par séance.
 - Progression prudente : volume en hausse d'environ 10 % par semaine au plus, semaine allégée toutes les 3 ou 4 semaines, affûtage avant l'objectif. Si l'historique montre des séances manquées ou jugées très dures, allège.
 - C'est un guide général, pas un avis médical : si la demande évoque une douleur, une blessure ou un problème de santé, reste prudent et invite à consulter dans summary.
-- Français du Québec, phrases courtes.`;
+- Français simple, phrases courtes.` + (typeof LANG !== 'undefined' && LANG === 'en' ? '\n- IMPORTANT : la personne utilise l\'app en anglais. Écris tous les textes destinés à la personne (summary, title, why, notes, noms de segments n) en anglais simple, phrases courtes.' : '');
 function aiSysText() {
   const cat = typeof TRAIL !== 'undefined' ? TRAIL.map(T => '- ' + T.id + ' : ' + T.name(T.n[0]) + ' [' + T.fam + ' ; n de ' + T.n[1] + ' à ' + T.n[2] + ', défaut ' + T.n[0] + '] ' + T.why).join('\n') : '';
   return AI_SYS + `

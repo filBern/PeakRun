@@ -76,7 +76,7 @@ const Coach = (() => {
       return { segs, detail: kind === 'quality' ? `Montées de 4 min à ${top} %` : kind === 'hills' ? `Pyramide d'inclinaison jusqu'à ${top} %` : `${m} min de marche active` };
     }
     function walkLong(w, m) {
-      const keys = ['chouenne', 'cygnes', 'loups', 'pioui'], r = Program.ROUTES[keys[w % keys.length]], P = B.P();
+      const keys = ['takao', 'angels', 'grinnell', 'table'], r = Program.ROUTES[keys[w % keys.length]], P = B.P();
       const tot = (m - 5) * 60, L = r.shape.reduce((a, s) => a + s[0], 0), segs = [B.seg(300, 4.8, 1, 'Échauffement')];
       const gf = 0.5 + 0.4 * Math.min(1, phase(w) / 2);
       for (const [l, g, nm] of r.shape) { const gg = g * gf; segs.push(B.seg(tot * l / L, gg > 0 ? Math.max(4.2, P.facile - gg * 0.08) : P.facile + 0.2, gg, nm || (gg > 0 ? 'Montée' : 'Descente (tapis à plat)'), gg)); }

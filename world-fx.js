@@ -70,7 +70,7 @@ export function setupPost(world, level) {
     const comp = new EffectComposer(r, rt);
     comp.renderTarget2.depthTexture = new THREE.DepthTexture(size.x * pr, size.y * pr); comp.renderTarget2.depthTexture.type = THREE.UnsignedIntType;
     comp.addPass(new RenderPass(world.scene, world.camera));
-    const night = world.night, bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), night ? 0.75 : 0.32, 0.55, night ? 0.6 : 0.88); comp.addPass(bloom); // halo des lumières (plus présent la nuit)
+    const night = world.night, bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), night ? 0.42 : 0.32, 0.5, night ? 0.8 : 0.88); comp.addPass(bloom); // halo des lumières (plus présent la nuit)
     const cine = new CinePass(world.camera, { logDepth: !!world.renderer.capabilities.logarithmicDepthBuffer, ao: level === 'haute', dof: level === 'haute' ? 1.6 : 1.1, dofNear: world.P && world.P.loop ? 90 : 60, dofFar: world.P && world.P.loop ? 320 : 220 });
     comp.addPass(cine);
     comp.addPass(new OutputPass());
@@ -189,7 +189,10 @@ export function settleOnTerrain(world, W) {
     if (o.isInstancedMesh) { let ch = false;
       for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, M); M.decompose(p, q, s); if (Math.abs(p.y) > 0.25) continue; const [d] = world.trackNear(p.x, p.z, 8); if (d < 6) continue; p.y += world.hAt(p.x, p.z); M.compose(p, q, s); o.setMatrixAt(k, M); ch = true; }
       if (ch) { o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere && o.computeBoundingSphere(); }
-    } else if ((o.isMesh || o.isGroup) && o.parent === W && Math.abs(o.position.y) <= 0.25) { const [d] = world.trackNear(o.position.x, o.position.z, 8); if (d >= 6) o.position.y += world.hAt(o.position.x, o.position.z); }
+    } else if ((o.isMesh || o.isGroup) && o.parent === W && Math.abs(o.position.y) <= 0.25) {
+      // un grand maillage déjà en coordonnées du monde (piste, talus, rubans) reste où il est : sinon toute la piste
+      // montait de la hauteur du relief au point 0,0 et flottait au-dessus des coureurs
+      if (o.isMesh && o.geometry) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere && o.geometry.boundingSphere.radius > 25) return; } const [d] = world.trackNear(o.position.x, o.position.z, 8); if (d >= 6) o.position.y += world.hAt(o.position.x, o.position.z); }
   });
 }
 
