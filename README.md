@@ -30,6 +30,7 @@ Pour tout effacer : Réglages › Tes données › « Effacer toutes mes donnée
 - **Site statique** servi par GitHub Pages, sans étape de compilation : `index.html`, `css/app.css` et les modules `js/00-…` à `js/31-…`, chargés dans l'ordre.
 - **Points d'extension** (`js/00-extend.js`) : les modules ajoutent leur comportement aux fonctions de base sans les réécrire. Dans la console : `console.table(EXTENSIONS)`.
 - **3D** : three.js r170 inclus (`three.module.min.js`), monde dans `world3d.js`, effets et relief dans `world-fx.js`, extensions three.js dans `fx/`.
+- **Langues** : l'app est écrite en français ; en anglais (langue par défaut), `js/00-i18n.js` traduit chaque texte affiché grâce au dictionnaire `i18n/en.js` (les nombres s'écrivent `#` dans les clés). Choix de la langue : Réglages › Langue, ou le lien du pied de page. `python .github/peakrun/i18n.py beta` mesure la couverture et liste les textes encore en français.
 - **Hors ligne** : `sw.js` garde une copie de l'app. Change le numéro de version `V` à chaque modification pour que les appareils la reprennent.
 - **Erreurs** : notées avec l'heure dans Réglages › Journal technique (copiable). Rien n'est envoyé ailleurs.
 - **Écran du projecteur** (`js/26-cast.js`) : vidéo WebRTC directe entre les appareils. La mise en relation passe par des relais MQTT publics, chiffrée (AES-GCM) avec une clé tirée du code.
