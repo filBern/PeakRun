@@ -577,6 +577,9 @@ const I18N_EN = {
 "Finish à l'allure de course": "Finish at race pace", "Vue normale": "Normal view", "reste dans ce segment": "left in this segment",
 "pouls": "heart rate", "pas de signal": "no signal", "en pause": "paused",
 "cible #–#": "target #–#", "Dernier segment": "Last segment",
+// ---------- boutons de séance ----------
+"# autres segments": "# more segments",
+"Vitesse": "Speed", "Pente": "Incline",
 };
 /* Modèles avec nombres et motifs fréquents (le nom des séances du catalogue) */
 const I18N_EN_RX = [

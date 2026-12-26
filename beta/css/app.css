@@ -876,3 +876,24 @@ textarea{font-family:inherit}
 g.cmN:focus-visible{outline:3px solid #126c76;outline-offset:2px}
 .connDoneRow{margin-top:12px;justify-content:flex-end}
 #connectCard.hide{display:none!important}
+/* écran d'entraînement sur tablette : tout tient dans l'écran, sans défilement (l'en-tête revient avec « Voir le plan et les onglets ») */
+@media (min-width:640px){
+  body.focus main>header{display:none!important}
+  body.focus main{padding-top:max(10px, env(safe-area-inset-top))!important;padding-bottom:max(10px, env(safe-area-inset-bottom))!important}
+}
+@media (min-width:640px) and (orientation:landscape) and (max-height:900px){
+  body.focus #live .metrics{gap:10px}
+  body.focus #live .m{padding:14px 18px}body.focus #live .m .v{font-size:clamp(40px, 7.2vh, 64px)}
+  body.focus .segnow .big{font-size:clamp(44px, 8vh, 64px)}
+  body.focus #upNext:not(:empty){padding:10px 16px}
+  body.focus #upNext>div:not(.l):not(.bar){padding:4px 0;font-size:14px}
+  body.focus #upNext>div:nth-of-type(n+7):not(.more){display:none}
+  body.focus .ctrl button{padding:12px 0}body.focus #pauseRow{margin-top:8px!important}body.focus .stop{padding:14px;margin-top:8px}
+  body.focus #btnFocus{margin-top:2px;padding:4px}
+}
+@media (min-width:640px) and (orientation:portrait){
+  body.focus #live .m{padding:14px 16px}body.focus #live .m .v{font-size:clamp(44px, 5.4vh, 64px)}
+}
+@media (min-width:640px) and (orientation:landscape) and (max-height:720px){
+  body.focus #live .m{padding:10px 14px}body.focus .prPlotGrid svg{height:36px}body.focus .ctrl button{padding:10px 0}body.focus .stop{padding:12px}
+}
