@@ -839,3 +839,4 @@ kbd{display:inline-block;padding:1px 7px;border:1px solid #b9c9d2;border-bottom-
 .padTest{background:#eef5f7;border-radius:var(--f3);padding:var(--f4);font-size:15px}#padLast{font-weight:700;color:var(--acc)}
 .pmH{font-size:15px;margin:var(--f5) 0 var(--f3)}
 .pmRow{display:grid;grid-template-columns:1fr auto auto;gap:var(--f4);align-items:center;padding:var(--f3) 0;border-top:1px solid var(--line);font-size:14px}.pmRow small{color:var(--mut)}.pmRow button{padding:6px 12px;font-size:13px}
+#sStats{width:auto!important;flex:none;margin-top:4px;min-height:0}
