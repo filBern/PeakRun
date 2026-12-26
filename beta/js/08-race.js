@@ -610,7 +610,7 @@ function raceHUD() {
   const ah = race.state === 'done' ? '' : (race.state === 'warm' || race.state === 'count') ? safe2(briefHTML) : (race.elim && (safe2(elimUrgent) || Math.floor(performance.now() / 6000) % 2 === 0) ? safe2(elimHUD) : '') || safe2(komHUD) || safe2(sprHUD) || safe2(() => aheadHTML(race.course, race.d)); $('aNext').innerHTML = ah; $('aNext').classList.toggle('hide', !ah);
   $('aSpeed').textContent = fmt1(toDisp(ctl.mode === 2 ? ctl.target : race.setS || 0));
   $('aAuto').classList.toggle('on', AP.on); $('aAuto').textContent = AP.on ? (race.manual ? '✋ Manuel' : '🤖 Pilote auto') : '🤖 Auto coupé';
-  $('aPause').textContent = race.paused ? 'Reprendre' : 'Pause'; $('aPause').classList.toggle('go', !!race.paused);
+  $('aPause').textContent = race.paused ? 'Reprendre' : 'Pause'; $('aPause').setAttribute('aria-label', race.paused ? 'Reprendre la course' : 'Pause : le tapis s\'arrête'); $('aPause').classList.toggle('go', !!race.paused);
   { const fin = race.elim && race.state === 'run' && isOut('me'); $('aQuit').textContent = fin ? 'Terminer ici' : 'Quitter'; $('aQuit').classList.toggle('hide', !fin && !race.paused); } // Quitter seulement en pause : moins de boutons pendant la course
 }
 function raceSpeed(delta) {
