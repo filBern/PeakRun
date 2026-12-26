@@ -89,7 +89,7 @@ function makeRunner(color, { ghost = false, gear = null, bike = false } = {}) {
     if (gear.hat === 'couronne') { const gm = mat(gear.hatColor || 0xe8c547); add(new THREE.CylinderGeometry(0.15, 0.15, 0.07, 14, 1, true), gm, 0, 1.79, 0); for (let i = 0; i < 6; i++) { const an = i / 6 * Math.PI * 2; add(new THREE.ConeGeometry(0.03, 0.09, 6), gm, Math.sin(an) * 0.145, 1.865, Math.cos(an) * 0.145); } }
     if (gear.hat === 'bandeau') add(new THREE.CylinderGeometry(0.155, 0.155, 0.05, 12), mat(gear.hatColor || 0xffffff), 0, 1.74, 0);
     if (gear.vest) { add(new THREE.BoxGeometry(0.44, 0.4, 0.27), mat(gear.vest), 0, 1.3, 0); add(new THREE.BoxGeometry(0.12, 0.16, 0.06), mat(0x3a7bd5), -0.1, 1.28, 0.15); add(new THREE.BoxGeometry(0.12, 0.16, 0.06), mat(0x3a7bd5), 0.1, 1.28, 0.15); }
-    if (gear.lamp) { add(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 12), mat(0x111111), 0, 1.7, 0); const l = add(new THREE.BoxGeometry(0.07, 0.05, 0.04), new THREE.MeshBasicMaterial({ color: 0xfff7c2 }), 0, 1.71, 0.16); l.userData.lamp = true; }
+    if (gear.lamp) { add(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 12), mat(0x111111), 0, 1.7, 0); const l = add(new THREE.BoxGeometry(0.07, 0.05, 0.04), new THREE.MeshBasicMaterial({ color: 0xb9ae7c }), 0, 1.71, 0.16); l.userData.lamp = true; }
   }
   // corps arrondi (capsules), proportions de coureur, bras pliés, cheveux : plus naturel que des boîtes
   const cap = (r, len, m, sx = 1, sz = 1) => { const o = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), m); o.scale.set(sx, 1, sz); return o; };
@@ -168,7 +168,7 @@ export class World3D {
     const sun = new THREE.DirectionalLight(SI[0], SI[1] * dim * (this.winter && tod === 'day' ? 1.2 : 1)); sun.position.set(-40, tod === 'dawn' ? 25 : 80, 30); this.scene.add(sun);
     // la nuit : frontale du joueur (projecteur qui suit la caméra)
     if (this.night) {
-      this.lamp = new THREE.SpotLight(0xfff3d6, 40, 45, 0.6, 0.5, 1.2); this.lamp.target = new THREE.Object3D();
+      this.lamp = new THREE.SpotLight(0xfff3d6, 14, 40, 0.55, 0.6, 1.4); // frontale douce : n'éblouit pas les coureurs devant this.lamp.target = new THREE.Object3D();
       this.scene.add(this.lamp); this.scene.add(this.lamp.target);
     }
     // précipitations : neige (flocons) ou pluie (traits) autour de la caméra, coupées si l'appareil peine
@@ -389,6 +389,8 @@ export class World3D {
     const n = Math.max(40, Math.round(Lp / STEP)), st = this.lstep = Lp / n, CLR = 5.5, NEAR = 7;
     const S = course.sections, elev = s => { let k = 0; while (k < S.length - 1 && S[k + 1].d0 <= s) k++; const q = S[k]; return Math.max(0, q.y0 + (s - q.d0) * q.g / 100); };
     const Y = new Float32Array(n); for (let i = 0; i < n; i++) Y[i] = elev(i * st);
+    // relief visuel aplati : un tour peut grimper de 60 m, ce qui ferait une piste suspendue dans le ciel ; la pente du tapis, elle, suit toujours le vrai profil
+    { let ym = 0; for (let i = 0; i < n; i++) ym = Math.max(ym, Y[i]); const k = ym > 14 ? 14 / ym : 1; if (k < 1) for (let i = 0; i < n; i++) Y[i] *= k; }
     // formes de circuit : irrégulière, en 8, avec boucle intérieure, en trèfle (les trois dernières se croisent)
     const TAU = Math.PI * 2, shapes = {
       blob: q => { const a = [0.16 + q() * 0.16, 0.08 + q() * 0.12, q() * 0.08, 0.03 + q() * 0.06, q() * 0.04], p = a.map(() => q() * TAU), sx = 1.2 + q() * 0.9, sm = a.reduce((u, v) => u + v, 0), f = sm > 0.62 ? 0.62 / sm : 1;
@@ -808,7 +810,7 @@ export class World3D {
     list.forEach((def, k) => {
       const gs = def.player ? SLOTS[0] : def.ghost ? [0, 0.9] : SLOTS[slot++] || [0, 0];
       const obj = makeRunner(def.color || '#ccc', { ghost: def.ghost, gear: def.gear, bike: !!this.opts.bike });
-      if (this.night && !def.ghost && !(def.gear && def.gear.lamp)) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.05), new THREE.MeshBasicMaterial({ color: 0xfff7c2 })); l.position.set(0, 1.72, 0.15); obj.add(l); } // frontale
+      if (this.night && !def.ghost && !(def.gear && def.gear.lamp)) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.05), new THREE.MeshBasicMaterial({ color: 0xb9ae7c })); l.position.set(0, 1.72, 0.15); obj.add(l); } // frontale (teinte retenue : pas de halo aveuglant)
       const LANES = [-0.7, 0.7, -1.15, 1.15, -0.4, 0.4]; const lane = def.lane != null ? def.lane : (def.player ? 0 : LANES[(k - 1 + LANES.length) % LANES.length]);
       let label = null;
       if (!def.player) { label = def.nem ? textSprite(def.name, { size: 46, scale: 0.9, color: '#ffd0d0', bg: 'rgba(120,16,24,.85)' }) : textSprite(def.name, { size: 44, scale: 0.75, color: def.ghost ? '#ddd' : '#fff' }); label.position.y = 2.25; obj.add(label); }

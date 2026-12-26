@@ -70,7 +70,7 @@ export function setupPost(world, level) {
     const comp = new EffectComposer(r, rt);
     comp.renderTarget2.depthTexture = new THREE.DepthTexture(size.x * pr, size.y * pr); comp.renderTarget2.depthTexture.type = THREE.UnsignedIntType;
     comp.addPass(new RenderPass(world.scene, world.camera));
-    const night = world.night, bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), night ? 0.75 : 0.32, 0.55, night ? 0.6 : 0.88); comp.addPass(bloom); // halo des lumières (plus présent la nuit)
+    const night = world.night, bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), night ? 0.42 : 0.32, 0.5, night ? 0.8 : 0.88); comp.addPass(bloom); // halo des lumières (plus présent la nuit)
     const cine = new CinePass(world.camera, { logDepth: !!world.renderer.capabilities.logarithmicDepthBuffer, ao: level === 'haute', dof: level === 'haute' ? 1.6 : 1.1, dofNear: world.P && world.P.loop ? 90 : 60, dofFar: world.P && world.P.loop ? 320 : 220 });
     comp.addPass(cine);
     comp.addPass(new OutputPass());
