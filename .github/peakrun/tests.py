@@ -162,7 +162,7 @@ SONDE_FR = r"""(() => {
   try { for (const r of Object.values(Program.ROUTES)) { add(r.name); add(r.place); (r.shape || []).forEach(z => add(z[2])); } } catch (e) {}
   try { (typeof CFN !== 'undefined' ? CFN : []).forEach(add); (typeof CLN !== 'undefined' ? CLN : []).forEach(add); } catch (e) {}
   document.querySelectorAll('option').forEach(o => o.textContent.split(' · ').forEach(add));
-  ['à la carte', 'Le Tour de France', 'Français', 'PeakRun', 'Bluefy', 'GoatCounter', 'Strava', 'Garmin', 'iFit', 'ProForm', 'NordicTrack', 'Québec', 'Montréal'].forEach(x => allow.add(x));
+  ['à la carte', 'Le Tour de France', 'Français', 'PeakRun', 'Bluefy', 'GoatCounter', 'Strava', 'Garmin', 'iFit', 'ProForm', 'NordicTrack'].forEach(x => allow.add(x));
   const FR = /[éèêëàâçùûôîœ]|\b(le|la|les|des|du|une|et|pour|avec|sans|ton|ta|tes|dans|sur|est|pas|tu|vos|aux|cette|ces)\b/i;
   const ALW = [...allow].sort((a, b) => b.length - a.length), out = new Set();
   const vis = el => { for (let e = el; e && e !== document.body; e = e.parentElement) { if (e.closest('[data-noi18n],script,style,noscript,textarea,.cwCode,option')) return false; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return false; } return true; };

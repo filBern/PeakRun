@@ -45,7 +45,7 @@ Full list in the app: https://filbern.github.io/PeakRun/?compat
 No account, no server, no cookies, no ads. Workouts, career and settings stay in your browser's local storage.
 Anonymous counts (visits, finished workouts, device type) are sent to [GoatCounter](https://www.goatcounter.com/), an open-source analytics service that does not track individuals; you can turn them off in Settings › Your data.
 Details and terms: https://filbern.github.io/PeakRun/confidentialite.html
-Privacy questions (Québec Law 25): peakrun.contact@gmail.com
+Privacy questions (Law 25): peakrun.contact@gmail.com
 
 ## Links
 

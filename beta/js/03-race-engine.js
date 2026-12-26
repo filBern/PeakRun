@@ -141,27 +141,27 @@ const Race = (() => {
   /* ---------- Saison ---------- */
   const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   const SEASON2 = [
-    { id: 'o1', route: 'bromont5', title: 'Backyard de Bromont (1 boucle)', mult: 1 },
-    { id: 'o2', route: 'quebec21', title: 'Demi-marathon de Québec', mult: 1 },
-    { id: 'o3', route: 'uthc20', title: 'Harricana 20 km', mult: 1 },
-    { id: 'o4', route: 'chicchocs15', title: 'Chic-Chocs, 15 km de la Réserve', mult: 1 },
-    { id: 'o5', route: 'qmt30', title: 'QMT 30 km', mult: 1 },
-    { id: 'o6', route: 'duch25', title: 'Finale : Coureur des Bois 25 km', mult: 2 }
+    { id: 'o1', route: 'dipsea', title: 'Dipsea Race', mult: 1 },
+    { id: 'o2', route: 'berlin21', title: 'Semi-marathon de Berlin', mult: 1 },
+    { id: 'o3', route: 'brokenarrow', title: 'Broken Arrow Skyrace 23K', mult: 1 },
+    { id: 'o4', route: 'bennevis', title: 'Ben Nevis Race', mult: 1 },
+    { id: 'o5', route: 'sierre', title: 'Sierre-Zinal', mult: 1 },
+    { id: 'o6', route: 'pikes', title: 'Finale : Pikes Peak Ascent', mult: 2 }
   ];
   const SEASON = [
-    { id: 'e1', route: 'chouenne', title: 'Prologue de La Chouenne', week: 'vers la semaine 16', mult: 1 },
-    { id: 'f2', route: 'f_russes', title: 'Montagnes russes de Val-Brume', mult: 1 },
+    { id: 'e1', route: 'takao', title: 'Prologue du mont Takao', week: 'vers la semaine 16', mult: 1 },
+    { id: 'f2', route: 'f_russes', title: 'Montagnes russes de la Vallée des Brumes', mult: 1 },
     { id: 'f3', route: 'f_escalier', title: 'L\'Escalier du Géant', mult: 1 },
-    { id: 'f4', route: 'f_cretes', title: 'Crêtes de la Boréale', mult: 1 },
+    { id: 'f4', route: 'f_cretes', title: 'Crêtes du Vent', mult: 1 },
     { id: 'f5', route: 'f_dragon', title: 'Le Dos du Dragon', mult: 1 },
     { id: 'f6', route: 'f_cent', title: 'Finale : Grand Tour des Cent Côtes', mult: 2 }
   ];
   // 3e circuit (ajouté en décembre 2026) : nouveaux parcours fictifs
   const SEASON3 = [
     { id: 'r1', route: 'g_lucioles', title: 'Nocturne des Lucioles', mult: 1 },
-    { id: 'r2', route: 'g_coups', title: 'Les Raidillons de Saint-Pothier', mult: 1 },
-    { id: 'r3', route: 'f_pyramides', title: 'Les Pyramides de Sable-Gris', mult: 1 },
-    { id: 'r4', route: 'g_orignal', title: 'La Montée du Mont-Orignal', mult: 1 },
+    { id: 'r2', route: 'g_coups', title: 'Les Raidillons du Col des Pins', mult: 1 },
+    { id: 'r3', route: 'f_pyramides', title: 'Les Pyramides de Sable', mult: 1 },
+    { id: 'r4', route: 'g_orignal', title: 'La Montée du Grand Pic', mult: 1 },
     { id: 'r5', route: 'f_ultra', title: 'Ultra-bosses de la Vallée Perdue', mult: 1 },
     { id: 'r6', route: 'f_dragon', title: 'Finale : Le Dos du Dragon', mult: 2 }
   ];

@@ -1,6 +1,6 @@
 /* PeakRun · Parcours, constructeurs de séances et programme de base */
 /* Programme TrailQuest */
-// Programme TrailQuest Duchesnay (mêmes données que l'app TrailQuest) traduit en séances de tapis.
+// Programme TrailQuest (plan trail de 37 semaines) traduit en séances de tapis.
 const Program = (() => {
   /* ---------- Données du plan ---------- */
   const B = [
@@ -24,7 +24,7 @@ const Program = (() => {
     ["21","48","120 min, terrain vallonné","50 min, répétitions 6x3 min @ 12%","6 x 3 min côte (RPE 8)",""],
     ["22","52","130 min, terrain vallonné","55 min, répétitions 8x3 min","8 x 3 min côte (RPE 8)",""],
     ["23","32","75 min, facile","30 min facile","Fartlek libre, léger","allegee"],
-    ["24","50","135 min + 25 min allure course","55 min, spécifique Duchesnay","Tempo tapis 25 min (RPE 7)",""],
+    ["24","50","135 min + 25 min allure course","55 min, spécifique","Tempo tapis 25 min (RPE 7)",""],
     ["25","54","145 min (2h25), terrain vallonné","60 min, spécifique","Tempo 30 min (RPE 7)",""],
     ["26","57","150 min (2h30), simulation terrain","60 min, simulation de montée","Intervalles simulation course",""],
     ["27","35","80 min, facile","30 min facile","Fartlek libre, léger","allegee"],
@@ -57,7 +57,7 @@ const Program = (() => {
       mercredi: { type: 'repos', title: 'Repos', detail: 'ou 15 min très facile' }, jeudi: { type: 'facile', title: 'Décrassage', detail: '15-20 min très facile + 3-4 accélérations' },
       vendredi: { type: 'repos', title: 'Repos complet', detail: 'Prépare ton équipement et ton ravitaillement' },
       samedi: { type: 'facile', title: 'Décrassage', detail: '15-20 min très facile + accélérations' },
-      dimanche: { type: 'course', title: 'JOUR DE COURSE', detail: 'Trail du Coureur des Bois de Duchesnay, 18 km, ≈550 m D+' } }
+      dimanche: { type: 'course', title: 'JOUR DE COURSE', detail: 'Course objectif' } }
   };
   const PHASES = [{ from: 1, to: 3, name: 'Transition active' }, { from: 4, to: 15, name: 'Base hivernale' }, { from: 16, to: 27, name: 'Préparation spécifique' },
     { from: 28, to: 35, name: 'Affûtage et pic' }, { from: 36, to: 37, name: 'Semaine de course' }];
@@ -85,52 +85,54 @@ const Program = (() => {
   /* ---------- Sentiers réels (distance et D+ officiels, forme du profil approximative) ---------- */
   const mirror = up => [...up, ...up.slice().reverse().map(([l, g]) => [l, -g])];
   const ROUTES = {
-    loups: { name: 'Sentier Les Loups', place: 'Parc national de la Jacques-Cartier', km: 10.6, dplus: 447, src: 'Sépaq',
-      shape: mirror([[0.4, 2, 'Départ, chemin de la Vallée'], [0.8, 8, 'Montée en forêt'], [0.6, 11, 'Raidillon'], [0.5, 6, '1er belvédère'], [0.8, 10, 'Vers le 2e belvédère'], [0.9, 12, 'Section la plus raide'], [0.7, 9, 'Crête'], [0.6, 5, '2e belvédère']])
-        .map((s, i, a) => i >= a.length / 2 ? [s[0], s[1], i === a.length / 2 ? 'Descente vers la vallée' : undefined] : s) },
-    cygnes: { name: 'Mont-du-Lac-des-Cygnes', place: 'Parc national des Grands-Jardins', km: 8.6, dplus: 480, src: 'Sépaq',
-      shape: mirror([[0.5, 3, 'Départ du centre de services'], [0.8, 9, 'Forêt boréale'], [1.0, 13, 'Montée rocheuse'], [0.8, 15, 'Pente raide'], [0.7, 10, 'Toundra alpine'], [0.5, 6, 'Sommet, 980 m']])
-        .map((s, i, a) => i >= a.length / 2 ? [s[0], s[1], i === a.length / 2 ? 'Descente du sommet' : undefined] : s) },
-    pioui: { name: 'Le Pioui (boucle)', place: 'Parc national des Grands-Jardins', km: 10.2, dplus: 480, src: 'Sépaq',
-      shape: [[0.6, 2, 'Départ'], [1.0, 8, 'Montée'], [0.9, 12, 'Montée raide'], [0.6, 4, 'Replat'], [0.8, -3], [1.0, 9, '2e montée'], [0.7, 6, 'Crête et points de vue'], [1.2, -8, 'Longue descente'], [1.0, -10], [0.8, -4], [1.6, 1, 'Retour au départ']] },
-    chouenne: { name: 'La Chouenne', place: 'Parc national des Grands-Jardins', km: 4.6, dplus: 230, src: 'Sépaq',
-      shape: mirror([[0.5, 4, 'Départ'], [0.8, 12, 'Montée'], [0.6, 10, 'Vers le sommet'], [0.4, 5, 'Sommet, 730 m']])
+    grinnell: { name: 'Grinnell Glacier Trail', place: 'Glacier National Park, Montana', km: 17.7, dplus: 490, src: 'National Park Service (distance et D+), profil approximatif', cat: 'parc',
+      shape: mirror([[1.5, 2, 'Départ, Many Glacier'], [2, 4, 'Bord des lacs'], [2.5, 7, 'Sentier en balcon'], [1.5, 9, 'Vers le glacier'], [1.35, 5, 'Lac au pied du glacier']])
+        .map((s, i, a) => i >= a.length / 2 ? [s[0], s[1], i === a.length / 2 ? 'Retour vers la vallée' : undefined] : s) },
+    angels: { name: 'Angels Landing', place: 'Zion National Park, Utah', km: 8.7, dplus: 450, src: 'National Park Service (distance et D+), profil approximatif', cat: 'parc',
+      shape: mirror([[1, 2, 'Départ, The Grotto'], [1.2, 9, 'West Rim Trail'], [0.8, 12, 'Lacets serrés'], [0.5, 10, 'Arête finale']])
         .map((s, i, a) => i >= a.length / 2 ? [s[0], s[1], i === a.length / 2 ? 'Descente' : undefined] : s) },
-    duchesnay: { name: 'Trail du Coureur des Bois, 18 km', place: 'Station touristique Duchesnay', km: 18, dplus: 550, src: 'gotrail.run',
-      shape: [[1.0, 1, 'Départ, Station Duchesnay'], [1.2, 5, 'Pistes de ski de fond'], [0.8, -3], [1.5, 7, '1re vraie montée'], [1.0, -5], [0.8, 2, 'Chemin forestier'],
-        [1.3, 8, 'Vers le Lac Jaune'], [1.0, -6], [1.2, 4, 'Single track'], [0.9, -2], [1.4, 6, 'Montée en forêt mixte'], [1.2, -7, 'Descente technique'], [0.8, 3],
-        [1.1, 5, 'Dernière montée'], [1.0, -4], [0.8, 2], [1.0, -6, 'Descente vers l\'arrivée'], [0.7, -1, 'Arrivée']] }
+    table: { name: 'Platteklip Gorge', place: 'Table Mountain National Park, Le Cap', km: 6, dplus: 700, src: 'SANParks (distance et D+), profil approximatif', cat: 'parc',
+      shape: mirror([[0.5, 8, 'Départ'], [1.5, 20, 'Gorge de Platteklip'], [1, 14, 'Plateau sommital']])
+        .map((s, i, a) => i >= a.length / 2 ? [s[0], s[1], i === a.length / 2 ? 'Descente de la gorge' : undefined] : s) },
+    takao: { name: 'Mont Takao, sentier 1', place: 'Tokyo, Japon', km: 7.6, dplus: 400, src: 'Profil approximatif', cat: 'parc',
+      shape: mirror([[0.8, 6, 'Départ, au pied du mont'], [1.5, 12, 'Montée en forêt'], [1, 9, 'Temple'], [0.5, 5, 'Sommet, 599 m']])
+        .map((s, i, a) => i >= a.length / 2 ? [s[0], s[1], i === a.length / 2 ? 'Descente' : undefined] : s) },
+    tongariro: { name: 'Tongariro Alpine Crossing', place: 'Parc national de Tongariro, Nouvelle-Zélande', km: 19.4, dplus: 765, dminus: 1125, src: 'Department of Conservation (distance et D+), profil approximatif', cat: 'parc',
+      shape: [[3, 3, 'Départ, vallée de Mangatepopo'], [1.5, 6], [1.5, 14, 'Escalier du diable'], [1.5, 2, 'Cratère Sud'], [1, 12, 'Cratère Rouge'], [1.2, -15, 'Lacs Émeraude'], [2, 1, 'Lac Bleu'], [3, -6, 'Longue descente'], [4.7, -5, 'Arrivée']] }
   };
-  // Tracés de courses officielles : distance et D+ des organisateurs ou d'ITRA, forme du profil approximative (sauf Boston, profil réel mille par mille)
+  // Courses officielles du monde : distance et D+ des organisateurs (ou valeurs publiées), forme du profil approximative (sauf Boston, profil réel mille par mille)
   const OFFICIAL = {
-    qmt30: { name: 'QMT 30 km (Golden Trail Series)', place: 'Mont-Sainte-Anne', km: 29.16, dplus: 1369, src: 'ITRA', cat: 'trail',
-      shape: [[1.5, 3, 'Départ, base du Mont-Sainte-Anne'], [3, 14, 'Montée vers la Crête'], [2, 4, 'La Crête'], [3, -12, 'Descente de la Crête'], [2.5, 2, 'Plateau ouest'], [3, 11, '2e ascension'], [2, -6], [2.5, 8, "Forêt d'érables"], [3.5, -11, 'Grande descente'], [2, 5], [2.2, -3, 'Arrivée']] },
-    qmt50: { name: 'QMT 50 km', place: 'Saint-Ferréol → Beaupré', km: 50.5, dplus: 2370, src: 'ITRA / Tracedetrail', cat: 'trail',
-      shape: [[3, 2, 'Départ, Saint-Ferréol-les-Neiges'], [4, 9, 'Sentier Mestachibo'], [3, -6], [3, 10, 'Vers la chute Jean-Larose'], [4, -5], [3, 3], [4, 13, '1re montée du Mont-Sainte-Anne'], [3, 3, 'La Crête'], [4, -11, 'Descente'], [3, 2], [4, 12, '2e montée du Mont-Sainte-Anne'], [3, -4], [5, -9, 'Descente finale'], [3, -1, 'Arrivée, Beaupré']] },
-    uthc20: { name: 'Harricana 20 km', place: 'Mont Grand-Fonds, Charlevoix', km: 20, dplus: 600, src: 'Ultra-Trail Harricana', cat: 'trail',
-      shape: [[1, 2, 'Départ, Mont Grand-Fonds'], [2, 7, 'Sentiers de raquette'], [1.5, -5], [2.5, 4, 'Single track'], [2, -3, 'Sentier de mousse'], [2.5, 6], [2, -6], [2, 3, 'Section roulante'], [2, 5], [2.5, -6, 'Retour au chalet']] },
-    uthc28: { name: 'Harricana 28 km', place: 'Mont Grand-Fonds → montagne Noire', km: 28, dplus: 900, src: 'Ultra-Trail Harricana', cat: 'trail',
-      shape: [[0.5, 2, 'Départ, chalet du Mont Grand-Fonds'], [3, 12, 'Ascension du mont Grand-Fonds'], [2, -6], [4, 3, "Sentier de l'Orignac"], [3, -4], [3, 6, 'Vers la montagne Noire'], [3, -5], [3, 4], [3, -7], [3.5, -2, 'Arrivée au chalet']] },
-    uthc42: { name: 'Harricana 42 km Saint-Siméon', place: 'Saint-Siméon → Mont Grand-Fonds', km: 39.9, dplus: 1352, dminus: 1009, src: 'ITRA', cat: 'trail',
-      shape: [[2, 4, 'Départ, Saint-Siméon'], [3, 9, 'Sentier national'], [2, -6], [4, 7, 'Premier sommet dégagé'], [3, -5], [4, 3, 'Single track'], [3, 10, 'Vue sur le fleuve'], [3, -7], [4, 5], [3, -4], [4, 8, 'Palissades de Charlevoix'], [3, -6], [2, 2, 'Arrivée, Mont Grand-Fonds']] },
-    uthc65: { name: 'Harricana 65 km', place: 'Hautes-Gorges → Mont Grand-Fonds', km: 63.2, dplus: 1620, dminus: 1450, src: 'ITRA', cat: 'trail',
-      shape: [[6, 1, 'Départ, parc des Hautes-Gorges'], [8, 2, 'Le long de la rivière Malbaie'], [5, 6, 'Vers les montagnes'], [4, -4], [6, 5, 'Monotraces entre les sapins'], [5, -3], [6, 4], [5, -5], [6, 6, 'Sommets'], [6, -4], [6, 3, 'Arrivée, Mont Grand-Fonds']] },
-    chicchocs15: { name: 'Chic-Chocs, 15 km de la Réserve', place: 'Parc national de la Gaspésie', km: 14.77, dplus: 1018, dminus: 959, src: 'ITRA', cat: 'trail',
-      shape: [[1, 3, 'Départ, chalet Matane-4'], [2, 8, 'Vers le lac Tombereau'], [3, 14, 'Grande montée'], [2, 4, 'Plateau alpin'], [2.5, 12, "Vers le Nid de l'Aigle"], [1, 2, "Sommet du Nid de l'Aigle"], [1.5, -22, 'Descente technique'], [1.8, -4, 'Arrivée au lac Matane']] },
-    albert23: { name: 'Mont-Albert 23 km', place: 'Parc national de la Gaspésie', km: 23.02, dplus: 1213, src: 'ITRA', cat: 'trail',
-      shape: [[2, 2, 'Départ'], [3, 12, 'Montée du mont Olivine'], [1.5, 3, 'Sommet du mont Olivine'], [2.5, -10], [2, 3], [3, 13, 'Montée du mont Albert'], [2, 2, 'Plateau du mont Albert'], [3, -12, 'Descente'], [2, -4], [2, -1, 'Arrivée']] },
-    duch25: { name: 'Coureur des Bois, 25 km', place: 'Station touristique Duchesnay', km: 25, dplus: 750, src: 'gotrail.run', cat: 'trail',
-      shape: [[1, 1, 'Départ, Station Duchesnay'], [2, 6, 'Pistes de ski de fond'], [1.5, -4], [2.5, 8, 'Montée en forêt mixte'], [2, -6], [2, 3, 'Chemin forestier'], [2.5, 9, 'Crête'], [2, -7], [2, 5, 'Single track'], [2, -3], [2.5, 7], [2, -8, 'Descente technique'], [1, -1, 'Arrivée']] },
-    duch34: { name: 'Coureur des Bois, 34 km', place: 'Station touristique Duchesnay', km: 34, dplus: 1100, src: 'gotrail.run', cat: 'trail',
-      shape: [[1, 1, 'Départ, Station Duchesnay'], [3, 7, 'Pistes de ski de fond'], [2, -5], [3, 9, 'Montée vers les crêtes'], [3, -6], [2, 3], [3, 10, 'Vue sur le lac Saint-Joseph'], [3, -8], [3, 6], [2, -4], [3, 8, 'Single track'], [3, -9, 'Descente technique'], [3, -1, 'Arrivée']] },
-    duch48: { name: 'Coureur des Bois, 48 km', place: 'Station touristique Duchesnay', km: 48, dplus: 1620, src: 'gotrail.run', cat: 'trail',
-      shape: [[2, 1, 'Départ, Station Duchesnay'], [4, 7, 'Pistes de ski de fond'], [3, -5], [4, 9, 'Crêtes exigeantes'], [3, -7], [4, 4, 'Single track'], [4, 10, 'Vue sur le lac Sergent'], [3, -8], [4, 6], [3, -5], [4, 9, 'Sections rocailleuses (km 38 à 40)'], [4, -9], [6, -1, 'Arrivée']] },
-    bromont5: { name: 'Backyard Bromont (une boucle)', place: 'Parc des Sommets, Bromont', km: 5.2, dplus: 133, src: 'gotrail.run', cat: 'trail',
-      shape: [[0.6, 2, 'Départ'], [1.0, 7, 'Montée'], [0.8, -4], [0.9, 5], [1.0, -6], [0.9, 1, 'Retour au départ']] },
-    quebec21: { name: 'Demi-marathon Beneva de Québec', place: 'Québec', km: 21.1, dplus: 185, src: 'Finishers', cat: 'route',
-      shape: [[3, 0.5, 'Départ'], [2, 2], [2, -1.5], [3, 0.4, 'Rivière Saint-Charles'], [2, 3, 'Côte vers la Haute-Ville'], [2, -2], [3, 1, 'Vieux-Québec'], [2, -2.5], [2.1, 0.3, 'Arrivée']] },
-    quebec42: { name: 'Marathon Beneva de Québec', place: 'Québec', km: 42.195, dplus: 315, src: 'Finishers', cat: 'route',
-      shape: [[5, 0.4, 'Départ'], [4, 1.5], [4, -1.2], [5, 0.3, 'Rivière Saint-Charles'], [4, 1], [4, -1], [4, 2.5, 'Côte vers la Haute-Ville'], [4, -1.5, 'Fortifications'], [4, 1.2, 'Plaines d\'Abraham'], [4.2, -2, 'Arrivée']] },
+    dipsea: { name: 'Dipsea Race', place: 'Mill Valley → Stinson Beach, Californie', km: 11.8, dplus: 670, dminus: 690, src: 'Organisateurs, profil approximatif', cat: 'trail',
+      shape: [[1, 10, 'Escaliers de Mill Valley'], [1.2, -6], [2, 8, 'Forêt de séquoias'], [2.2, 9, 'Longue montée'], [2, -5], [2, -10, 'Ravin abrupt'], [1.4, -4, 'Arrivée, Stinson Beach']] },
+    bennevis: { name: 'Ben Nevis Race', place: 'Fort William, Écosse', km: 14, dplus: 1340, src: 'Organisateurs, profil approximatif', cat: 'trail',
+      shape: mirror([[1, 2, 'Départ, Claggan Park'], [2, 14, 'Sentier du sommet'], [2, 18, 'Lacets'], [2, 15, 'Plateau sommital']])
+        .map((s, i, a) => i >= a.length / 2 ? [s[0], s[1], i === a.length / 2 ? 'Descente vers la ville' : undefined] : s) },
+    brokenarrow: { name: 'Broken Arrow Skyrace 23K', place: 'Olympic Valley, Californie', km: 23, dplus: 1500, src: 'Organisateurs, profil approximatif', cat: 'trail',
+      shape: [[2, 4, 'Départ, Olympic Valley'], [3, 12, 'Première montée'], [2, -8], [2.5, 14, 'Arête'], [3, -10], [3, 9, 'Deuxième sommet'], [3, -11], [2.5, 6], [2, -9, 'Arrivée']] },
+    pikes: { name: 'Pikes Peak Ascent', place: 'Manitou Springs, Colorado', km: 21.1, dplus: 2380, dminus: 30, src: 'Organisateurs, profil approximatif', cat: 'trail',
+      shape: [[1, 8, 'Départ, Manitou Springs'], [4, 13, 'Lacets du bas'], [6, 9, 'Refuge à mi-parcours'], [1, -1], [5, 11, 'Limite des arbres'], [4, 13, 'Sommet, 4 302 m']] },
+    sierre: { name: 'Sierre-Zinal', place: 'Sierre → Zinal, Suisse', km: 31, dplus: 2200, dminus: 800, src: 'Organisateurs, profil approximatif', cat: 'trail',
+      shape: [[3, 4, 'Départ, Sierre'], [4, 18, 'Grande montée'], [3, 10, 'Village de montagne'], [6, 2, 'Sentier en balcon'], [3, 5, 'Vue sur les 4 000'], [4, -2], [3, 6], [5, -12, 'Descente vers Zinal']] },
+    zegama: { name: 'Zegama-Aizkorri Marathon', place: 'Zegama, Pays basque', km: 42.2, dplus: 2736, src: 'Organisateurs, profil approximatif', cat: 'trail',
+      shape: [[4, 6, 'Départ, Zegama'], [4, 12, 'Col d\'Otzaurte'], [3, -8], [4, 10, 'Vers l\'Aratz'], [3, 14, 'Sanctuaire'], [2, 18, 'Sommet de l\'Aizkorri'], [4, -10, 'Arête'], [5, 3, 'Plateau d\'Urbia'], [4, -6], [4, 8], [5, -12, 'Descente vers Zegama']] },
+    mtblanc: { name: 'Marathon du Mont-Blanc', place: 'Chamonix, France', km: 42, dplus: 2540, dminus: 1500, src: 'Organisateurs, profil approximatif', cat: 'trail',
+      shape: [[6, 2, 'Départ, Chamonix'], [5, 6, 'Fond de vallée'], [4, 10, 'Col'], [5, -8], [4, 14, 'Grande montée'], [4, -12], [5, 4], [5, 10, 'Balcon face au Mont-Blanc'], [4, 6, 'Arrivée en altitude']] },
+    jungfrau: { name: 'Jungfrau Marathon', place: 'Interlaken → Kleine Scheidegg, Suisse', km: 42.195, dplus: 1829, dminus: 305, src: 'Organisateurs, profil approximatif', cat: 'trail',
+      shape: [[10, 0.5, 'Départ, Interlaken'], [6, 1, 'Bord du lac'], [3, -1], [6, 4, 'Vallée glaciaire'], [2, -2], [4, 12, 'Village de montagne'], [6, 10, 'Moraine'], [5.2, 8, 'Arrivée face aux glaciers']] },
+    squamish50: { name: 'Squamish 50 (50 km)', place: 'Squamish, Colombie-Britannique', km: 50, dplus: 2600, src: 'Organisateurs, profil approximatif', cat: 'trail',
+      shape: [[5, 3, 'Départ'], [5, 8, 'Sentiers en forêt'], [4, -7], [6, 10, 'Longue montée'], [5, -9], [6, 6], [5, -6], [6, 9, 'Dernière grosse montée'], [5, -10], [3, -3, 'Arrivée']] },
+    berlin21: { name: 'Semi-marathon de Berlin', place: 'Berlin, Allemagne', km: 21.1, dplus: 30, src: 'Profil approximatif', cat: 'route',
+      shape: [[4, 0.2, 'Départ, Alexanderplatz'], [4, -0.2], [4, 0.3], [4, -0.2], [5.1, 0.1, 'Arrivée']] },
+    berlin42: { name: 'Marathon de Berlin', place: 'Berlin, Allemagne', km: 42.195, dplus: 75, src: 'Profil approximatif', cat: 'route',
+      shape: [[6, 0.2, 'Départ, Tiergarten'], [6, -0.2], [6, 0.3], [6, -0.2], [6, 0.2], [6, -0.3], [6.2, 0.1, 'Arrivée, porte de Brandebourg']] },
+    london42: { name: 'Marathon de Londres', place: 'Greenwich → The Mall, Londres', km: 42.195, dplus: 150, dminus: 180, src: 'Profil approximatif', cat: 'route',
+      shape: [[5, -0.5, 'Départ, Greenwich'], [5, 0.4], [6, -0.3, 'Tower Bridge'], [6, 0.5], [6, -0.4], [7, 0.3], [7.2, -0.2, 'Arrivée, The Mall']] },
+    nyc42: { name: 'Marathon de New York', place: 'Staten Island → Central Park', km: 42.195, dplus: 250, src: 'Profil approximatif', cat: 'route',
+      shape: [[1.2, 3, 'Pont Verrazzano'], [1.2, -3], [10, 0.2, 'Brooklyn'], [3, 0.5], [3, 1.5, 'Pont de Queensboro'], [3, -1.5, 'Première Avenue'], [8, 0.4], [4, -0.5, 'Bronx'], [5, 0.8, 'Cinquième Avenue'], [3.8, -0.4, 'Arrivée, Central Park']] },
+    tokyo42: { name: 'Marathon de Tokyo', place: 'Tokyo, Japon', km: 42.195, dplus: 40, dminus: 75, src: 'Profil approximatif', cat: 'route',
+      shape: [[5, -0.6, 'Départ, Shinjuku'], [6, 0.2], [6, -0.2], [6, 0.2, 'Asakusa'], [6, -0.2], [6, 0.1], [7.2, -0.1, 'Arrivée, gare de Tokyo']] },
+    toronto42: { name: 'Marathon Waterfront de Toronto', place: 'Toronto', km: 42.195, dplus: 95, src: 'Profil approximatif', cat: 'route',
+      shape: [[5, -0.4, 'Départ, centre-ville'], [8, 0.2, 'Bord du lac'], [8, -0.2], [8, 0.3], [8, -0.2], [5.2, 0.2, 'Arrivée']] },
     montreal42: { name: 'Marathon Beneva de Montréal', place: 'Montréal', km: 42.195, dplus: 185, src: 'Marathon Index', cat: 'route',
       shape: [[4, 0.3, 'Départ, parc Jean-Drapeau'], [3, 1, 'Pont de la Concorde'], [5, -0.5, 'Vieux-Montréal'], [6, 0.8, 'Plateau Mont-Royal'], [6, -0.4], [6, 0.6], [6, -0.6], [6.2, 0.2, 'Arrivée, parc Maisonneuve']] },
     boston: { name: 'Marathon de Boston', place: 'Hopkinton → Boylston Street', km: 42.195, dplus: 247, dminus: 376, src: 'Boston.com (profil mille par mille) et RunReady (D+)', cat: 'route',
@@ -156,19 +158,19 @@ const Program = (() => {
     };
     const FICT = [
       ['f_sprint', 'Sprint des Collines', 3, 11, ['roulant']],
-      ['f_bosses', 'Les Bosses du Lac-Brûlé', 5, 12, ['roulant', 'mixte']],
-      ['f_russes', 'Montagnes russes de Val-Brume', 6, 23, ['russes']],
+      ['f_bosses', 'Les Bosses du Lac Gris', 5, 12, ['roulant', 'mixte']],
+      ['f_russes', 'Montagnes russes de la Vallée des Brumes', 6, 23, ['russes']],
       ['f_escalier', 'L\'Escalier du Géant', 7, 34, ['escalier', 'roulant']],
-      ['f_pyramides', 'Les Pyramides de Sable-Gris', 7.5, 45, ['pyramide', 'roulant']],
-      ['f_cretes', 'Crêtes de la Boréale', 8, 56, ['mixte', 'russes', 'roulant']],
+      ['f_pyramides', 'Les Pyramides de Sable', 7.5, 45, ['pyramide', 'roulant']],
+      ['f_cretes', 'Crêtes du Vent', 8, 56, ['mixte', 'russes', 'roulant']],
       ['f_dragon', 'Le Dos du Dragon', 10, 67, ['mixte', 'escalier', 'russes']],
       ['f_cent', 'Grand Tour des Cent Côtes', 12, 78, ['roulant', 'russes', 'escalier', 'mixte', 'pyramide']],
       ['f_ultra', 'Ultra-bosses de la Vallée Perdue', 15, 89, ['mixte', 'roulant', 'russes', 'pyramide']],
       ['f_demi', 'Demi des Mille Côtes', 21.1, 91, ['roulant', 'mixte', 'russes', 'escalier', 'roulant', 'pyramide']],
       // ajoutés en décembre 2026 (préfixe g_ : hors du défi de la semaine pour ne pas le changer en cours de route)
       ['g_lucioles', 'La Boucle des Lucioles', 4, 104, ['russes', 'fartlek']],
-      ['g_coups', 'Les Raidillons de Saint-Pothier', 5, 102, ['fartlek', 'roulant']],
-      ['g_orignal', 'La Montée du Mont-Orignal', 6, 101, ['longue', 'roulant']],
+      ['g_coups', 'Les Raidillons du Col des Pins', 5, 102, ['fartlek', 'roulant']],
+      ['g_orignal', 'La Montée du Grand Pic', 6, 101, ['longue', 'roulant']],
       ['g_sommets', 'Marathon des Sept Sommets', 42.2, 105, ['longue', 'roulant', 'mixte', 'fartlek', 'russes']]
     ];
     for (const [key, name, km, seed, styles] of FICT) {
@@ -184,8 +186,6 @@ const Program = (() => {
       ROUTES[key] = { name, place: 'Parcours fictif', km, dplus: 0, src: 'parcours inventé : relief varié de 0 à 10 %', cat: 'fictif', exact: true, shape };
     }
   })();
-  for (const k of ['loups', 'cygnes', 'pioui', 'chouenne', 'duchesnay']) ROUTES[k].cat = 'parc';
-  ROUTES.duchesnay.cat = 'trail';
   // ajuste longueurs et pentes pour retrouver la distance et le D+ officiels
   for (const r of Object.values(ROUTES)) {
     if (r.exact) { r.dplus = Math.round(r.shape.reduce((a, s) => a + (s[1] > 0 ? s[0] * 10 * s[1] : 0), 0)); continue; }
@@ -252,7 +252,7 @@ const Program = (() => {
   }
   function pickRoute(w, T, gf, force) {
     if (force) return ROUTES[force];
-    const pool = ['loups', 'cygnes', 'pioui', 'duchesnay', 'chouenne'];
+    const pool = ['grinnell', 'angels', 'table', 'tongariro', 'takao'];
     const sc = pool.map(k => { const nat = natural(ROUTES[k], gf), n = Math.max(1, Math.round(T / nat)); return { k, s: Math.abs(Math.log(T / (nat * n))) + (n > 1 ? 0.15 * (n - 1) : 0) }; }).sort((a, b) => a.s - b.s);
     const prev = w > 1 ? lastRoute[w - 1] : null;
     let best = sc[0];
@@ -274,7 +274,7 @@ const Program = (() => {
     const T = (parseMin(detail) || 50) * 60;
     let gf = opts.gf != null ? opts.gf : gradeFactor(w, deload);
     let force = null;
-    if (/simulation|spécifique|pic|terrain si possible/.test(detail)) force = 'duchesnay';
+    if (/simulation|spécifique|pic|terrain si possible/.test(detail)) force = 'tongariro';
     if (/pic/.test(detail) && opts.gf == null) gf = 1;
     if (/modérée/.test(detail)) gf = Math.min(gf, 0.85);
     const extra = /\+\s*(\d+)\s*min/.exec(detail);
@@ -308,22 +308,22 @@ const Program = (() => {
     const dp = /~(\d+)-(\d+)\s*m/.exec(detail);
     if (dp) { // D+ maximal : blocs de montée au plafond du tapis
       const n = Math.floor((m - 10) * 60 / (9.5 * 60));
-      const block = reps(n, seg(8 * 60, speedFor(MAXI), MAXI, 'Montée façon Duchesnay'), seg(90, P.facile - 1, 2, 'Replat, jogging'));
+      const block = reps(n, seg(8 * 60, speedFor(MAXI), MAXI, 'Montée façon trail'), seg(90, P.facile - 1, 2, 'Replat, jogging'));
       const left = m * 60 - 10 * 60 - block.reduce((a, s) => a + s.d, 0);
       const segs = [...wu(5), ...block, ...(left >= 60 ? [seg(left, speedFor(3), 3, 'Vallonné facile')] : []), ...cd(5)];
       const got = Math.round(segs.reduce((a, s) => a + s.s * s.d / 3600 * 10 * s.i, 0) / 10) * 10;
       return { segs, note: 'Objectif ' + dp[1] + '–' + dp[2] + ' m : avec un tapis limité à ' + MAXI + ' %, ces blocs donnent environ ' + got + ' m. Ajoute un bloc si tu te sens bien.' };
     }
     if (/spécifique|terrain/.test(detail)) {
-      const r = ROUTES.duchesnay; const body = (m - 10) * 60;
+      const r = ROUTES.tongariro; const body = (m - 10) * 60;
       return { segs: [...wu(5), ...routeSegs(r, body, 1).segs, ...cd(5)], route: r, gf: 1 };
     }
     if (/simulation de montée/.test(detail)) {
       const steps = [3, 5, 6, 7, 8, 9, 10, 10]; const each = (m - 15) * 60 / steps.length;
       return { segs: [...wu(10), ...steps.map((g, k) => seg(each, speedFor(g), g, 'Montée continue, palier ' + (k + 1))), ...cd(5)] };
     }
-    if (/^\d+\s*min$/.test(detail.trim())) { // « 40 min », « 30 min » : vallonné modéré façon Duchesnay
-      const r = ROUTES.duchesnay; return { segs: [...wu(5), ...routeSegs(r, (m - 10) * 60, 0.8).segs, ...cd(5)], route: r, gf: 0.8 };
+    if (/^\d+\s*min$/.test(detail.trim())) { // « 40 min », « 30 min » : vallonné modéré
+      const r = ROUTES.tongariro; return { segs: [...wu(5), ...routeSegs(r, (m - 10) * 60, 0.8).segs, ...cd(5)], route: r, gf: 0.8 };
     }
     const g = parseGrade(detail) || 8;
     const main = m * 60, parts = Math.max(1, Math.round(main / 600)), out = [];
