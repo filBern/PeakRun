@@ -840,3 +840,6 @@ kbd{display:inline-block;padding:1px 7px;border:1px solid #b9c9d2;border-bottom-
 .pmH{font-size:15px;margin:var(--f5) 0 var(--f3)}
 .pmRow{display:grid;grid-template-columns:1fr auto auto;gap:var(--f4);align-items:center;padding:var(--f3) 0;border-top:1px solid var(--line);font-size:14px}.pmRow small{color:var(--mut)}.pmRow button{padding:6px 12px;font-size:13px}
 #sStats{width:auto!important;flex:none;margin-top:4px;min-height:0}
+
+/* Confirmation de sécurité au premier jumelage */
+#safeSheet{z-index:60;align-items:center}.safeBox{max-width:440px}.safeList{margin:8px 0 12px;padding-left:20px}.safeList li{margin:0 0 8px;font-weight:600}.safeRow{gap:8px;margin-top:13px;flex-wrap:wrap}.safeRow button{flex:1 1 160px}.safeBox a{color:inherit;font-weight:700}

@@ -2,6 +2,15 @@
    Keys are the French text as displayed (spaces collapsed); numbers are written « # » and come back in the same order.
    Missing entries simply stay in French: run `python .github/peakrun/i18n.py` to list them. */
 const I18N_EN = {
+// ---------- sécurité au premier jumelage ----------
+"Avant de jumeler ton appareil": "Before you pair your device",
+"PeakRun va commander la vitesse et l'inclinaison d'un appareil en mouvement.": "PeakRun will control the speed and incline of moving equipment.",
+"Attache la clé de sécurité du tapis à tes vêtements.": "Clip the treadmill safety key to your clothing.",
+"Garde le bouton STOP du tapis à portée de main.": "Keep the treadmill STOP button within reach.",
+"Éloigne les enfants et les animaux de l'appareil.": "Keep children and pets away from the equipment.",
+"Les plans et allures sont des suggestions, pas un avis médical.": "Plans and paces are suggestions, not medical advice.",
+"Conditions d'utilisation": "Terms of use",
+"J'ai compris, jumeler": "I understand, pair",
 // ---------- navigation, en-tête, pied de page ----------
 "Carrière": "Career", "Entraînements": "Workouts", "Courses": "Races", "Journal": "Log", "Réglages": "Settings", "Plus": "More", "Fermer": "Close",
 "Profil": "Profile", "Profil #": "Profile #", "Démo": "Demo", "Jumelé": "Paired", "Aucun appareil": "No device", "Mes appareils": "My devices", "Jumeler": "Pair", "un appareil": "a device", "Jumeler un appareil": "Pair a device", "Appareils": "Devices",
