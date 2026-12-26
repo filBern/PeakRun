@@ -183,7 +183,10 @@ def anglais(b):
         pg.evaluate(cacher); pg.evaluate(js); pg.wait_for_timeout(300); snap(tag)
     for i in pg.evaluate('Object.keys(MX)'):
         pg.evaluate(cacher); pg.evaluate(f"musSheet(exHTML('{i}'))"); snap('muscu:' + i)
-    t('Anglais : aucun texte resté en français (onglets, fenêtres, exercices)', not trouve, '; '.join(f'[{v}] {k}' for k, v in list(trouve.items())[:6]))
+    pg.evaluate(cacher); pg.evaluate('connect(true)'); pg.wait_for_timeout(1500); pg.evaluate(cacher)
+    pg.evaluate("startWorkout(trailBuild(TRAIL[0].id))"); pg.wait_for_timeout(1500); snap('séance')
+    pg.evaluate("run.giant = true; render()"); pg.wait_for_timeout(800); snap('vue géante')
+    t('Anglais : aucun texte resté en français (onglets, fenêtres, exercices, séance)', not trouve, '; '.join(f'[{v}] {k}' for k, v in list(trouve.items())[:6]))
     pg.context.close()
 
 serveur()

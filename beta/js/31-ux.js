@@ -11,10 +11,10 @@
   function connSheet() {
     if (sheet) return sheet;
     sheet = document.createElement('div'); sheet.id = 'connSheet'; sheet.className = 'sheet hide';
-    sheet.innerHTML = '<div class="sheetBox connBox"><div class="connTop"><b>Jumeler un appareil</b><button id="connClose" aria-label="Fermer">✕</button></div><div id="connSlot"></div></div>';
+    sheet.innerHTML = '<div class="sheetBox connBox"><div class="connTop"><b>Jumeler un appareil</b><button id="connClose" aria-label="Fermer">✕</button></div><div id="connSlot"></div><div class="row connDoneRow"><button class="primary" id="connDone">Terminé</button></div></div>';
     document.body.appendChild(sheet);
     sheet.addEventListener('click', e => { if (e.target === sheet) closeConn(); });
-    $('connClose').onclick = closeConn;
+    $('connClose').onclick = closeConn; $('connDone').onclick = closeConn;
     return sheet;
   }
   const PARTS = ['notice', 'connectCard', 'setupBar'];
@@ -25,6 +25,7 @@
     else PARTS.forEach(id => { const el = $(id); if (el && el.parentNode !== slot) slot.appendChild(el); });
   }
   window.openConn = function () { placeConn(); if (document.body.classList.contains('connInline')) { const c = $('connectCard'); if (c) { c.classList.remove('hide'); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; } const c = $('connectCard'); if (c) c.classList.remove('hide'); connSheet().classList.remove('hide'); };
+  let wasReady = false;
   function closeConn() { if (sheet) sheet.classList.add('hide'); }
   // pastille d'état dans l'en-tête
   function pill() {
@@ -35,7 +36,19 @@
   }
   extend('setStatus', 'pastille de connexion à jour', function (next, ...a) {
     const r = next(...a);
-    safe(() => { pill(); if (ctl.ready) { store.set('connSeen', true); closeConn(); placeConn(); refreshNeed(); } });
+    safe(() => {
+      pill();
+      if (ctl.ready) {
+        const fresh = !wasReady; wasReady = true; store.set('connSeen', true); placeConn(); refreshNeed();
+        // la fenêtre reste ouverte : le coureur peut jumeler sa ceinture cardio tout de suite (sauf en démo)
+        if (fresh && !(typeof isDemo === 'function' && isDemo())) {
+          const c = $('connectCard'); if (c) c.classList.add('hide');
+          connSheet().classList.remove('hide');
+          if (typeof HR === 'undefined' || !HR || !HR.dev) { const hb = $('sbHrBtn'); if (hb) { hb.classList.add('primary'); setTimeout(() => hb.classList.remove('primary'), 8000); } }
+          toast('Appareil jumelé. Tu peux aussi jumeler ta ceinture cardio, puis toucher Terminé.', 5000);
+        } else if (fresh) closeConn();
+      } else wasReady = false;
+    });
     return r;
   });
 

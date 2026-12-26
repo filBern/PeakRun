@@ -874,3 +874,5 @@ textarea{font-family:inherit}
 /* illustrations des exercices de muscu */
 .exIll{display:block;width:100%;max-width:440px;height:auto;margin:6px 0 10px;background:#f4f8f9;border-radius:12px}
 g.cmN:focus-visible{outline:3px solid #126c76;outline-offset:2px}
+.connDoneRow{margin-top:12px;justify-content:flex-end}
+#connectCard.hide{display:none!important}
