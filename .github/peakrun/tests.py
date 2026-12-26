@@ -166,7 +166,7 @@ SONDE_FR = r"""(() => {
   const FR = /[éèêëàâçùûôîœ]|\b(le|la|les|des|du|une|et|pour|avec|sans|ton|ta|tes|dans|sur|est|pas|tu|vos|aux|cette|ces)\b/i;
   const ALW = [...allow].sort((a, b) => b.length - a.length), out = new Set();
   const vis = el => { for (let e = el; e && e !== document.body; e = e.parentElement) { if (e.closest('[data-noi18n],script,style,noscript,textarea,.cwCode,option')) return false; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return false; } return true; };
-  const test = s => { let x = s.replace(/\s+/g, ' ').trim(); if (x.length < 4) return; for (const a of ALW) if (x.includes(a)) x = x.split(a).join(' '); x = x.replace(/\b[A-ZÉÈ][a-zéèëïê-]+ [A-Z]\./g, ' '); if (FR.test(x)) out.add(s.replace(/\s+/g, ' ').trim().slice(0, 120)); };
+  const test = s => { let x = s.replace(/\s+/g, ' ').trim(); if (x.length < 4) return; for (const a of ALW) if (x.includes(a)) x = x.split(a).join(' '); x = x.replace(/(^|[\s(])[A-ZÀ-Ý][a-zà-ÿ-]+(?:-[A-ZÀ-Ý][a-zà-ÿ]+)? [A-ZÀ-Ý]\./g, ' '); if (FR.test(x)) out.add(s.replace(/\s+/g, ' ').trim().slice(0, 120)); };
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
   while ((n = w.nextNode())) if (n.parentElement && vis(n.parentElement)) test(n.nodeValue);
   document.querySelectorAll('[placeholder],[title],[aria-label]').forEach(e => { if (!vis(e)) return; ['placeholder', 'title', 'aria-label'].forEach(a => e.getAttribute(a) && test(e.getAttribute(a))); });
