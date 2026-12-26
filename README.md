@@ -1,64 +1,93 @@
 # PeakRun
 
-Jeu d'entraînement trail pour tapis roulant et vélo d'exercice, dans le navigateur (Web Bluetooth).
+**Turn your Bluetooth treadmill or exercise bike into a 3D trail-running game, right in your browser.** Free, open source, no account, no subscription.
 
-- **Saisons sur carte** : chaque case est une séance au choix (course, muscu, stage, épreuve) jusqu'à la grande finale.
-- **Courses 3D** contre des coureurs virtuels, avec énergie, attaques, moments forts et circuits qui varient d'un tour à l'autre.
-- **Plans personnalisés** générés avec Claude (par copier-coller), stats de coureur, étoiles, défis et test de 12 minutes.
-- **Écran du projecteur** : la course en grand sur un projecteur ou une télé, la tablette sert de manette.
-- Aucun compte : tes données restent dans ton appareil.
+**▶ Try it now: https://filbern.github.io/PeakRun/** (the demo mode works without any equipment)
 
-## Utiliser
+- **3D trail routes and races** against virtual runners, with energy, attacks and highlights.
+- **Automatic speed and incline**: PeakRun drives the treadmill or bike for you during guided workouts.
+- **Career mode**: seasons on a branching map, from regional races to the pro division.
+- **Projector / TV screen**: show the run on a big screen while your tablet or phone acts as the remote.
+- **Remote or game controller**: change speed without touching the screen.
+- **Private by design**: your workouts stay on your device. No account, no ads.
+- English and French.
 
-- Version régulière : https://filbern.github.io/PeakRun/
-- Version bêta : https://filbern.github.io/PeakRun/beta/
-- Écran du projecteur : https://filbern.github.io/PeakRun/ecran
+## Where it works
 
-Sur iPhone et iPad, ouvre l'app dans **Bluefy** (le navigateur Safari ne gère pas le Bluetooth web). Sur Android et ordinateur, Chrome suffit.
-Compatible avec plusieurs tapis et vélos connectés en Bluetooth (protocole FitPro des appareils compatibles iFit).
+| Device | Browser | Pair equipment |
+| --- | --- | --- |
+| Windows, Mac, ChromeOS | Chrome or Edge | Yes, nothing to install |
+| Android phone, tablet, TV or projector | Chrome | Yes, nothing to install |
+| iPhone, iPad | [Bluefy](https://apps.apple.com/app/id1492822055) (free) | Yes. Safari does not support Web Bluetooth |
+| Firefox, Safari (any device) | — | Demo mode only |
+| Linux | Chrome with *Experimental Web Platform features* enabled | Yes |
 
-**Sécurité** : l'app commande un tapis en mouvement. Garde toujours le bouton STOP du tapis et la clé de sécurité à portée de main.
+## Compatible equipment
 
-## Confidentialité
+- **Tested**: ProForm, NordicTrack and other iFit-compatible treadmills with Bluetooth (FitPro protocol, often named `I_TL…`).
+- **Experimental**: most recent "Zwift-compatible" treadmills using the standard Bluetooth FTMS protocol (Horizon, Sole, Xterra, Echelon, Domyos, WalkingPad…), FitShow, older Domyos, Echelon Stride, Zipro, and iFit Bluetooth bikes.
+- **Any treadmill**: a running footpod (Stryd, Zwift RunPod, Garmin…) lets PeakRun follow your speed.
 
-Aucun compte, aucun serveur, aucun cookie, aucune mesure d'audience. Les données restent dans le navigateur de l'appareil.
-Détails et conditions d'utilisation : https://filbern.github.io/PeakRun/confidentialite.html.
-Pour tout effacer : Réglages › Tes données › « Effacer toutes mes données ».
+Full list in the app: https://filbern.github.io/PeakRun/?compat
 
-## Comment c'est construit
+**Does your treadmill or bike work?** [Tell us here](https://github.com/filBern/PeakRun/issues/new?template=appareil.yml): it helps everyone.
 
-- **Site statique** servi par GitHub Pages, sans étape de compilation : `index.html`, `css/app.css` et les modules `js/00-…` à `js/31-…`, chargés dans l'ordre.
-- **Points d'extension** (`js/00-extend.js`) : les modules ajoutent leur comportement aux fonctions de base sans les réécrire. Dans la console : `console.table(EXTENSIONS)`.
-- **3D** : three.js r170 inclus (`three.module.min.js`), monde dans `world3d.js`, effets et relief dans `world-fx.js`, extensions three.js dans `fx/`.
-- **Langues** : l'app est écrite en français ; en anglais (langue par défaut), `js/00-i18n.js` traduit chaque texte affiché grâce au dictionnaire `i18n/en.js` (les nombres s'écrivent `#` dans les clés). Choix de la langue : Réglages › Langue, ou le lien du pied de page. `python .github/peakrun/i18n.py beta` mesure la couverture et liste les textes encore en français.
-- **Hors ligne** : `sw.js` garde une copie de l'app. Change le numéro de version `V` à chaque modification pour que les appareils la reprennent.
-- **Erreurs** : notées avec l'heure dans Réglages › Journal technique (copiable). Rien n'est envoyé ailleurs.
-- **Écran du projecteur** (`js/26-cast.js`) : vidéo WebRTC directe entre les appareils. La mise en relation passe par des relais MQTT publics, chiffrée (AES-GCM) avec une clé tirée du code.
+**Safety**: PeakRun controls moving equipment. Always clip on the safety key and keep the treadmill's STOP button within reach. A short safety confirmation appears before the first pairing.
 
-## Développement et déploiement
+## Feedback
 
-- `beta/` : la version d'essai, qui sert d'environnement de préproduction (https://filbern.github.io/PeakRun/beta/).
-- La racine : la version régulière, copiée depuis `beta/` seulement quand toutes les vérifications passent.
+- [Report a problem](https://github.com/filBern/PeakRun/issues/new?template=probleme.yml)
+- [Suggest an idea](https://github.com/filBern/PeakRun/issues/new?template=idee.yml)
+- [Report a device](https://github.com/filBern/PeakRun/issues/new?template=appareil.yml)
 
-À chaque modification de `beta/`, GitHub Actions (`.github/workflows/verifier-publier.yml`) lance :
+## Privacy
 
-1. `scan.py` : aucune clé secrète (Anthropic, GitHub, AWS, Google…) ni mot privé dans les fichiers et les messages de commit. Les mots privés viennent du secret `PRIVATE_WORDS` (Settings › Secrets and variables › Actions), jamais écrit dans le dépôt.
-2. `verifier.py` : tests de fumée. L'app charge, puis la démo, la course 3D, une séance, le vélo, la carte de saison et l'écran du projecteur fonctionnent.
-3. `tests.py` : tests unitaires (catalogue, filtres, plans collés), tests de régression (bogues déjà corrigés, injection par un plan collé, relief sous la piste), restauration d'une sauvegarde, 5 tailles d'appareil, réseau lent, hors ligne, accessibilité WCAG 2 AA (axe-core) et budget de taille et de chargement.
+No account, no server, no cookies, no ads. Workouts, career and settings stay in your browser's local storage.
+Anonymous counts (visits, finished workouts, device type) are sent to [GoatCounter](https://www.goatcounter.com/), an open-source analytics service that does not track individuals; you can turn them off in Settings › Your data.
+Details and terms: https://filbern.github.io/PeakRun/confidentialite.html
 
-Pour lancer les tests à la main : `pip install playwright && python -m playwright install chromium`, puis `python .github/peakrun/verifier.py beta` et `python .github/peakrun/tests.py beta`. Pour le test d'accessibilité, fais d'abord `npm i axe-core` dans `/tmp/axe`, ou indique le chemin du fichier dans la variable `AXE`.
+## Links
 
-**Publier** : onglet Actions › « PeakRun · vérifier et publier » › Run workflow › case **publier**. On peut aussi mettre `[publier]` dans le message de commit.
+- Stable version: https://filbern.github.io/PeakRun/
+- Beta: https://filbern.github.io/PeakRun/beta/
+- Projector screen: https://filbern.github.io/PeakRun/ecran
 
-**Revenir en arrière** si une publication pose problème : même bouton, case **restaurer**. La version régulière redevient celle d'avant la dernière publication. On peut aussi indiquer un commit précis. La bêta n'est pas touchée.
+## How it's built
 
-**Surveillance** (`.github/workflows/surveillance.yml`) : deux fois par jour, le site en ligne est ouvert pour de vrai (version régulière, bêta, écran, confidentialité, plan du site). En cas d'échec, GitHub envoie un courriel au propriétaire du dépôt.
+- **Static site** served by GitHub Pages, no build step: `index.html`, `css/app.css` and the `js/00-…` to `js/36-…` modules, loaded in order.
+- **Web Bluetooth** for treadmills, bikes, heart-rate straps and footpods (`js/06-ble.js`, `js/19-bike.js`, FitPro protocol in `js/01-fitpro.js`).
+- **Extension points** (`js/00-extend.js`): modules add behaviour to base functions without rewriting them. In the console: `console.table(EXTENSIONS)`.
+- **3D**: three.js r170 bundled (`three.module.min.js`), world in `world3d.js`, effects and terrain in `world-fx.js`, three.js add-ons in `fx/`.
+- **Languages**: the app is written in French; in English (the default), `js/00-i18n.js` translates every displayed string with the `i18n/en.js` dictionary (numbers are written `#` in keys). `python .github/peakrun/i18n.py beta` measures coverage.
+- **Offline**: `sw.js` keeps a copy of the app. Bump the version `V` on every change.
+- **Projector screen** (`js/26-cast.js`): direct WebRTC video between devices; signalling goes through public MQTT relays, encrypted (AES-GCM) with a key derived from the pairing code.
 
-**Dépendances** : une seule, three.js r170 (licence MIT), incluse dans le dépôt. Aucun paquet npm n'est chargé par l'app.
+## Development and deployment
 
-## Licence
+- `beta/`: the test version and pre-production environment (https://filbern.github.io/PeakRun/beta/).
+- Repository root: the stable version, copied from `beta/` only when every check passes.
 
-PeakRun est un logiciel libre, distribué sous licence **GNU GPL version 3** (voir `LICENSE`) : tu peux l'utiliser, l'étudier, le modifier et le partager, à condition que les versions modifiées restent sous la même licence.
+On every change to `beta/`, GitHub Actions (`.github/workflows/verifier-publier.yml`) runs:
 
-Le pilotage des appareils FitPro est adapté de [QZ (qdomyos-zwift)](https://github.com/cagnulein/qdomyos-zwift), sous licence GPL-3.0.
-PeakRun n'est affilié à aucun fabricant d'équipement ni service d'abonnement, ni approuvé par eux. Les marques citées appartiennent à leurs propriétaires.
+1. `scan.py`: no secret keys or private words in files and commit messages. Private words come from the `PRIVATE_WORDS` secret, never written in the repository.
+2. `verifier.py`: smoke tests (app, demo, 3D race, workout, bike, season map, projector screen).
+3. `tests.py`: unit and regression tests, backup restore, 5 screen sizes, slow network, offline, WCAG 2 AA accessibility (axe-core), size and load budget.
+
+Run the tests locally: `pip install playwright && python -m playwright install chromium`, then `python .github/peakrun/verifier.py beta` and `python .github/peakrun/tests.py beta`.
+
+**Publish**: Actions › "PeakRun · vérifier et publier" › Run workflow › **publier**, or put `[publier]` in the commit message.
+**Roll back**: same workflow, **restaurer** box.
+**Monitoring** (`.github/workflows/surveillance.yml`): the live site is opened twice a day; GitHub emails the owner if it fails.
+
+**Dependencies**: only three.js r170 (MIT), bundled in the repository.
+
+## En français
+
+PeakRun transforme ton tapis roulant ou ton vélo Bluetooth en jeu de trail en 3D, directement dans le navigateur : gratuit, libre, sans compte ni abonnement. Essaie la démo sur https://filbern.github.io/PeakRun/ ; la langue se change dans Réglages › Langue ou au bas de la page. Sur iPhone et iPad, ouvre l'app dans Bluefy ; ailleurs, Chrome ou Edge suffit.
+
+## License
+
+PeakRun is free software under the **GNU GPL version 3** (see `LICENSE`).
+
+FitPro device control is adapted from [QZ (qdomyos-zwift)](https://github.com/cagnulein/qdomyos-zwift) and OpenFit, under GPL-3.0.
+PeakRun is not affiliated with or endorsed by any equipment maker or subscription service. Trademarks belong to their owners.

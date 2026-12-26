@@ -843,3 +843,15 @@ kbd{display:inline-block;padding:1px 7px;border:1px solid #b9c9d2;border-bottom-
 
 /* Confirmation de sécurité au premier jumelage */
 #safeSheet{z-index:60;align-items:center}.safeBox{max-width:440px}.safeList{margin:8px 0 12px;padding-left:20px}.safeList li{margin:0 0 8px;font-weight:600}.safeRow{gap:8px;margin-top:13px;flex-wrap:wrap}.safeRow button{flex:1 1 160px}.safeBox a{color:inherit;font-weight:700}
+
+/* Accueil de lancement et guide par navigateur */
+.welBox{max-width:540px}.welBox h3{font-size:26px;line-height:1.2;margin:0 0 8px}
+.welLead{font-size:16px;margin:0 0 12px}
+.welList{margin:0 0 13px;padding-left:20px}.welList li{margin:0 0 8px}
+.welBtns{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0 8px}.welBtns button{flex:1 1 200px;min-height:48px;font-size:17px}
+.welSmall{font-size:14px;color:var(--mut);margin:8px 0 0}.welSmall a{font-weight:700}
+.linkBtn{background:none!important;border:0!important;padding:0!important;min-height:0!important;color:inherit;text-decoration:underline;font:inherit;font-weight:700;cursor:pointer;width:auto!important}
+.brGuide{background:#eef6fb;border:1px solid #b9d7e8;color:#16384a;border-radius:12px;padding:12px 14px;margin:0 0 13px;font-size:14px}
+.brGuide b{display:block;font-size:15px;margin-bottom:4px}.brGuide p{margin:0}
+.brRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.brRow .btn,.brRow button{flex:1 1 160px;text-align:center}
+.brRow a.btn{display:inline-block;background:#145c65;color:#fff;border-radius:10px;padding:10px 12px;font-weight:700;text-decoration:none}

@@ -187,7 +187,7 @@
   <div class="fbBox"><b>Un problème ou une idée ?</b><span>Écris-le sur GitHub : chaque message y devient une fiche qu'on suit jusqu'à sa résolution.</span>
     <div class="fbBtns"><a id="fbBug" class="fbBtn" target="_blank" rel="noopener" href="https://github.com/filBern/PeakRun/issues/new?template=probleme.yml">Signaler un problème</a><a id="fbIdea" class="fbBtn sec" target="_blank" rel="noopener" href="https://github.com/filBern/PeakRun/issues/new?template=idee.yml">Proposer une idée</a></div>
     <small>Il faut un compte GitHub gratuit. Les messages sont publics : n'y mets aucun renseignement personnel.</small></div>
-  <nav class="fLinks" aria-label="Liens du pied de page"><a href="https://github.com/filBern/PeakRun/issues" target="_blank" rel="noopener">Problèmes et idées en cours</a><a href="confidentialite.html">Confidentialité et conditions</a><a href="https://github.com/filBern/PeakRun" target="_blank" rel="noopener">Code source (GPL-3.0)</a><span id="fVer"></span></nav>
+  <nav class="fLinks" aria-label="Liens du pied de page"><a href="https://github.com/filBern/PeakRun/issues" target="_blank" rel="noopener">Problèmes et idées en cours</a><a href="?compat" id="fCompat">Appareils compatibles</a><a href="confidentialite.html">Confidentialité et conditions</a><a href="https://github.com/filBern/PeakRun" target="_blank" rel="noopener">Code source (GPL-3.0)</a><span id="fVer"></span></nav>
 </footer>
 </main>
 <div id="profSheet" class="sheet hide"><div class="sheetBox">
@@ -196,16 +196,18 @@
   <div class="row" style="margin-top:12px"><button class="primary" id="btnNewProf">+ Nouveau profil</button></div>
   <div class="row" style="margin-top:8px"><button id="btnProfClose">Fermer</button></div>
 </div></div>
-<div id="welcomeSheet" class="sheet hide"><div class="sheetBox">
-  <h3>Bienvenue dans PeakRun 👋</h3>
-  <p style="margin:0 0 10px">Quelques trucs pour bien partir :</p>
-  <div class="hrow"><div class="t" style="white-space:normal">🔑 <b style="display:inline">Clé de sécurité</b> : attache toujours la pince. Le bouton STOP du tapis marche en tout temps.</div></div>
-  <div class="hrow"><div class="t" style="white-space:normal">🏆 <b style="display:inline">Ta carrière</b> : crée ton athlète, cours les épreuves de ta saison et monte de la division Régionale jusqu'en Pro. Tes séances d'entraînement rapportent aussi.</div></div>
-  <div class="hrow"><div class="t">▶️ <b style="display:inline">Séance du jour</b> : une fois le tapis jumelé, ta séance prévue s'affiche en haut. Un toucher et c'est parti.</div></div>
-  <div class="hrow"><div class="t">🔊 <b style="display:inline">Annonces vocales</b> : active-les dans Réglages pour entendre les changements de segment et chaque km sans regarder l'écran.</div></div>
-  <div class="hrow"><div class="t">📈 <b style="display:inline">Journal</b> : tes séances, tes séries et tes records. Exporte ton profil (Réglages) pour changer d'appareil.</div></div>
-  <div class="hrow"><div class="t">🧪 Pas de tapis sous la main ? Le <b style="display:inline">mode démo</b> simule tout, sans rien enregistrer.</div></div>
-  <div class="row" style="margin-top:12px"><button class="primary" id="btnWelcome">C'est parti !</button></div>
+<div id="welcomeSheet" class="sheet hide"><div class="sheetBox welBox" role="dialog" aria-modal="true" aria-labelledby="welTitle">
+  <h3 id="welTitle">Ton tapis devient un jeu de trail</h3>
+  <p class="welLead">PeakRun pilote ton tapis roulant ou ton vélo Bluetooth pendant des parcours de trail en 3D. Gratuit, dans le navigateur, sans compte ni abonnement.</p>
+  <ul class="welList">
+    <li><b>Parcours 3D et carrière</b> : des saisons à jouer, des courses contre des coureurs virtuels et des séances guidées.</li>
+    <li><b>Vitesse et inclinaison automatiques</b> sur la plupart des tapis et vélos Bluetooth.</li>
+    <li><b>Tes données restent dans ton appareil</b> : aucun compte, aucune publicité.</li>
+  </ul>
+  <div id="welGuide"></div>
+  <div class="welBtns"><button class="primary gbig" id="welDemo">▶ Essayer la démo</button><button id="welPair">Jumeler mon appareil</button></div>
+  <p class="welSmall"><a href="?compat" id="welCompat">Mon appareil est-il compatible ?</a> · <button class="linkBtn" id="btnWelcome">Explorer l'app</button></p>
+  <p class="welSmall">🔑 Sur un vrai tapis, attache toujours la clé de sécurité : le bouton STOP du tapis marche en tout temps.</p>
 </div></div>
 <div id="newsSheet" class="sheet hide"><div class="sheetBox" id="newsBox"></div></div>
 <div id="endSheet" class="sheet hide"><div class="sheetBox" id="endBox"></div></div>
@@ -266,5 +268,6 @@
 <script src="js/33-langue.js"></script>
 <script src="js/34-stats.js"></script>
 <script src="js/35-securite.js"></script>
+<script src="js/36-lancement.js"></script>
 </body>
 </html>

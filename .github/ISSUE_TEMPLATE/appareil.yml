@@ -1,0 +1,50 @@
+name: Mon appareil fonctionne / My device works
+description: Dis-nous si ton tapis ou ton vélo fonctionne avec PeakRun / Tell us whether your treadmill or bike works with PeakRun
+title: "[Appareil] "
+labels: [compatibilité]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Ce que tu écris ici est **public** : n'y mets ni ton nom, ni ton courriel, ni d'autres renseignements personnels.
+        Thanks! What you write here is **public**: don't include your name, email or other personal information.
+  - type: input
+    id: marque
+    attributes:
+      label: Marque et modèle / Brand and model
+      placeholder: "ProForm Carbon T7, Horizon 7.0 AT…"
+    validations:
+      required: true
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type d'appareil / Device type
+      options: [Tapis roulant / Treadmill, Vélo / Bike, Capteur de foulée / Footpod]
+    validations:
+      required: true
+  - type: dropdown
+    id: resultat
+    attributes:
+      label: Résultat / Result
+      options:
+        - "Tout fonctionne : vitesse et inclinaison commandées / Everything works: speed and incline controlled"
+        - "Lecture seulement : l'app voit la vitesse mais ne la commande pas / Read only: speed shown but not controlled"
+        - "Se jumelle mais ne réagit pas / Pairs but doesn't respond"
+        - "N'apparaît pas dans la liste / Doesn't show up in the list"
+    validations:
+      required: true
+  - type: input
+    id: nom
+    attributes:
+      label: Nom Bluetooth affiché / Bluetooth name shown
+      placeholder: "I_TL…, FS-…, Horizon…"
+  - type: dropdown
+    id: navigateur
+    attributes:
+      label: Navigateur / Browser
+      options: [Chrome (ordinateur / computer), Chrome (Android), Edge, Bluefy (iPhone / iPad), Autre / Other]
+  - type: textarea
+    id: notes
+    attributes:
+      label: Détails / Details
+      description: Ce qui marche, ce qui ne marche pas / What works, what doesn't
