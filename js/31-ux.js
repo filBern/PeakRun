@@ -93,8 +93,8 @@
     const t = $('mHR'); if (!t) return;
     const on = !!HR.dev, bpm = HR.bpm || 0;
     $('vHR').textContent = bpm ? bpm : '–';
-    $('vHRsub').textContent = bpm ? '' : on ? 'Ceinture jumelée · en attente du pouls (mouille les électrodes)' : 'Touche pour jumeler ta ceinture';
-    t.classList.toggle('off', !on); t.classList.toggle('live', !!bpm);
+    $('vHRsub').textContent = bpm ? '' : on ? 'en attente du pouls' : 'Jumeler la ceinture';
+    t.classList.toggle('off', !on && !bpm); t.classList.toggle('live', !!bpm);
     t.onclick = () => { if (!HR.dev) safe(connectHR); };
   }
   if (typeof paintHR === 'function') extend('paintHR', 'tuile cardio dans la séance', function (next) { const r = next(); safe(hrTile); return r; });

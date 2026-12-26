@@ -75,17 +75,17 @@
 <section id="live" class="hide">
   <div class="card">
     <div class="metrics">
-      <div class="m sp"><div class="l">Vitesse <span id="vPace" style="text-transform:none;letter-spacing:0"></span></div><div class="v"><span id="vSpeed">0.0</span><small class="unitS">km/h</small></div></div>
-      <div class="m in"><div class="l">Inclinaison</div><div class="v"><span id="vInc">0.0</span><small>%</small></div></div>
+      <div class="m sp"><div class="l">Vitesse <span id="vPace" style="text-transform:none;letter-spacing:0"></span></div><div class="v"><span id="vSpeed">0.0</span><small class="unitS">km/h</small></div><div class="tg" id="vSpT"></div></div>
+      <div class="m in"><div class="l">Inclinaison</div><div class="v"><span id="vInc">0.0</span><small>%</small></div><div class="tg" id="vInT"></div></div>
       <div class="m"><div class="l">Temps</div><div class="v" id="vTime">0:00</div></div>
       <div class="m"><div class="l">Distance · D+</div><div class="v"><span id="vDist">0.00</span><small class="unitD">km</small> <small id="vDplus">0 m</small></div></div>
-      <button type="button" class="m hrM" id="mHR"><span class="l">Cardio</span><span class="v"><span id="vHR">–</span><small>bpm</small></span><span class="hrSub" id="vHRsub">Touche pour jumeler ta ceinture</span></button>
       <div id="upNext"></div>
     </div>
     <div id="todayBox" class="hide"></div>
     <div class="seg">
       <div class="segnow"><div style="min-width:0"><div class="next" id="segName">Aucun entraînement</div><div class="segnm" id="segLabel"></div><div class="big" id="segLeft">–</div></div>
-        <div style="text-align:right;flex:none" class="next" id="segTarget"></div></div>
+        <div style="text-align:right;flex:none" class="next" id="segTarget"></div>
+        <button type="button" class="hrM" id="mHR"><span class="l">Cardio</span><span class="v"><span id="vHR">–</span><small>bpm</small></span><span class="hrSub" id="vHRsub">Jumeler la ceinture</span></button></div>
       <div class="bar"><i id="segBar"></i></div>
       <div class="next" id="segNext"></div>
       <div class="prof" id="prof"></div>

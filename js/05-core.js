@@ -139,7 +139,7 @@ function profileHTML(segs, activeIdx = -1, h = 44) {
     parts.map(p => '<div><b>' + (p.i + 1) + '. ' + esc(p.name || 'Segment') + '</b><span>' + fmtTime(p.start) + '–' + fmtTime(p.end) +
       ' · ' + num(p.speed) + ' ' + uS() + ' · ' + num(p.incline) + ' %</span></div>').join('') + '</div></details>' : '';
   return '<div class="prProfile"><div class="prProfileHead"><b>Profil de séance</b><span>' +
-    (activeIdx >= 0 ? 'Segment ' + (activeIdx + 1) + ' sur ' + parts.length : parts.length + ' segments') + '</span></div>' +
+    (activeIdx >= 0 ? '' : parts.length + ' segments') + '</span></div>' +
     plot('incline', 'Inclinaison', '%', '#9a571c', '#f6dfc3') +
     plot('speed', 'Vitesse', uS(), '#126c76', '#cce7e8') +
     '<div class="prTimeAxis"><span>' + tick(0) + '</span><span>' + tick(total / 2) + '</span><span>' + tick(total) + '</span></div>' +
