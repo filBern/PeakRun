@@ -855,3 +855,12 @@ kbd{display:inline-block;padding:1px 7px;border:1px solid #b9c9d2;border-bottom-
 .brGuide b{display:block;font-size:15px;margin-bottom:4px}.brGuide p{margin:0}
 .brRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.brRow .btn,.brRow button{flex:1 1 160px;text-align:center}
 .brRow a.btn{display:inline-block;background:#145c65;color:#fff;border-radius:10px;padding:10px 12px;font-weight:700;text-decoration:none}
+
+/* Import de sorties dans le questionnaire du profil */
+.impBox{background:#f3f8f9;border:1px solid #cfe1e4;border-radius:12px;padding:12px 14px;margin:8px 0 13px;font-size:14px}
+.impBox p{margin:6px 0 10px}.impInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.impBtn{display:inline-block;background:#145c65;color:#fff!important;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+.impBtn:focus-within,.impInput:focus+.impHelp{outline:2px solid #145c65}
+.impHelp{margin-top:10px}.impHelp ul{margin:6px 0;padding-left:18px}.impHelp li{margin-bottom:6px}
+.impSum{background:#fff;border:1px solid #cfe1e4;border-radius:10px;padding:10px 12px;margin-top:10px}.impSum ul{margin:6px 0;padding-left:18px}
+.impWarn{color:#8a4b00}
