@@ -211,7 +211,7 @@ const I18N_EN_RX = [
   [/^Côte de (\d+) %$/, '$1 % hill'],
   [/^dans (\d+) m$/, 'in $1 m'], [/^\((\d+) m à (\d+) %\)$/, '($1 m at $2 %)'], [/^(\d+)e$/, (m, n) => n + ((n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({1: 'st', 2: 'nd', 3: 'rd'})[n % 10] || 'th')], [/^1er$/, '1st'], [/^❤ (\d+) \(simulé\)$/, '❤ $1 (simulated)'],
   [/^⏱ montée au km ([\d.]+)$/, '⏱ climb at km $1'], [/^⚡ sprint au km ([\d.]+)$/, '⚡ sprint at km $1'], [/^▲ Côte de (\d+) %$/, '▲ $1 % hill'], [/^· temps prévu ≈ (.+?) · (.*)$/, '· expected time ≈ $1 · $2'],
-  [/^Bravo (.+) !$/, 'Well done, $1!'],
+  [/^Bravo (.+?)[\s\u00a0]*!?$/, (m, n) => 'Well done, ' + n.replace(/^Profil (\d+)$/, 'Profile $1')], [/^\+ (\d+) autres segments$/, '+ $1 more segments'],
   [/^Endurance facile (\d+) min$/, 'Easy endurance $1 min'], [/^Endurance (\d+) min$/, 'Endurance $1 min'], [/^Sortie longue (\d+) min$/, 'Long run $1 min'], [/^Côtes (\d+) × (\d+) min$/, 'Hills $1 × $2 min'],
   [/^Norvégien (\d+) × (\d+) min$/, 'Norwegian $1 × $2 min'], [/^Seuil (\d+) × (\d+) min$/, 'Threshold $1 × $2 min'], [/^Tempo (\d+) × (\d+) min$/, 'Tempo $1 × $2 min'], [/^Vallons (\d+) min$/, 'Rolling hills $1 min'],
   [/^Course-marche trail × (\d+)$/, 'Trail run-walk × $1'], [/^Premier essai \((\d+) min\)$/, 'First try ($1 min)'], [/^Test (\d+) min$/, 'Test $1 min'], [/^Récupération (\d+) min$/, 'Recovery $1 min'],
