@@ -56,6 +56,7 @@
   function welcomed() { try { gstore.set('welcomed', true); gstore.set('news', typeof NEWS_V !== 'undefined' ? NEWS_V : 0); } catch (e) {} const s = $('welcomeSheet'); if (s) s.classList.add('hide'); }
   const wd = $('welDemo'); if (wd) wd.onclick = () => { welcomed(); const d = $('btnDemo'); if (d) d.click(); };
   const wp = $('welPair'); if (wp) wp.onclick = () => { welcomed(); if (typeof openConn === 'function') openConn(); };
+  const wg = $('welGoal'); if (wg) wg.onclick = () => { welcomed(); if (typeof openQuest === 'function') openQuest(typeof PID !== 'undefined' ? PID : null); };
   const wc = $('welCompat'); if (wc) wc.onclick = e => { e.preventDefault(); showTmCompat(); };
   const fc = $('fCompat'); if (fc) fc.onclick = e => { e.preventDefault(); showTmCompat(); };
 

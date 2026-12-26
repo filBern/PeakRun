@@ -156,10 +156,40 @@ def budget(b):
     t('Budget : page chargée en moins de 3 s (réseau local)', m['load'] < 3000, m); NOTES.append(f"Chargement local : {m['load']} ms")
     pg.context.close()
 
+# ---------- anglais : aucun texte resté en français ----------
+SONDE_FR = r"""(() => {
+  const allow = new Set(), add = s => s && String(s).split(/[,·()]/).map(x => x.trim()).filter(x => x.length > 2).forEach(x => allow.add(x));
+  try { for (const r of Object.values(Program.ROUTES)) { add(r.name); add(r.place); (r.shape || []).forEach(z => add(z[2])); } } catch (e) {}
+  try { (typeof CFN !== 'undefined' ? CFN : []).forEach(add); (typeof CLN !== 'undefined' ? CLN : []).forEach(add); } catch (e) {}
+  document.querySelectorAll('option').forEach(o => o.textContent.split(' · ').forEach(add));
+  ['à la carte', 'Le Tour de France', 'Français', 'PeakRun', 'Bluefy', 'GoatCounter', 'Strava', 'Garmin', 'iFit', 'ProForm', 'NordicTrack', 'Québec', 'Montréal'].forEach(x => allow.add(x));
+  const FR = /[éèêëàâçùûôîœ]|\b(le|la|les|des|du|une|et|pour|avec|sans|ton|ta|tes|dans|sur|est|pas|tu|vos|aux|cette|ces)\b/i;
+  const ALW = [...allow].sort((a, b) => b.length - a.length), out = new Set();
+  const vis = el => { for (let e = el; e && e !== document.body; e = e.parentElement) { if (e.closest('[data-noi18n],script,style,noscript,textarea,.cwCode,option')) return false; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return false; } return true; };
+  const test = s => { let x = s.replace(/\s+/g, ' ').trim(); if (x.length < 4) return; for (const a of ALW) if (x.includes(a)) x = x.split(a).join(' '); x = x.replace(/\b[A-ZÉÈ][a-zéèëïê-]+ [A-Z]\./g, ' '); if (FR.test(x)) out.add(s.replace(/\s+/g, ' ').trim().slice(0, 120)); };
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (n.parentElement && vis(n.parentElement)) test(n.nodeValue);
+  document.querySelectorAll('[placeholder],[title],[aria-label]').forEach(e => { if (!vis(e)) return; ['placeholder', 'title', 'aria-label'].forEach(a => e.getAttribute(a) && test(e.getAttribute(a))); });
+  return [...out];
+})()
+"""
+def anglais(b):
+    pg = page(b); trouve = {}
+    snap = lambda tag: [trouve.setdefault(s, tag) for s in pg.evaluate(SONDE_FR)]
+    cacher = "document.querySelectorAll('.sheet').forEach(s => s.classList.add('hide'))"
+    for tab in ['car', 'prog', 'lib', 'race', 'set', 'mus']:
+        pg.evaluate(f"goTab('{tab}')"); pg.wait_for_timeout(300); snap(tab)
+    for js, tag in [('openQuest(PID)', 'profil'), ("document.getElementById('welcomeSheet').classList.remove('hide')", 'accueil'), ('showTmCompat()', 'appareils'), ('openConn()', 'connexion')]:
+        pg.evaluate(cacher); pg.evaluate(js); pg.wait_for_timeout(300); snap(tag)
+    for i in pg.evaluate('Object.keys(MX)'):
+        pg.evaluate(cacher); pg.evaluate(f"musSheet(exHTML('{i}'))"); snap('muscu:' + i)
+    t('Anglais : aucun texte resté en français (onglets, fenêtres, exercices)', not trouve, '; '.join(f'[{v}] {k}' for k, v in list(trouve.items())[:6]))
+    pg.context.close()
+
 serveur()
 with sync_playwright() as p:
     b = p.chromium.launch(args=ARGS)
-    for nom, f in [('Unitaires', unitaires), ('Régressions', regressions), ('Restauration', restauration), ('Appareils', appareils), ('Réseau', reseau), ('Accessibilité', accessibilite), ('Budget', budget)]:
+    for nom, f in [('Unitaires', unitaires), ('Régressions', regressions), ('Restauration', restauration), ('Appareils', appareils), ('Réseau', reseau), ('Accessibilité', accessibilite), ('Anglais', anglais), ('Budget', budget)]:
         bloc(nom, f, b)
     b.close()
 print('\n'.join(OK + KO + ['ℹ ' + n for n in NOTES]))

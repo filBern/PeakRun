@@ -871,3 +871,6 @@ kbd{display:inline-block;padding:1px 7px;border:1px solid #b9c9d2;border-bottom-
 @media (max-width:440px){body:not(.focus) main>header>div{flex-wrap:nowrap!important;min-width:0}body:not(.focus) main>header{gap:6px}#btnProf{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brand{min-width:0;flex-shrink:1}}
 /* champ de collage du plan Claude : police normale */
 textarea{font-family:inherit}
+/* illustrations des exercices de muscu */
+.exIll{display:block;width:100%;max-width:440px;height:auto;margin:6px 0 10px;background:#f4f8f9;border-radius:12px}
+g.cmN:focus-visible{outline:3px solid #126c76;outline-offset:2px}

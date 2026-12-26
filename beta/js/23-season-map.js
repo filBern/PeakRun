@@ -280,7 +280,7 @@ function crMapSVG(C, M) {
   M.cols.forEach(L => L.forEach(n => {
     const TY = n.t === 'run' ? [CMRUN[n.kind][0], CMRUN[n.kind][1], CMT.run[2]] : n.t === 'mus' ? ['🏋️', cmMusName(n), CMT.mus[2]] : n.t === 'test' ? ['⏱', 'Test 12 min', CMT.test[2]] : CMT[n.t], done = !!M.done[n.id] || n.id === '0-0', here = n.id === M.pos, sel = M.sel && M.sel.id === n.id, avail = nexts.has(n.id) && !M.sel, foc = crMapFocus === n.id;
     const r = n.t === 'final' || n.t === 'boss' ? 30 : 23, past = cmCol(n.id) <= cmStep(M) && !here;
-    nodes += `<g class="cmN${sel ? ' cmSel' : ''}" data-cmn="${n.id}" opacity="${past && !onPath.has(n.id) ? 0.4 : 1}">
+    nodes += `<g class="cmN${sel ? ' cmSel' : ''}" data-cmn="${n.id}" tabindex="0" role="button" aria-label="${esc(cmNodeName(n))}" opacity="${past && !onPath.has(n.id) ? 0.4 : 1}">
       ${avail || sel ? `<circle class="ring" cx="${X(n)}" cy="${Y(n)}" r="${r + 6}" fill="none" stroke="${TY[2]}" stroke-width="5" stroke-opacity=".8"/>` : ''}
       <circle cx="${X(n)}" cy="${Y(n)}" r="${r}" fill="#fff" stroke="${foc ? '#111' : TY[2]}" stroke-width="${foc ? 4 : 3}"/>
       <text x="${X(n)}" y="${Y(n) + (n.t === 'final' || n.t === 'boss' ? 9 : 7)}" text-anchor="middle" font-size="${n.t === 'final' || n.t === 'boss' ? 26 : 20}">${TY[0]}</text>
@@ -290,7 +290,7 @@ function crMapSVG(C, M) {
       ${n.ch && !done ? `<text x="${X(n) + r * 0.78}" y="${Y(n) + r * 0.95}" text-anchor="middle" font-size="14">🎯</text>` : ''}
       <text x="${X(n)}" y="${Y(n) + r + 17}" text-anchor="middle" font-size="14" font-weight="700" fill="#29343d" stroke="#f4f8fa" stroke-width="4" paint-order="stroke">${n.t === 'start' ? (M.act ? 'Étape ' + (M.act + 1) : 'Départ') : n.t === 'final' ? 'Finale' : TY[1]}</text></g>`;
   }));
-  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Carte de la saison"><defs><linearGradient id="cmBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></linearGradient></defs>
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-label="Carte de la saison"><defs><linearGradient id="cmBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></linearGradient></defs>
     <rect width="${W}" height="${H}" fill="url(#cmBg)"/>${deco}${links}${nodes}</svg>`;
 }
 function crNodeInfo(C, M, n) {
@@ -441,3 +441,5 @@ document.addEventListener('click', e => {
 crTab = 'map';
 safe(() => { renderAll(); });
 
+// clavier : Entrée ou Espace sur une case de la carte agit comme un toucher
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('g[data-cmn]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });

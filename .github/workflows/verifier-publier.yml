@@ -4,7 +4,7 @@ name: PeakRun · vérifier et publier
 # À chaque changement de la bêta (dossier beta/) :
 #   1. recherche de clés secrètes et de données personnelles (scan.py) ;
 #   2. tests de fumée : chargement, démo, course 3D, séance, vélo, carte, projecteur (verifier.py) ;
-#   3. tests unitaires, de régression, d'appareils, de réseau lent, hors ligne, d'accessibilité et de budget (tests.py).
+#   3. tests unitaires, de régression, d'appareils, de réseau lent, hors ligne, d'accessibilité, d'anglais et de budget (tests.py).
 # Publication à la racine (la version régulière) seulement si tout passe, et seulement sur demande :
 #   - bouton « Run workflow » dans l'onglet Actions, case « publier » cochée ;
 #   - ou un commit dont le message contient [publier].

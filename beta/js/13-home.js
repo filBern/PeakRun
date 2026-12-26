@@ -37,6 +37,7 @@ function openQuest(id) {
     <textarea id="qGoalTxt" rows="4" style="width:100%" maxlength="1500" placeholder="Ex. : courir un trail de 18 km en mai, prendre du muscle, perdre du poids, revenir d'une blessure, préparer un 10 km en moins d'une heure… Ajoute tes contraintes : jours, autres sports, matériel, douleurs.">${esc(q0.goalText || (st.get('aiReq', {}) || {}).req || '')}</textarea>
     <div class="qh">Claude s'en sert pour bâtir un plan sur mesure (course, vélo et muscu) dans l'onglet Programme.</div>
     <label class="ql">Plan automatique, sans Claude</label><select id="qGoal">${Object.entries(Coach.GOALS).map(([k, g]) => opt(k, g.label, (q0.goal || '10k') === k)).join('')}</select>
+    <label class="ql">Course objectif (facultatif)</label><select id="qRoute"><option value="">Aucune course précise</option>${Object.entries(Program.ROUTES).filter(([k, r]) => !r.bike && r.km).sort((a, b) => a[1].km - b[1].km).map(([k, r]) => opt(k, r.name + ' · ' + r.km + ' km', q0.goalRoute === k)).join('')}</select>
     <label class="ql">Date de l'objectif (facultatif)</label><input type="date" id="qDate" value="${q0.goalDate || ''}">
     <label class="ql">Sinon, durée du plan</label><select id="qWeeks">${[6, 8, 10, 12, 16, 20, 24].map(n => opt(n, n + ' semaines', (q0.weeks || 12) === n)).join('')}</select>
     <h4>Ton point de départ</h4>
@@ -60,7 +61,7 @@ function openQuest(id) {
     const start = Coach.mondayISO(new Date()), goalDate = $('qDate').value || null;
     let weeks = +$('qWeeks').value;
     if (goalDate) { weeks = Math.ceil((Date.parse(goalDate) - Date.parse(start) + 86400000) / (7 * 86400000)); if (weeks < 4) return toast('La date de l\'objectif doit être dans au moins 4 semaines.'); weeks = Math.min(40, weeks); }
-    const q = { id: p.id, goal: $('qGoal').value, level: +$('qLevel').value, t5, days: dsel, maxMin: +$('qMax').value, weeks, start, goalDate, goalText: $('qGoalTxt').value.trim().slice(0, 1500) };
+    const q = { id: p.id, goal: $('qGoal').value, level: +$('qLevel').value, t5, days: dsel, maxMin: +$('qMax').value, weeks, start, goalDate, goalRoute: ($('qRoute') && $('qRoute').value) || null, goalText: $('qGoalTxt').value.trim().slice(0, 1500) };
     if (q.goalText) { const AR = st.get('aiReq', {}) || {}; st.set('aiReq', { ...AR, req: q.goalText, date: goalDate || AR.date || '' }); if (q.goalText !== (q0.goalText || '')) st.set('aiAsk', 1); }
     if (q.goal === 'debut' && q.level >= 2) q.level = 1;
     st.set('quest', q);
