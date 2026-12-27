@@ -404,7 +404,7 @@ function apLearn(mode, g, wanted) {
    La course devient N tours d'une boucle. Même distance et même D+ que le parcours d'origine :
    chaque tour a ses montées (ponts), ses passerelles et ses descentes. Les descentes restent à 0 % sur le tapis. */
 const LOOPC = new Map();
-function loopOn() { return settings.loop3d === true; } // par défaut : vrai sentier (village, forêt, plateaux) ; le circuit en tours reste au choix dans les Réglages
+function loopOn() { return settings.loop3d === true; } // par défaut : vrai sentier (clairière, forêt, plateaux) ; le circuit en tours reste au choix dans les Réglages
 // les cartes de circuit : longueur visée d'un tour, et combien de montées s'enchaînent sans redescendre
 const MAPV = {
   fete: { nm: '🎡 Fête foraine', lap: 1500, steps: [1, 2], blocks: [1, 2] },
@@ -1030,7 +1030,7 @@ function renderRaces() {
     <div><label>Ravitos (10 km et +)</label><label style="display:flex;gap:8px;align-items:center;color:var(--tx);padding-top:8px"><input type="checkbox" class="rvWalk" ${settings.rvWalk !== false ? 'checked' : ''} style="width:auto"> M'arrêter au ravito (je repars quand je veux)</label></div>
     <div class="full" id="frGPbox" style="display:none"><label>Autre fantôme</label><select id="frGhostP"></select></div>
     <div><label>Météo et heure</label><select id="frWx"><option value="rand">🎲 Aléatoire</option><option value="now">Selon l'heure réelle</option>${Object.entries(WX_SKY).map(([k, [ic, l]]) => `<optgroup label="${ic} ${l}">${Object.entries(WX_TOD).map(([t, [ic2, l2]]) => `<option value="${k}:${t}">${ic} ${l} · ${ic2} ${l2}</option>`).join('')}</optgroup>`).join('')}</select></div>
-    <div><label>Décor</label><select id="frMap"><option value="trail">🌲 Sentier : village, forêt et plateaux</option><option value="auto">🎲 Circuit selon le parcours</option>${Object.entries(MAPV).map(([k, v]) => `<option value="${k}">${v.nm} · tour d'env. ${v.lap >= 1000 ? Math.round(v.lap / 1000) + ' km' : v.lap + ' m'}</option>`).join('')}</select></div>
+    <div><label>Décor</label><select id="frMap"><option value="trail">🌲 Sentier : forêt, clairières et plateaux</option><option value="auto">🎲 Circuit selon le parcours</option>${Object.entries(MAPV).map(([k, v]) => `<option value="${k}">${v.nm} · tour d'env. ${v.lap >= 1000 ? Math.round(v.lap / 1000) + ' km' : v.lap + ' m'}</option>`).join('')}</select></div>
     <div><label>Format</label><select id="frFmt"><option value="classic">Classique</option><option value="elim">Élimination : le dernier saute</option></select></div>
     <div><label>Objectif du pilote</label><select class="raceGoal">${Object.entries(GOALS).map(([k, l]) => `<option value="${k}" ${(settings.raceGoal || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="full"><button class="primary" id="btnFree" style="width:100%" ${!ctl.ready || run.w || race.active ? 'disabled' : ''}>Lancer la course</button></div>

@@ -147,7 +147,7 @@ export function lifeFrame(world, dt) {
 
 /* ---------- Relief du terrain autour d'un circuit (thèmes Forêt et Sommets) ---------- */
 export function loopTerrain(world, W, opts) {
-  const P = world.P, n = P.n, B = world.box, HW = opts.HW;
+  const P = world.P, n = P.n, B = world.box;
   const cell = 16, hash = new Map(), key = (i, j) => i * 73856093 ^ j * 19349663;
   for (let i = 0; i < n; i += 2) { const k = key(Math.floor(P.x[i] / cell), Math.floor(P.z[i] / cell)); let a = hash.get(k); if (!a) hash.set(k, a = []); a.push(i); }
   const near = (x, z, R) => { // distance au sentier et hauteur la plus basse du sentier à proximité
@@ -203,7 +203,7 @@ function mergeGeo(list) { // assemble des géométries indexées en une seule (m
   const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); m.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); m.setIndex(idx); return m;
 }
 export function addCrowd(world, W) {
-  const P = world.P, loop = !!P.loop, D = world.course.D, top = loop ? 0.28 : 0, HW = loop ? (world.course.cat === 'route' ? 2.2 : 1.7) : 1.6;
+  const P = world.P, loop = !!P.loop, D = world.course.D, HW = loop ? (world.course.cat === 'route' ? 2.2 : 1.7) : 1.6;
   const spots = [], r = (s => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)) >>> 0) / 4294967296)(Math.floor(D) || 7);
   const groundY = (x, z, p) => loop ? (world.hAt ? world.hAt(x, z) : 0) : p.y;
   const ring = (d, n, kind) => { // foule de part et d'autre, en rangées

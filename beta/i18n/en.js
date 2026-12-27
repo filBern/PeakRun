@@ -608,7 +608,7 @@ const I18N_EN = {
 // ---------- Arrivée ----------
 "Voir les résultats": "See results", "Ligne d'arrivée en vue": "Finish line in sight",
 // ---------- Décor du sentier ----------
-"Décor": "Scenery", "Sentier : village, forêt et plateaux": "Trail: village, forest and plateaus", "Circuit selon le parcours": "Loop circuit based on the course",
+"Décor": "Scenery", "Sentier : forêt, clairières et plateaux": "Trail: forest, clearings and plateaus", "Circuit selon le parcours": "Loop circuit based on the course",
 };
 /* Modèles avec nombres et motifs fréquents (le nom des séances du catalogue) */
 const I18N_EN_RX = [
