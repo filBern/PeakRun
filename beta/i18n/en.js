@@ -646,6 +646,8 @@ const I18N_EN = {
 "pour # pi": "for # ft", "Dernier tour": "Last lap", "Tour #/#": "Lap #/#",
 // ---------- Piste 400 m (réglage) ----------
 "Sur la piste de # m quand la séance est à plat": "On the # m track when the workout is flat",
+// ---------- Version ----------
+"PeakRun bêta #": "PeakRun beta #",
 };
 /* Modèles avec nombres et motifs fréquents (le nom des séances du catalogue) */
 const I18N_EN_RX = [
