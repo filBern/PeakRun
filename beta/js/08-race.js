@@ -857,7 +857,7 @@ function splitsHTML(track, T, course, ghost) {
   });
   const vs = rows.map(r => r.v), vmax = Math.max(...vs), vmin = Math.min(...vs) * 0.85, best = rows.filter(r => r.len > U * 0.9).reduce((m, r) => !m || r.dt < m.dt ? r : m, null);
   const W = 300, H = 70, bw = W / rows.length;
-  const bars = rows.map((r, k) => { const h = 8 + (r.v - vmin) / Math.max(0.1, vmax - vmin) * (H - 22); return `<rect x="${(k * bw + 1.5).toFixed(1)}" y="${(H - 12 - h).toFixed(1)}" width="${Math.max(2, bw - 3).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${gradeColor(r.g)}"/>` + (rows.length <= 25 ? `<text x="${(k * bw + bw / 2).toFixed(1)}" y="${H - 2}" fill="#9aa3ac" font-size="8" text-anchor="middle">${k + 1}</text>` : ''); }).join('');
+  const bars = rows.map((r, k) => { const h = 8 + (r.v - vmin) / Math.max(0.1, vmax - vmin) * (H - 22); return `<rect x="${(k * bw + 1.5).toFixed(1)}" y="${(H - 12 - h).toFixed(1)}" width="${Math.max(2, bw - 3).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${gradeColorL(r.g)}"/>` + (rows.length <= 25 ? `<text x="${(k * bw + bw / 2).toFixed(1)}" y="${H - 2}" fill="#9aa3ac" font-size="8" text-anchor="middle">${k + 1}</text>` : ''); }).join('');
   const pace = (dt, len) => { const s = Math.round(dt / (len / U)); return Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0'); };
   return `<details class="splits"><summary>Temps de passage par ${uD()} (${rows.length})</summary>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:6px">${bars}</svg>
@@ -878,6 +878,8 @@ function startLeagueRace() {
 }
 /* profil de dénivelé d'un parcours (SVG), coloré selon la pente */
 function gradeColor(g) { return g < 1 ? '#5b6b7a' : g < 4 ? '#4cc38a' : g < 6 ? '#e8c547' : g < 8 ? '#ff9b42' : '#ff5c5c'; }
+// mêmes catégories, teintes foncées pour les fonds clairs (contraste suffisant sur blanc)
+function gradeColorL(g) { return g < 1 ? '#4f5d6a' : g < 4 ? '#14865a' : g < 6 ? '#a87600' : g < 8 ? '#cf5a00' : '#c62828'; }
 function profileSVG(course) {
   if (loopOn()) course = loopCourse(course);
   const W = 600, H = 170, padL = 50, padB = 20, padT = 10, w = W - padL - 8, h = H - padB - padT, D = course.D;
@@ -887,25 +889,25 @@ function profileSVG(course) {
   const X = d => padL + d / D * w, Y = y => padT + h - (y - lo) / (hi - lo) * h, f = v => v.toFixed(1), base = lo + pad;
   // grille horizontale façon graphique boursier
   const span = hi - lo, st = [10, 20, 25, 50, 100, 200, 250, 500].find(s => span / s <= 5) || 1000; let grid = '';
-  for (let r = Math.ceil((lo - base) / st) * st; r + base <= hi; r += st) { const v = r + base, y = f(Y(v)); grid += `<line x1="${padL}" x2="${W - 8}" y1="${y}" y2="${y}" stroke="#ffffff1c" stroke-dasharray="3 4"/><text x="${padL - 6}" y="${+y + 4}" fill="#cfd5db" font-size="11" text-anchor="end">${Math.round(v - base)} m</text>`; }
+  for (let r = Math.ceil((lo - base) / st) * st; r + base <= hi; r += st) { const v = r + base, y = f(Y(v)); grid += `<line x1="${padL}" x2="${W - 8}" y1="${y}" y2="${y}" stroke="#c4d4dc" stroke-dasharray="3 4"/><text x="${padL - 6}" y="${+y + 4}" fill="#4f5d6a" font-size="11" text-anchor="end">${Math.round(v - base)} m</text>`; }
   const km = D / 1000, step = km <= 4 ? 0.5 : km <= 10 ? 1 : km <= 25 ? 5 : 10; let ticks = '';
-  for (let k = 0; k <= km + 1e-6; k += step) ticks += `<text x="${f(X(k * 1000))}" y="${H - 4}" fill="#cfd5db" font-size="11" text-anchor="middle">${+k.toFixed(1)}${k === 0 ? ' km' : ''}</text>`;
+  for (let k = 0; k <= km + 1e-6; k += step) ticks += `<text x="${f(X(k * 1000))}" y="${H - 4}" fill="#4f5d6a" font-size="11" text-anchor="middle">${+k.toFixed(1)}${k === 0 ? ' km' : ''}</text>`;
   const line = pts.map(p => f(X(p[0])) + ',' + f(Y(p[1]))).join(' ');
   const area = `${f(X(0))},${f(padT + h)} ${line} ${f(X(D))},${f(padT + h)}`;
-  let segs = ''; course.sections.forEach((s, i) => { segs += `<line x1="${f(X(pts[i][0]))}" y1="${f(Y(pts[i][1]))}" x2="${f(X(pts[i + 1][0]))}" y2="${f(Y(pts[i + 1][1]))}" stroke="${gradeColor(s.g)}" stroke-width="2.6" stroke-linecap="round"/>`; });
+  let segs = ''; course.sections.forEach((s, i) => { segs += `<line x1="${f(X(pts[i][0]))}" y1="${f(Y(pts[i][1]))}" x2="${f(X(pts[i + 1][0]))}" y2="${f(Y(pts[i + 1][1]))}" stroke="${gradeColorL(s.g)}" stroke-width="3" stroke-linecap="round"/>`; });
   const top = pts.reduce((m, p) => p[1] > m[1] ? p : m, pts[0]), end = pts[pts.length - 1];
   const mx = Math.max(...course.sections.map(s => s.g));
-  const legend = [[0, '0 %'], [2, '1–3 %'], [5, '4–5 %'], [7, '6–7 %'], [9, '8 % +']].map(([g, t]) => `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px"><i style="width:12px;height:3px;border-radius:2px;background:${gradeColor(g)};display:inline-block"></i>${t}</span>`).join('');
+  const legend = [[0, '0 %'], [2, '1–3 %'], [5, '4–5 %'], [7, '6–7 %'], [9, '8 % +']].map(([g, t]) => `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px"><i style="width:12px;height:3px;border-radius:2px;background:${gradeColorL(g)};display:inline-block"></i>${t}</span>`).join('');
   const kom = safe2(() => komOf(course)) || null, kb = kom ? store.get('komBest', {})[course.key] : null, spr = safe2(() => sprintOf(course, kom)) || null, sbst = spr ? store.get('sprBest', {})[course.key] : null;
-  const komBand = kom ? `<rect x="${f(X(kom.a))}" y="${padT}" width="${f(X(kom.b) - X(kom.a))}" height="${h}" fill="#ffd84a18"/><text x="${f((X(kom.a) + X(kom.b)) / 2)}" y="${padT + 11}" fill="#ffd84a" font-size="10" text-anchor="middle">⏱</text>` : '';
-  const sprBand = spr ? `<rect x="${f(X(spr.a))}" y="${padT}" width="${f(X(spr.b) - X(spr.a))}" height="${h}" fill="#7fd4ff22"/><text x="${f((X(spr.a) + X(spr.b)) / 2)}" y="${padT + 11}" fill="#7fd4ff" font-size="10" text-anchor="middle">⚡</text>` : '';
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:#00000030;border-radius:10px">${komBand}${sprBand}
-    <defs><linearGradient id="pgF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd4ff" stop-opacity=".28"/><stop offset="1" stop-color="#7fd4ff" stop-opacity="0"/></linearGradient></defs>
+  const komBand = kom ? `<rect x="${f(X(kom.a))}" y="${padT}" width="${f(X(kom.b) - X(kom.a))}" height="${h}" fill="#f2b70030"/><text x="${f((X(kom.a) + X(kom.b)) / 2)}" y="${padT + 11}" fill="#8a6100" font-size="10" text-anchor="middle">⏱</text>` : '';
+  const sprBand = spr ? `<rect x="${f(X(spr.a))}" y="${padT}" width="${f(X(spr.b) - X(spr.a))}" height="${h}" fill="#2f8fd026"/><text x="${f((X(spr.a) + X(spr.b)) / 2)}" y="${padT + 11}" fill="#1f6fa8" font-size="10" text-anchor="middle">⚡</text>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:#f4f8f9;border:1px solid #d5e1e6;border-radius:10px">${komBand}${sprBand}
+    <defs><linearGradient id="pgF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#126c76" stop-opacity=".18"/><stop offset="1" stop-color="#126c76" stop-opacity="0"/></linearGradient></defs>
     ${grid}<polygon points="${area}" fill="url(#pgF)"/>${segs}
-    ${(D >= 10000 ? Race.ravitos(course) : []).map(d => `<line x1="${f(X(d))}" x2="${f(X(d))}" y1="${padT}" y2="${padT + h}" stroke="#4ea1ff" stroke-width="1.5" stroke-dasharray="2 3"/><text x="${f(X(d))}" y="${padT + 12}" font-size="13" text-anchor="middle">💧</text>`).join('')}
-    <circle cx="${f(X(top[0]))}" cy="${f(Y(top[1]))}" r="3.5" fill="#fff"/><circle cx="${f(X(end[0]))}" cy="${f(Y(end[1]))}" r="3.5" fill="#fff"/>${ticks}</svg>
+    ${(D >= 10000 ? Race.ravitos(course) : []).map(d => `<line x1="${f(X(d))}" x2="${f(X(d))}" y1="${padT}" y2="${padT + h}" stroke="#1f6fa8" stroke-width="1.5" stroke-dasharray="2 3"/><text x="${f(X(d))}" y="${padT + 12}" font-size="13" text-anchor="middle">💧</text>`).join('')}
+    <circle cx="${f(X(top[0]))}" cy="${f(Y(top[1]))}" r="3.5" fill="#fff" stroke="#23323a" stroke-width="1.5"/><circle cx="${f(X(end[0]))}" cy="${f(Y(end[1]))}" r="3.5" fill="#fff" stroke="#23323a" stroke-width="1.5"/>${ticks}</svg>
     <div class="stats" style="margin-top:6px;font-size:12px">${legend}</div>
-    <div class="stats" style="font-size:12px;margin-top:2px">${fmt1(toDisp(D / 1000))} ${uD()} · ${Math.round(course.dplus)} m D+ · pente max ${Math.round(Math.min(mx, maxI()))} %${D >= 10000 ? ' · 💧 ' + Race.ravitos(course).length + ' ravito' + (Race.ravitos(course).length > 1 ? 's' : '') : ''}${course.sections.some(s => s.g < 0) ? ' · les descentes se font tapis à plat' : ''}</div>${kom ? `<div class="stats" style="font-size:12px;margin-top:2px"><span style="color:#ffd84a">⏱ Montée chronométrée</span> : ${fmtM(kom.len)} à ${Math.round(kom.avg)} % (${uD()} ${fmt1(toDisp(kom.a / 1000))}–${fmt1(toDisp(kom.b / 1000))})${kb ? ' · ton record : ' + fmtTime(kb) : ''}</div>` : ''}${spr ? `<div class="stats" style="font-size:12px;margin-top:2px"><span style="color:#7fd4ff">⚡ Sprint chronométré</span> : 300 m au ${uD()} ${fmt1(toDisp(spr.a / 1000))}${sbst ? ' · ton record : ' + fmtTime(sbst) : ''}</div>` : ''}`;
+    <div class="stats" style="font-size:12px;margin-top:2px">${fmt1(toDisp(D / 1000))} ${uD()} · ${Math.round(course.dplus)} m D+ · pente max ${Math.round(Math.min(mx, maxI()))} %${D >= 10000 ? ' · 💧 ' + Race.ravitos(course).length + ' ravito' + (Race.ravitos(course).length > 1 ? 's' : '') : ''}${course.sections.some(s => s.g < 0) ? ' · les descentes se font tapis à plat' : ''}</div>${kom ? `<div class="stats" style="font-size:12px;margin-top:2px"><span style="color:#8a6100">⏱ Montée chronométrée</span> : ${fmtM(kom.len)} à ${Math.round(kom.avg)} % (${uD()} ${fmt1(toDisp(kom.a / 1000))}–${fmt1(toDisp(kom.b / 1000))})${kb ? ' · ton record : ' + fmtTime(kb) : ''}</div>` : ''}${spr ? `<div class="stats" style="font-size:12px;margin-top:2px"><span style="color:#1f6fa8">⚡ Sprint chronométré</span> : 300 m au ${uD()} ${fmt1(toDisp(spr.a / 1000))}${sbst ? ' · ton record : ' + fmtTime(sbst) : ''}</div>` : ''}`;
 }
 function startFreeRace() {
   const rk = $('frRoute').value, r = Program.ROUTES[rk], dv = $('frDist').value, mode = $('frDiff').value, n = +$('frN').value;
