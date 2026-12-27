@@ -605,6 +605,8 @@ const I18N_EN = {
 "Élimination": "Elimination",
 // ---------- pilote manuel ----------
 "Manuel": "Manual",
+// ---------- Arrivée ----------
+"Voir les résultats": "See results", "Ligne d'arrivée en vue": "Finish line in sight",
 };
 /* Modèles avec nombres et motifs fréquents (le nom des séances du catalogue) */
 const I18N_EN_RX = [
