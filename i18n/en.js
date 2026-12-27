@@ -580,9 +580,11 @@ const I18N_EN = {
 // ---------- boutons de séance ----------
 "# autres segments": "# more segments",
 "Vitesse": "Speed", "Pente": "Incline",
+"Pause : le tapis s'arrête": "Pause: the treadmill stops", "Reprendre la course": "Resume the race", "temps prévu ≈ #": "expected time ≈ #", "# éliminations": "# eliminations", "record #": "record #",
 };
 /* Modèles avec nombres et motifs fréquents (le nom des séances du catalogue) */
 const I18N_EN_RX = [
+  [/^montée au (km|mi) ([\d.,]+)$/, 'climb at $1 $2'], [/^sprint au (km|mi) ([\d.,]+)$/, 'sprint at $1 $2'],
   [/^Prochaine épreuve : (.+)$/, (m, n) => 'Next race: ' + T(n)],
   [/^Départ, (.+)$/, (m, n) => 'Start, ' + T(n)], [/^Arrivée, (.+)$/, (m, n) => 'Finish, ' + T(n)], [/^Finale : (.+)$/, (m, n) => 'Final: ' + T(n)],
   [/^(.+) estimé : ([^→]+) →$/, (m, n, t) => T(n) + ' estimate: ' + t + ' →'],
@@ -596,7 +598,7 @@ const I18N_EN_RX = [
   [/^« (.+) » terminé : ([\d.,]+) (km|mi), D\+ (\d+) m$/, (m, n, d, u, h) => '« ' + T(n) + ' » finished: ' + d + ' ' + u + ', gain ' + h + ' m'],
   [/^« (.+) » enregistrée$/, (m, n) => '« ' + T(n) + ' » saved'], [/^Fichier créé : (.+)$/, 'File created: $1'], [/^Créé le (.+)$/, 'Created on $1'],
   [/^Dernière sauvegarde : (.+)$/, 'Last backup: $1'], [/^jusqu'au (.+)$/, 'until $1'], [/^Finis devant (.+)$/, 'Finish ahead of $1'], [/^Finis en moins de (.+)$/, 'Finish in under $1'],
-  [/^Segment suivant : (.+)$/, (m, n) => 'Next segment: ' + T(n)], [/^Ensuite : (.+)$/, (m, n) => 'Next: ' + n.split(' · ').map(x => T(x.replace(/ à /g, ' at ').replace(/tr\/min/g, 'rpm'))).join(' · ')],
+  [/^Segment suivant : (.+)$/, (m, n) => 'Next segment: ' + T(n)], [/^Ensuite : (.+)$/, (m, n) => 'Next: ' + n.split(' · ').map(x => { const p = x.split(', '); for (let k = p.length; k > 0; k--) { const h = p.slice(0, k).join(', '), t = T(h); if (t !== h) return [t, ...p.slice(k)].join(', ').replace(/ à /g, ' at ').replace(/tr\/min/g, 'rpm'); } return T(x.replace(/ à /g, ' at ').replace(/tr\/min/g, 'rpm')); }).join(' · ')],
   [/^Ma semaine sur le tapis : (\d+) séances?, ([\d.,]+) (km|mi), (\d+) min d'effort et (\d+) m de D\+$/, (m, a, b, u, c, e) => 'My week on the treadmill: ' + a + (a === '1' ? ' workout, ' : ' workouts, ') + b + ' ' + u + ', ' + c + ' min of effort and ' + e + ' m of gain'],
   [/^Recalculer les allures de (.+) à partir de ces réponses$/, 'Recalculate $1\'s paces from these answers'], [/^Supprimer le profil de (.+) et toute sa progression$/, 'Delete $1\'s profile and all its progress'],
   [/^Effacer TOUTES les données de PeakRun sur cet appareil \(profils, séances, carrière, réglages\) \? Fais une sauvegarde avant si tu veux les garder\. Impossible d'annuler$/, 'Erase ALL PeakRun data on this device (profiles, workouts, career, settings)?\nMake a backup first if you want to keep them. This cannot be undone'],

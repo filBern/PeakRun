@@ -897,3 +897,8 @@ g.cmN:focus-visible{outline:3px solid #126c76;outline-offset:2px}
 @media (min-width:640px) and (orientation:landscape) and (max-height:720px){
   body.focus #live .m{padding:10px 14px}body.focus .prPlotGrid svg{height:36px}body.focus .ctrl button{padding:10px 0}body.focus .stop{padding:12px}
 }
+/* course 3D : Pause arrête le tapis, elle doit se lire comme un arrêt (rouge), Reprendre en vert */
+#aPause:not(.go){background:rgba(255,77,79,.85)!important;color:#fff!important;font-weight:800}
+/* un message ne doit jamais cacher le STOP ni les commandes : en séance et en course, les messages s'affichent en haut */
+body.focus .toast{bottom:auto!important;top:calc(8px + env(safe-area-inset-top))!important}
+body.noscroll .toast{bottom:auto!important;top:calc(100px + env(safe-area-inset-top))!important;z-index:60}
