@@ -593,6 +593,8 @@ const I18N_EN = {
 "démo : non enregistré": "demo: not saved", "Pilote auto :": "Autopilot:", "Revanche à la prochaine épreuve !": "Rematch at the next event!",
 "La dernière fois ici (": "Last time here (", "L'inclinaison suit le relief toute seule (# à # %).": "Incline follows the terrain by itself (# to # %).", "Le pilote auto règle la vitesse selon la pente ; − et + pour corriger, il retient ta préférence.": "Autopilot sets the speed from the grade; use − and + to correct it and it remembers your preference.",
 "Démo prête : lance une course 3D, ou choisis une séance dans Entraînements.": "Demo ready: start a 3D race, or pick a workout in Workouts.",
+// ---------- conseils de course ----------
+"Les descentes restent à # % sur le tapis : profites-en pour relâcher.": "Descents stay at # % on the treadmill: use them to relax.", "Le bouton STOP du tapis marche toujours, même si l'app décroche.": "The treadmill's STOP button always works, even if the app drops out.",
 };
 /* Modèles avec nombres et motifs fréquents (le nom des séances du catalogue) */
 const I18N_EN_RX = [
