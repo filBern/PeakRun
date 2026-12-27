@@ -644,6 +644,8 @@ const I18N_EN = {
 // ---------- Piste 400 m (bandeau) ----------
 "pour # km": "for # km", "pour # m": "for # m", "pour # mi": "for # mi",
 "pour # pi": "for # ft", "Dernier tour": "Last lap", "Tour #/#": "Lap #/#",
+// ---------- Piste 400 m (réglage) ----------
+"Sur la piste de # m quand la séance est à plat": "On the # m track when the workout is flat",
 };
 /* Modèles avec nombres et motifs fréquents (le nom des séances du catalogue) */
 const I18N_EN_RX = [

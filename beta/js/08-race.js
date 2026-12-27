@@ -976,7 +976,7 @@ async function startWorkout3D(w) {
   const vs = w.bike ? w.segs.map(x => ({ ...x, s: bikeV(x.s, x.i || 0) })) : w.segs; // vélo : les watts deviennent une vitesse sur route
   let course = Race.courseFromSegs('w:' + (w.id || w.name), w.name, vs); if (w.bike) course.bike = true;
   if (w.bike || discOf() === 'route') course.cat = 'route';
-  if (w.track && !w.bike) course = trackCourse(course); // séance au stade : tours de 400 m // décor : la ville pour le vélo et la course sur route, la forêt pour le trail
+  if (w.track && !w.bike && w.segs.every(x => (+x.i || 0) <= 1)) course = trackCourse(course); // séance au stade : tours de 400 m // décor : la ville pour le vélo et la course sur route, la forêt pour le trail
   const gtrack = store.get('wtrack:' + (w.id || w.name), null);
   const mates = [{ id: 'm1', name: 'Julie B.', color: '#6ea0d6', f: -0.02 }, { id: 'm2', name: 'Denis F.', color: '#c9a27a', f: 0.015 }, { id: 'm3', name: 'Émilie G.', color: '#f08bb5', f: -0.045 }];
   Object.assign(w3, { on: true, w, vs, course, gtrack, mates, track: [], cum: [] });

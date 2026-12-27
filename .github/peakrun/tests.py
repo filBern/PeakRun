@@ -186,6 +186,8 @@ def anglais(b):
     pg.evaluate(cacher); pg.evaluate('connect(true)'); pg.wait_for_timeout(1500); pg.evaluate(cacher)
     pg.evaluate("startWorkout(trailBuild(TRAIL[0].id))"); pg.wait_for_timeout(300)
     t('Séance : choix 3D ou vue classique proposé', pg.evaluate("!!$('w3Sheet') && !$('w3Sheet').classList.contains('hide') && !run.w"))
+    t('Séance en pente : pas de piste proposée', pg.evaluate("!w3Flat(trailBuild(TRAIL[0].id)) === !$('w3GoTrack')"))
+    t('Séance à plat : piste proposée, jamais à vélo', pg.evaluate("w3Flat({ segs: [{ d: 60, s: 10, i: 0 }, { d: 60, s: 12, i: 1 }] }) && !w3Flat({ segs: [{ d: 60, s: 10, i: 1.5 }] }) && !w3Flat({ bike: true, segs: [{ d: 60, s: 150, i: 0 }] })"))
     snap('choix de la vue')
     pg.evaluate("$('w3GoClassic').click()"); pg.wait_for_timeout(1500)
     t('Séance : la vue classique démarre sans 3D', pg.evaluate("!!run.w && !w3.on"))
