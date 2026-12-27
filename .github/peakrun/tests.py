@@ -42,8 +42,8 @@ def unitaires(b):
     pg = page(b)
     r = pg.evaluate("""(() => {
       const out = {};
-      // catalogue : chaque séance se construit, dure entre 10 min et 4 h, sans segment négatif
-      out.trail = TRAIL.every(T => [T.n[0], T.n[1], T.n[2]].every(k => { const w = trailBuild(T.id, k); const d = w && w.segs.reduce((a, s) => a + s.d, 0); return w && d >= 600 && d <= 14400 && w.segs.every(s => s.d > 0 && s.s >= 0 && s.i >= 0); }));
+      // catalogue : chaque séance se construit, dure entre 10 min et 6 h 30 (sorties d'ultra), sans segment négatif
+      out.trail = TRAIL.every(T => [T.n[0], T.n[1], T.n[2]].every(k => { const w = trailBuild(T.id, k); const d = w && w.segs.reduce((a, s) => a + s.d, 0); return w && d >= 600 && d <= 6.5 * 3600 && w.segs.every(s => s.d > 0 && s.s >= 0 && s.i >= 0); }));
       // répertoire : les deux filtres se combinent
       const all = repAll(); repF = { type: 'cotes', len: '30' }; const both = all.filter(repMatch);
       out.rep = all.length > 30 && both.length > 0 && both.every(w => w.type === 'cotes' && w.dur / 60 > 20 && w.dur / 60 <= 30.5);
@@ -192,6 +192,10 @@ def anglais(b):
     pg.evaluate("$('w3GoClassic').click()"); pg.wait_for_timeout(1500)
     t('Séance : la vue classique démarre sans 3D', pg.evaluate("!!run.w && !w3.on"))
     t('Piste : 1 500 m en tours de 400 m à plat, arrivée sur la ligne', pg.evaluate("(() => { const c = trackCourse(Race.courseFromRoute(Program.ROUTES.t_1500, 't_1500')); return c.track && c.lapOff === 100 && c.laps === 4 && Math.abs(c.D - 1500) < 1 && c.sections.every(x => x.g === 0) })()"))
+    t('Ultra : week-end dos à dos et longues de plus de 3 h', pg.evaluate("(() => { const P = Coach.makePlan({ id: 'u', goal: 'ultra50', level: 2, days: [1, 3, 5, 6], maxMin: 300, weeks: 16, start: '2027-01-04', disc: 'trail' }, Program); let b2b = 0, mx = 0; for (let w = 1; w <= 16; w++) for (let k = 0; k < 7; k++) { const x = P.session(w, k); if (x.title === 'Dos à dos') b2b++; if (x.segs) mx = Math.max(mx, x.sec); } return b2b >= 14 && mx >= 3 * 3600; })()"))
+    t('Route : séances de route (plat) et trail : marche rapide en pente', pg.evaluate("(() => { const r = roadBuild('r-mp', 3), h = libBuild('t-hike', 30); return r.segs.every(x => x.i <= 1) && h.segs.some(x => x.i >= Math.min(12, machineMaxI()) && x.s >= 5 && x.s <= 6); })()"))
+    t('Ultra : barrières horaires aux ravitos et nuit qui tombe', pg.evaluate("(() => { const c = Race.courseFromRoute(Program.ROUTES.g_ultra50, 'g_ultra50'); cutSetup(c); const ok = CUT.list.length >= 3 && CUT.list.every((b, i) => !i || b.t > CUT.list[i - 1].t); cutSetup(null); return ok; })()"))
+    t('Ravitaillement : boire à 20 min, manger à 40 min', pg.evaluate("(() => { const said = []; const f = window.fuelSay; window.fuelSay = (a) => said.push(a); fuelStart(7200); fuelTick(20 * 60 + 1); fuelTick(20 * 60); window.fuelSay = f; FUEL.on = false; return said[0] && said[0].includes('Bois') && said[1] && said[1].includes('Mange'); })()"))
     snap('séance')
     pg.evaluate("run.giant = true; render()"); pg.wait_for_timeout(800); snap('vue géante')
     pg.evaluate("run.giant = false; document.getElementById('btnStop').click()"); pg.wait_for_timeout(1200); pg.evaluate(cacher)

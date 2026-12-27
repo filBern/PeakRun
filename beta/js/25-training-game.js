@@ -143,7 +143,7 @@ extend('aiContext', 'bilan : route sur la carte, étoiles, défis, stats et test
       saison: C.season, etape: M.act + 1, phase: (CMPH[M.ph || cmPhase(M.act)] || CMPH.base).nm, forme: M.form || 0,
       route: M.path.slice(1).map(id => cmNode(M, id)).filter(Boolean).slice(-12).map(n => cmNodeName(n).replace(/^\S+\s/, '')),
       seances: h.filter(x => x.st).slice(0, 12).map(x => ({ date: String(x.date).slice(0, 10), seance: x.name, etoiles: x.st, defisReussis: x.chs && x.chs.length ? x.chs.map(c => CMCH[c] ? CMCH[c][1] : c) : undefined })),
-      typesEvites4Semaines: Object.keys(CMRUN).filter(k => !h.some(x => x.kind === k)),
+      typesEvites4Semaines: (typeof cmKinds === 'function' ? cmKinds() : Object.keys(CMRUN)).filter(k => !h.some(x => x.kind === k)),
       stats: Object.fromEntries(Object.entries(cmStats().lv).map(([k, v]) => [CMSTAT[k][1], v])),
       tests12min: (store.get('cmTests', []) || []).slice(-4).map(t => ({ date: t.date.slice(0, 10), kmh: t.kmh }))
     };

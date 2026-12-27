@@ -171,7 +171,11 @@ const Program = (() => {
       ['g_lucioles', 'La Boucle des Lucioles', 4, 104, ['russes', 'fartlek']],
       ['g_coups', 'Les Raidillons du Col des Pins', 5, 102, ['fartlek', 'roulant']],
       ['g_orignal', 'La Montée du Grand Pic', 6, 101, ['longue', 'roulant']],
-      ['g_sommets', 'Marathon des Sept Sommets', 42.2, 105, ['longue', 'roulant', 'mixte', 'fartlek', 'russes']]
+      ['g_sommets', 'Marathon des Sept Sommets', 42.2, 105, ['longue', 'roulant', 'mixte', 'fartlek', 'russes']],
+      // ultras inventés : longues montées, plateaux roulants, beaucoup de dénivelé
+      ['g_ultra50', 'Ultra des Hautes Crêtes', 50, 106, ['longue', 'roulant', 'escalier', 'longue', 'mixte']],
+      ['g_ultra80', 'La Traversée des Cimes', 80, 107, ['longue', 'roulant', 'longue', 'pyramide', 'mixte']],
+      ['g_ultra100', 'Ultra des Cent Lacs', 100, 108, ['longue', 'roulant', 'roulant', 'longue', 'escalier']]
     ];
     for (const [key, name, km, seed, styles] of FICT) {
       const R = rng(seed); let secs = [[0.3, 0]];
@@ -193,7 +197,8 @@ const Program = (() => {
       ['r_5k', '5 km du Vieux-Port', 5, 201, 'ville'], ['r_parc', '5 km du Grand Parc', 5, 202, 'ville'], ['r_kom', 'La Montée de la Rue Haute', 3, 206, 'colline'],
       ['r_ponts', 'Le Défi des Ponts', 6, 205, 'ponts'], ['r_night', 'Nocturne des Lumières', 8, 203, 'ville'], ['r_10k', '10 km des Quais', 10, 204, 'ville'],
       ['r_15k', '15 km des Deux Rives', 15, 207, 'ponts'], ['r_21', 'Semi des Boulevards', 21.1, 208, 'ville'], ['r_30', '30 km du Fleuve', 30, 209, 'ponts'],
-      ['r_42', 'Marathon de la Baie', 42.195, 210, 'ville'], ['r_50', '50 km de la Grande Avenue', 50, 211, 'ville']
+      ['r_42', 'Marathon de la Baie', 42.195, 210, 'ville'], ['r_50', '50 km de la Grande Avenue', 50, 211, 'ville'],
+      ['r_100', '100 km du Tour de la Ville', 100, 212, 'ville']
     ];
     for (const [key, name, km, seed, sty] of ROAD) {
       const R = rng(seed), secs = [[0.4, 0, 'Départ']]; let tot = 0.4;

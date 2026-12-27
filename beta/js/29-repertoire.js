@@ -3,7 +3,7 @@
    (les deux filtres se combinent). Le programme de saison reste dans l'onglet Carrière. */
 const REP_TYPES = [
   ['facile', '🏃', 'Facile'], ['cotes', '⛰', 'Côtes'], ['fract', '⚡', 'Fractionné'], ['seuil', '🔥', 'Seuil'],
-  ['vallons', '〰️', 'Vallons'], ['marche', '🥾', 'Marche en côte'], ['longue', '🌲', 'Sortie longue'], ['test', '⏱', 'Test'], ['mes', '⭐', 'Mes séances']
+  ['vallons', '〰️', 'Vallons'], ['marche', '🥾', 'Marche en côte'], ['allure', '🎯', 'Allure objectif'], ['longue', '🌲', 'Sortie longue'], ['ultra', '🏔', 'Ultra'], ['test', '⏱', 'Test'], ['mes', '⭐', 'Mes séances']
 ];
 const REP_LEN = [['20', '≤ 20 min', 0, 20], ['30', '20–30 min', 20, 30], ['45', '30–45 min', 30, 45], ['60', '45–60 min', 45, 60], ['90', '60 min et +', 60, 1e9]];
 const REP_TYPE_OF = {
@@ -11,21 +11,26 @@ const REP_TYPE_OF = {
   't-3030': 'fract', 't-norv': 'fract', 't-uptempo': 'seuil', 't-beast': 'seuil', 't-escal': 'seuil',
   't-hikejog': 'marche', 't-rh': 'marche', 't-grimpe': 'marche', 't-rhr': 'marche',
   't-relance': 'vallons', 't-vallons': 'vallons', 't-strides': 'facile', 't-prog': 'longue', 't-fastfin': 'longue', 't-rhlong': 'longue',
+  't-hike': 'marche', 't-ultra': 'ultra', 't-b2b': 'ultra',
+  'r-easy': 'facile', 'r-strides': 'facile', 'r-prog': 'longue', 'r-400': 'fract', 'r-1000': 'fract', 'r-pyra': 'fract', 'r-tempo': 'seuil', 'r-cruise': 'seuil',
+  'r-mp': 'allure', 'r-mplong': 'allure', 'r-hills': 'cotes', 'r-rwlong': 'ultra', 'r-b2b': 'ultra',
   'p-test': 'facile', 'p-easy': 'facile', 'p-pyr': 'cotes', 'p-cotes': 'cotes', 'p-tempo': 'seuil', 'p-hike': 'marche', 'p-fart': 'vallons'
 };
-let repF = Object.assign({ type: null, len: null }, safe2(() => store.get('repF', null)) || {});
+let repF = Object.assign({ type: null, len: null, disc: null }, safe2(() => store.get('repF', null)) || {});
+const repDisc = () => repF.disc || discOf(); // séances de trail ou de route : par défaut, la discipline du profil
 const repDur = w => w.segs.reduce((a, s) => a + s.d, 0);
 function repAll() {
   const out = [], seen = new Set(), add = (w, type) => {
     if (!w || !w.segs || !w.segs.length) return; const d = repDur(w), key = w.name + '|' + Math.round(d / 60);
     if (seen.has(key) || d < 120 || d > 4 * 3600) return; seen.add(key); out.push(Object.assign({}, w, { type, dur: d }));
   };
-  // catalogue trail : trois longueurs par séance (courte, normale, longue)
-  if (typeof TRAIL !== 'undefined') for (const T of TRAIL) {
+  // catalogue de la discipline choisie (trail ou route) : trois longueurs par séance (courte, normale, longue)
+  const road = repDisc() === 'route', CAT = road ? (typeof ROAD !== 'undefined' ? ROAD : []) : (typeof TRAIL !== 'undefined' ? TRAIL : []);
+  for (const T of CAT) {
     const ks = [...new Set([T.n[1], T.n[0], T.n[2]])];
-    for (const k of ks) { const b = safe2(() => trailBuild(T.id, k)); if (b) add({ id: 'p-' + b.id + '-' + k, name: b.name, segs: b.segs, why: b.why }, REP_TYPE_OF[T.id] || 'facile'); }
+    for (const k of ks) { const b = safe2(() => libBuild(T.id, k)); if (b) add({ id: 'p-' + b.id + '-' + k, name: b.name, segs: b.segs, why: b.why }, REP_TYPE_OF[T.id] || 'facile'); }
   }
-  for (const w of [...PRESETS, ...(safe2(pacePresets) || [])]) if (REP_TYPE_OF[w.id]) add(w, REP_TYPE_OF[w.id]);
+  if (!road) for (const w of [...PRESETS, ...(safe2(pacePresets) || [])]) if (REP_TYPE_OF[w.id]) add(w, REP_TYPE_OF[w.id]);
   const t = typeof cmTestSess === 'function' && safe2(cmTestSess); if (t && t.segs) add({ id: 'p-test12', name: t.name || 'Test 12 min', segs: t.segs, why: t.why || 'Mesure ta forme : ajuste tes allures pour toutes les séances.' }, 'test');
   for (const w of custom) add(w, 'mes');
   return out.sort((a, b) => a.dur - b.dur);
@@ -44,6 +49,7 @@ function renderRep() {
   const chip = (grp, v, lab, n) => `<button class="chip${repF[grp] === v ? ' on' : ''}${n === 0 ? ' zero' : ''}" data-rf="${grp}" data-v="${v == null ? '' : v}">${lab}${n != null ? ` <small>${n}</small>` : ''}</button>`;
   const types = REP_TYPES.filter(t => all.some(w => w.type === t[0]));
   box.innerHTML = `<div class="repHead"><div><b>Répertoire d'entraînements</b><span>Pige une séance à la pièce. Filtre par type, par durée, ou les deux.</span></div><button class="primary" id="repRand">Piger au hasard</button></div>
+    <div class="repF"><span>Discipline</span><button class="chip${repDisc() === 'trail' ? ' on' : ''}" data-rd="trail">⛰ Trail</button><button class="chip${repDisc() === 'route' ? ' on' : ''}" data-rd="route">🛣 Route</button></div>
     <div class="repF"><span>Type</span>${chip('type', null, 'Tous')}${types.map(t => chip('type', t[0], t[1] + ' ' + t[2], all.filter(w => w.type === t[0] && repLenOk(w)).length)).join('')}</div>
     <div class="repF"><span>Durée</span>${chip('len', null, 'Toutes')}${REP_LEN.map(L => chip('len', L[0], L[1])).join('')}</div>
     <p class="repN">${list.length} séance${list.length > 1 ? 's' : ''}${repF.type || repF.len ? ` · <a href="#" id="repClear">effacer les filtres</a>` : ''}</p>
@@ -61,7 +67,8 @@ function renderRep() {
     L.append(d);
   }
   box.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { const g = b.dataset.rf, v = b.dataset.v || null; repF[g] = repF[g] === v ? null : v; safe(() => store.set('repF', repF)); renderRep(); });
-  const cl = $('repClear'); if (cl) cl.onclick = e => { e.preventDefault(); repF = { type: null, len: null }; safe(() => store.set('repF', repF)); renderRep(); };
+  box.querySelectorAll('[data-rd]').forEach(b => b.onclick = () => { repF.disc = b.dataset.rd; repF.type = null; safe(() => store.set('repF', repF)); renderRep(); });
+  const cl = $('repClear'); if (cl) cl.onclick = e => { e.preventDefault(); repF = { type: null, len: null, disc: repF.disc }; safe(() => store.set('repF', repF)); renderRep(); };
   $('repRand').onclick = () => {
     if (!list.length) return toast('Aucune séance avec ces filtres.');
     const w = list[Math.floor(Math.random() * list.length)], el = [...L.children].find(x => x.querySelector('b') && x.querySelector('b').textContent === w.name);

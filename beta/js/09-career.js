@@ -28,7 +28,7 @@ const CARCH = ['regulier', 'grimpeur', 'descendeur', 'partant', 'finisseur', 've
 const CPTS = [30, 25, 21, 18, 16, 14, 12, 10, 8, 6, 5, 4, 3, 2, 1];
 const CPURSE = [400, 250, 180, 140, 110, 90, 75, 60, 50, 40];
 // catégories de distance : [libellé, multiplicateur de points, jours de récupération conseillés]
-const CCAT = { '5': ['5 km', 1, 2], '10': ['10 km', 1, 3], '15': ['15 km', 1, 4], '21': ['Demi', 1.25, 6], '28': ['25–30 km', 1.25, 9], '42': ['Marathon', 1.5, 14], '50': ['Ultra', 2, 21] };
+const CCAT = { '5': ['5 km', 1, 2], '10': ['10 km', 1, 3], '15': ['15 km', 1, 4], '21': ['Demi', 1.25, 6], '28': ['25–30 km', 1.25, 9], '42': ['Marathon', 1.5, 14], '50': ['Ultra', 2, 21], '80': ['Ultra long', 2.5, 28] };
 const CPOOL = {
   '5': [['f_bosses'], ['g_coups'], ['takao'], ['g_lucioles'], ['f_russes', 5], ['jungfrau', 5]],
   '10': [['f_dragon'], ['table'], ['angels'], ['f_cretes'], ['brokenarrow', 10], ['f_cent', 10]],
@@ -36,7 +36,8 @@ const CPOOL = {
   '21': [['f_demi'], ['brokenarrow'], ['tongariro'], ['pikes']],
   '28': [['sierre'], ['jungfrau', 28], ['zegama', 28], ['grinnell']],
   '42': [['g_sommets'], ['zegama'], ['mtblanc']], // les marathons sur route sont dans la carrière sur route
-  '50': [['squamish50'], ['mtblanc'], ['zegama']],
+  '50': [['squamish50'], ['g_ultra50']],
+  '80': [['g_ultra80'], ['g_ultra100']],
   kom: [['g_orignal'], ['angels'], ['takao'], ['f_escalier']],
   elim: [['f_cretes', 8], ['f_pyramides'], ['f_russes']],
   night: [['grinnell'], ['f_dragon'], ['table'], ['tongariro']]
@@ -50,6 +51,7 @@ const CPOOL_ROAD = {
   '28': [['r_30'], ['nyc42', 30], ['toronto42', 28]],
   '42': [['r_42'], ['berlin42'], ['london42'], ['nyc42'], ['tokyo42'], ['toronto42'], ['montreal42'], ['boston']],
   '50': [['r_50']],
+  '80': [['r_100']],
   kom: [['r_kom'], ['r_ponts']],
   elim: [['r_ponts'], ['r_10k', 6]],
   night: [['r_night'], ['r_10k', 8]]
@@ -127,7 +129,8 @@ function crPickRoute(cat, s, i, disc) {
 }
 function crStartSeason(C) {
   const s = C.season, evs = [], disc = discOf();
-  CPLAN.forEach((cat, i) => {
+  const ug = safe2(() => { const q = store.get('quest', null); return q && Coach.GOALS[q.goal] ? Coach.GOALS[q.goal].ultra || 0 : 0; }) || 0;
+  CPLAN.concat(ug >= 2 ? ['80'] : []).forEach((cat, i) => { // ultra long : un ultra de 80 à 100 km s'ajoute à la saison
     const p = crPickRoute(cat, 'd' + C.div + (disc === 'route' ? 'r' : ''), i, disc); if (!p) return; // mêmes épreuves d'une saison à l'autre dans une division : on peut se comparer
     const [rk, cut] = p, r = Program.ROUTES[rk], km = cut || r.km, fmt = CFMT[cat] ? cat : 'std';
     const dcat = fmt === 'std' ? cat : km <= 6 ? '5' : km <= 12 ? '10' : km <= 17 ? '15' : km <= 23 ? '21' : '28';

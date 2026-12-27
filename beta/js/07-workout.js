@@ -147,7 +147,7 @@ function saveResume() {
   store.set('resume', { w: run.w, idx: run.idx, segT: Math.round(run.segT), total: Math.round(run.total), dist: run.dist, dplus: run.dplus, adjS: run.adjS, adjI: run.adjI, t: now });
 }
 function clearResume() { if (store.get('resume', null)) store.set('resume', null); }
-function pendingResume() { const r = store.get('resume', null); if (!r || !r.w || !r.w.segs || Date.now() - r.t > 45 * 60 * 1000 || r.idx >= r.w.segs.length) return null; return r; }
+function pendingResume() { const r = store.get('resume', null); if (!r || !r.w || !r.w.segs || Date.now() - r.t > (r.w.segs.reduce((a, s) => a + s.d, 0) >= 5400 ? 3 * 3600 : 45 * 60) * 1000 || r.idx >= r.w.segs.length) return null; return r; }
 function resumeWorkout() {
   const r = pendingResume(); if (!r || run.w || race.active || !ctl.ready) return;
   clearResume();

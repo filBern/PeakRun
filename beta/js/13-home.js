@@ -50,7 +50,7 @@ function openQuest(id) {
     <h4>Ton horaire</h4>
     <label class="ql">Jours d'entraînement sur le tapis (2 à 5)</label>
     <div class="days7">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, k) => `<label>${d}<input type="checkbox" data-day="${k}" ${days.includes(k) ? 'checked' : ''}></label>`).join('')}</div>
-    <label class="ql">Durée maximale d'une séance</label><select id="qMax">${[30, 45, 60, 75, 90, 120, 150].map(n => opt(n, n + ' min', (q0.maxMin || 60) === n)).join('')}</select>
+    <label class="ql">Durée maximale d'une séance</label><select id="qMax">${[30, 45, 60, 75, 90, 120, 150, 180, 240, 300, 360].map(n => opt(n, n >= 180 ? n / 60 + ' h' : n + ' min', (q0.maxMin || 60) === n)).join('')}</select>
     </div>
     <div class="row" style="margin-top:16px"><button id="qCancel">Annuler</button><button class="primary" id="qSave">${isNew ? 'Créer le profil' : 'Enregistrer'}</button></div>
     <div class="qh" style="margin-top:10px">Ce plan est un guide général, pas un avis médical. En cas de douleur, de problème de santé ou de grossesse, parles-en d'abord à un professionnel.</div>`;

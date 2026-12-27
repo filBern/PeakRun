@@ -227,7 +227,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     this.resize = () => { const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.post) this.post.setSize(w, h); };
     this.ro = new ResizeObserver(this.resize); this.ro.observe(container); this.resize();
     this.focus = null; this.last = performance.now(); this.running = true;
-    const loop = () => { if (!this.running) return; this.frame(); this.raf = requestAnimationFrame(loop); };
+    const loop = t => { if (!this.running) return; if (!this.fpsCap || !this.lastF || t - this.lastF >= 1000 / this.fpsCap - 2) { this.lastF = t; this.frame(); } this.raf = requestAnimationFrame(loop); }; // économie de batterie : fpsCap limite les images par seconde
     this.raf = requestAnimationFrame(loop);
   }
 
@@ -242,13 +242,14 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform vec3 top; uniform vec3 bot; uniform vec3 glow; uniform vec3 sd; uniform float gk; varying vec3 vP; void main(){ float h = max(vP.y, 0.0); vec3 c = mix(bot, top, pow(h, 0.55)); float g = pow(max(dot(vP, normalize(sd)), 0.0), 8.0) * gk; c = mix(c, glow, g); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
       side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
+    this.skyU = mat.uniforms; this.sky0 = { top: top.clone(), bot: hor.clone(), gk: mat.uniforms.gk.value };
     const dome = new THREE.Mesh(new THREE.SphereGeometry(460, 32, 16), mat); dome.renderOrder = -10; dome.frustumCulled = false; S.add(dome);
     const r = rng(hash('sky' + tod + sky));
     // soleil ou lune
     if (!fog && sky !== 'rain') {
       const m = new THREE.SpriteMaterial({ map: texGlow(), color: this.night ? 0xdfe8ff : glowC, transparent: true, depthWrite: false, depthTest: true, fog: false, opacity: over ? 0.35 : 1 });
       const s = new THREE.Sprite(m); const dir = this.night ? new THREE.Vector3(0.4, 0.55, -0.7).normalize() : this.sunDir.clone();
-      s.position.copy(dir.multiplyScalar(420)); s.scale.setScalar(this.night ? 38 : tod === 'day' ? 70 : 110); s.renderOrder = -9; S.add(s);
+      s.position.copy(dir.multiplyScalar(420)); s.scale.setScalar(this.night ? 38 : tod === 'day' ? 70 : 110); s.renderOrder = -9; S.add(s); this.sunSpr = s;
     }
     // étoiles
     if (this.night && !over && !fog) {
@@ -925,10 +926,28 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
   lightProg(f) { // au fil des tours, le soleil baisse et la lumière se réchauffe (fin d'après-midi) ; la nuit ne change pas
     if (!this.lp0 || this.night) return;
     f = Math.max(0, Math.min(1, f)); if (Math.abs(f - (this.lpF ?? -1)) < 0.004) return; this.lpF = f;
+    if (this.course && this.course.nightFall) return this.nightFall(f);
     const k = f * 0.8, L = this.lp0;
     this.sun.color.copy(L.c).lerp(new THREE.Color(0xffa860), k); this.sun.intensity = L.i * (1 - 0.3 * k); this.hemiL.intensity = L.hi * (1 - 0.25 * k);
     this.sunDir.copy(L.dir); this.sunDir.y *= 1 - 0.6 * k; this.sunDir.normalize();
     if (this.scene.fog) { if (!this.fogC0) this.fogC0 = this.scene.fog.color.clone(); this.scene.fog.color.copy(this.fogC0).lerp(new THREE.Color(0xf2c9a2), k * 0.45); }
+  }
+  // ultra : la nuit tombe pendant la course (coucher de soleil vers 35 %, nuit noire après 75 %), la frontale s'allume
+  nightFall(f) {
+    const L = this.lp0, a = Math.max(0, Math.min(1, (f - 0.15) / 0.3)), b = Math.max(0, Math.min(1, (f - 0.42) / 0.33));
+    if (!this.nf0) this.nf0 = { bg: this.scene.background && this.scene.background.isColor ? this.scene.background.clone() : null, fog: this.scene.fog ? this.scene.fog.color.clone() : null, exp: this.renderer.toneMappingExposure };
+    const N = this.nf0, dusk = new THREE.Color(0xe08a5a), night = new THREE.Color(0x0b1322);
+    this.sun.color.copy(L.c).lerp(new THREE.Color(0xff9a55), a).lerp(new THREE.Color(0x8fa2ff), b);
+    this.sun.intensity = L.i * (1 - 0.35 * a) * (1 - 0.9 * b); this.hemiL.intensity = L.hi * (1 - 0.2 * a) * (1 - 0.68 * b);
+    this.sunDir.copy(L.dir); this.sunDir.y *= 1 - 0.75 * a; this.sunDir.normalize();
+    if (N.bg) this.scene.background.copy(N.bg).lerp(dusk, a * 0.6).lerp(night, b);
+    if (N.fog) this.scene.fog.color.copy(N.fog).lerp(dusk, a * 0.5).lerp(night, b);
+    if (this.skyU && this.sky0) { const S0 = this.sky0, U = this.skyU; U.top.value.copy(S0.top).lerp(new THREE.Color(0x3b3f7c), a).lerp(new THREE.Color(0x02050c), b); U.bot.value.copy(S0.bot).lerp(dusk, a * 0.7).lerp(night, b); U.glow.value.set(0xff9a5a); U.gk.value = (S0.gk + (0.8 - S0.gk) * a) * (1 - b); U.sd.value.copy(this.sunDir); }
+    if (this.sunSpr) { this.sunSpr.material.opacity = 1 - b; this.sunSpr.material.color.set(a > 0.2 ? 0xff9a5a : 0xfff2d8); this.sunSpr.position.copy(this.sunDir).multiplyScalar(420); }
+    if (this.clouds) for (const c of this.clouds) { if (!c.userData.c0) c.userData.c0 = c.material.color.clone(); c.material.color.copy(c.userData.c0).lerp(new THREE.Color(0xffb08a), a * 0.6).lerp(new THREE.Color(0x2a3242), b); }
+    this.renderer.toneMappingExposure = N.exp + 0.2 * b;
+    if (b > 0.25 && !this.lamp) { this.lamp = new THREE.SpotLight(0xfff3d6, 0, 40, 0.55, 0.6, 1.4); this.lamp.target = new THREE.Object3D(); this.scene.add(this.lamp); this.scene.add(this.lamp.target); }
+    if (this.lamp) this.lamp.intensity = 14 * Math.max(0, (b - 0.25) / 0.75);
   }
   finishCam(ms = 5000) { this.finT0 = performance.now(); this.finDur = ms; }
   intro(ms = 4500) {
@@ -1068,7 +1087,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
         a.needsUpdate = true; this.snow.position.set(this.camera.position.x, this.camera.position.y - 8, this.camera.position.z); }
     }
     if (this.skyG) { this.skyG.position.copy(this.camera.position); if (this.clouds) for (const c of this.clouds) { c.userData.a += dt * 0.004; c.position.x = Math.cos(c.userData.a) * c.userData.d; c.position.z = Math.sin(c.userData.a) * c.userData.d; } }
-    if (focus && this.P.loop && this.course && this.course.D) this.lightProg(focus.shown / this.course.D);
+    if (focus && this.course && this.course.D && (this.P.loop || this.course.nightFall)) this.lightProg(focus.shown / this.course.D);
     if (this.hq && this.sun && focus) { const p = focus.obj.position; this.sun.target.position.copy(p); this.sun.position.copy(p).addScaledVector(this.sunDir, 150); }
     if (this.fxTime) this.fxTime.value = now / 1000;
     lifeFrame(this, dtA); crowdFrame(this, dt);

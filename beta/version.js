@@ -1,2 +1,2 @@
-// PeakRun 0.1.81 : MAJEUR.MINEUR.commits, écrit par .github/peakrun/version.py
-const PEAKRUN_VERSION = '0.1.81';
+// PeakRun 0.1.82 : MAJEUR.MINEUR.commits, écrit par .github/peakrun/version.py
+const PEAKRUN_VERSION = '0.1.82';
