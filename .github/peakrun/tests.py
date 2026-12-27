@@ -188,8 +188,9 @@ def anglais(b):
     pg.evaluate("run.giant = true; render()"); pg.wait_for_timeout(800); snap('vue géante')
     pg.evaluate("run.giant = false; document.getElementById('btnStop').click()"); pg.wait_for_timeout(1200); pg.evaluate(cacher)
     pg.evaluate("goTab('race')"); pg.wait_for_timeout(300); pg.click('#btnFree'); pg.wait_for_timeout(7000); snap('course 3D')
+    pg.evaluate("race.state = 'run'; race.t = 1500; race.d = race.course.D; finishRace()"); pg.wait_for_timeout(2500); snap('bilan de course')
     pg.evaluate("typeof raceQuit === 'function' && raceQuit()")
-    t('Anglais : aucun texte resté en français (onglets, fenêtres, exercices, séance, course)', not trouve, '; '.join(f'[{v}] {k}' for k, v in list(trouve.items())[:6]))
+    t('Anglais : aucun texte resté en français (onglets, fenêtres, exercices, séance, course, bilan)', not trouve, '; '.join(f'[{v}] {k}' for k, v in list(trouve.items())[:6]))
     pg.context.close()
 
 serveur()
