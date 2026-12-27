@@ -374,6 +374,12 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     const jugGeo = new THREE.CylinderGeometry(0.11, 0.12, 0.34, 8); jugGeo.translate(0, 0.17, 0);
     const fpoleGeo = new THREE.CylinderGeometry(0.03, 0.03, 1, 5); fpoleGeo.translate(0, 0.5, 0);
     const fflagGeo = (() => { const g = new THREE.BufferGeometry(), P2 = []; const pts = [[0, 1.1], [0, 3.4], [0.55, 3.25], [0.62, 2.6], [0.45, 1.6]]; for (let k = 1; k < pts.length - 1; k++) P2.push(0, pts[0][1], 0, pts[k][0], pts[k][1], 0, pts[k + 1][0], pts[k + 1][1], 0); g.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g.computeVertexNormals(); return g; })(); // drapeau-plume
+    const baleGeo = new THREE.CylinderGeometry(0.62, 0.62, 1.15, 14); baleGeo.rotateZ(Math.PI / 2); baleGeo.translate(0, 0.62, 0);
+    const coolerGeo = new THREE.BoxGeometry(0.62, 0.4, 0.42); coolerGeo.translate(0, 0.2, 0); const lidGeo = new THREE.BoxGeometry(0.66, 0.07, 0.46); lidGeo.translate(0, 0.43, 0);
+    const wheelA = new THREE.TorusGeometry(0.33, 0.035, 6, 18); wheelA.rotateY(Math.PI / 2); wheelA.translate(0, 0.35, 0.52); const wheelB = wheelA.clone(); wheelB.translate(0, 0, -1.04);
+    const frameGeo = new THREE.BoxGeometry(0.045, 0.045, 1.0); frameGeo.translate(0, 0.62, 0); const postGeo2 = new THREE.BoxGeometry(0.04, 0.42, 0.04); postGeo2.translate(0, 0.62, -0.18); const barGeo = new THREE.BoxGeometry(0.5, 0.035, 0.035); barGeo.translate(0, 0.92, 0.46);
+    const COOL = [0xd94f3d, 0x3b6fb0, 0x2f8f8a, 0xe8b54a].map(c => new THREE.Color(c));
+    const mBale = toon({ color: 0xd8b25c }), mLid = toon({ color: 0xf2f2ee }), mDark = toon({ color: 0x2a2a2a });
     const TENT = [0xe8762c, 0x2f8f8a, 0xf2efe6, 0xd94f3d, 0x3b6fb0].map(c => new THREE.Color(c)), JUG = [0x3b8fd9, 0xf2a13a, 0xe8e8e8].map(c => new THREE.Color(c));
     const mTent = toon({ color: 0xffffff, side: THREE.DoubleSide }), mMetal = toon({ color: 0xb9bec4 }), mTable = toon({ color: 0xece8de }), mSkirt = toon({ color: 0x2f8f8a }), mJug = toon({ color: 0xffffff });
     const penGeo = new THREE.BufferGeometry(); penGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.17, 0, 0, 0.17, 0, 0, 0, -0.38, 0], 3)); penGeo.computeVertexNormals();
@@ -434,7 +440,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
         const vg = new THREE.BufferGeometry(); vg.setAttribute('position', new THREE.Float32BufferAttribute(vpos, 3)); vg.setAttribute('uv', new THREE.Float32BufferAttribute(vuv, 2)); vg.setAttribute('color', new THREE.Float32BufferAttribute(vcol, 4)); vg.setIndex(vidx); vg.computeVertexNormals();
         const verge = new THREE.Mesh(vg, vMat); verge.renderOrder = 1; grp.add(verge); }
       // arbres et petits décors
-      const firs = [], birches = [], firC = [], leafC = [], rocks = [], rockC = [], bushes = [], bushC = [], grass = [], grassC = [], flowers = [], flowC = [], logs = [], houses = [], houseC = [], roofC = [], chims = [], pebbles = [], pebC = [], roots = [], posts = [], rails = [], poles = [], lamps = [], pens = [], penC = [], shutC = [], doorC = [], cyps = [], cypC = [], olives = [], oliveC = [], lavs = [], lavC = [], tlegs = [], troofs = [], troofC = [], tables = [], jugs = [], jugC = [], fpoles = [], fflags = [], fflagC = [];
+      const firs = [], birches = [], firC = [], leafC = [], rocks = [], rockC = [], bushes = [], bushC = [], grass = [], grassC = [], flowers = [], flowC = [], logs = [], houses = [], houseC = [], roofC = [], chims = [], pebbles = [], pebC = [], roots = [], posts = [], rails = [], poles = [], lamps = [], pens = [], penC = [], shutC = [], doorC = [], cyps = [], cypC = [], olives = [], oliveC = [], lavs = [], lavC = [], tlegs = [], troofs = [], troofC = [], tables = [], jugs = [], jugC = [], fpoles = [], fflags = [], fflagC = [], bales = [], coolers = [], coolerC = [], bikes = [], bikeC = [];
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
       const groundY = (i, lat) => { const far = Math.abs(lat); const jj = LAT.findIndex(l => l >= lat); return P.y[i] - 0.1 + (far > EDGE ? (nz(i, Math.max(0, jj)) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * 0.85 * flatK(i) : 0); };
       const place = (arr, i, lat, jit, s2, sy, rot) => { const h = P.h[i]; v.set(P.x[i] + Math.cos(h) * lat + (r() - 0.5) * jit, groundY(i, lat), P.z[i] - Math.sin(h) * lat + (r() - 0.5) * jit); q.setFromAxisAngle(UP, rot == null ? r() * 6.28 : rot); sc.set(s2, sy, s2); m4.compose(v, q, sc); arr.push(m4.clone()); };
@@ -470,6 +476,11 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
             putM(troofs, lat, gy, h + Math.PI / 4, 1, 1, 1); troofC.push(tc);
             const tl = lat - side * 1.0; putM(tables, tl, gy, h, 1, 1, 1); for (let k = 0; k < 4; k++) { putM(jugs, tl, gy + 0.79, 0, 1, 1, 1, -0.9 + k * 0.6); jugC.push(JUG[k % JUG.length]); }
           }
+          if (eventZ && i % 3 === 1) for (const side of [-1, 1]) { // de la vie dans la clairière : bottes de paille, glacières, vélos appuyés
+            const u = r(); if (u < 0.35) { const lat = side * (10 + r() * 4), gy = groundY(i, lat); putM(bales, lat, gy, h + (r() - 0.5) * 0.6, 1, 1, 1); if (r() < 0.4) putM(bales, lat + side * 0.1, gy + 1.15, h + r(), 0.95, 1, 0.95, 0.3); }
+            else if (u < 0.6) { const lat = side * (6.0 + r() * 0.6), gy = groundY(i, lat); putM(coolers, lat, gy, h + r() * 0.6, 1, 1, 1, (r() - 0.5) * 2); coolerC.push(COOL[Math.floor(r() * COOL.length)]); }
+            else if (u < 0.8) { const lat = side * (9.6 + r() * 1.5), gy = groundY(i, lat); putM(bikes, lat, gy, h + (r() - 0.5) * 0.5, 1, 1, 1); bikeC.push(COOL[Math.floor(r() * COOL.length)]); }
+          }
           if (eventZ && i % 7 === 3) for (const side of [-1, 1]) if (r() < 0.6) { const lat = side * (4.6 + r() * 0.5), gy = groundY(i, lat); putM(fpoles, lat, gy, 0, 1, 3.4, 1); putM(fflags, lat, gy, h + (side < 0 ? Math.PI : 0), 1, 1, 1); fflagC.push(TENT[Math.floor(r() * TENT.length)]); }
           if ([40, 85].some(x => Math.abs(di - x) < STEP / 2 || Math.abs(di - (D - x)) < STEP / 2)) { // guirlande de fanions d'un côté à l'autre
             for (const side of [-1, 1]) { const gy = groundY(i, side * 4.8); putM(poles, side * 4.8, gy, 0, 1.3, 4.6, 1.3); }
@@ -497,6 +508,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       inst(houseGeo, mHouse, houses, houseC); inst(baseGeo, mBase, houses); inst(roofGeo, mRoof, houses, roofC); inst(doorGeo, mDoor, houses, doorC); inst(winGeo, mWin, houses); inst(winGeo2, mWin, houses); inst(shutGeo, mDoor, houses, shutC.filter((_, k) => k % 2 === 0)); inst(shutGeo2, mDoor, houses, shutC.filter((_, k) => k % 2 === 1)); inst(chimGeo, mChim, chims, null, 0, 'd');
       inst(wallGeo, mRail, rails); inst(poleGeo, mPole, poles); inst(lampGeo, mLamp, lamps); inst(penGeo, mPen, pens, penC, 0, 'd');
       inst(tlegGeo, mMetal, tlegs); inst(troofGeo, mTent, troofs, troofC); inst(tableGeo, mTable, tables); inst(tskirtGeo, mSkirt, tables); inst(jugGeo, mJug, jugs, jugC, 0, 'd'); inst(fpoleGeo, mMetal, fpoles); inst(fflagGeo, mTent, fflags, fflagC, 0.6);
+      inst(baleGeo, mBale, bales); inst(coolerGeo, mJug, coolers, coolerC, 0, 'd'); inst(lidGeo, mLid, coolers, null, 0, 'd'); inst(wheelA, mDark, bikes, null, 0, 'd'); inst(wheelB, mDark, bikes, null, 0, 'd'); inst(frameGeo, mJug, bikes, bikeC, 0, 'd'); inst(postGeo2, mDark, bikes, null, 0, 'd'); inst(barGeo, mDark, bikes, null, 0, 'd');
       inst(cypGeo, mCyp, cyps, cypC, 0.2); inst(oliveTrunkGeo, mOliveT, olives); inst(oliveCrownGeo, mOlive, olives, oliveC, 0.25); inst(lavGeo, mLav, lavs, lavC, 0, 'd');
       inst(rockGeo, mRock, pebbles, pebC, 0, 'd'); inst(rootGeo, mRoot, roots, null, 0, 'd');
       inst(rockGeo, mRock, rocks, rockC); inst(bushGeo, mBush, bushes, bushC, 2.5, 'd'); inst(grassGeo, mGrass, grass, grassC, 14, 'd'); inst(flowerGeo, mFlower, flowers, flowC, 12, 'd'); inst(logGeo, mLog, logs, null, 0, 'd');

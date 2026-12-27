@@ -207,8 +207,8 @@ export function addCrowd(world, W) {
   const spots = [], r = (s => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)) >>> 0) / 4294967296)(Math.floor(D) || 7);
   const groundY = (x, z, p) => loop ? (world.hAt ? world.hAt(x, z) : 0) : p.y;
   const ring = (d, n, kind) => { // foule de part et d'autre, en rangées
-    for (const sd of [-1, 1]) for (let k = 0; k < n; k++) { const row = k % 3, dd = d - 10 + (k / n) * 22 + (r() - 0.5) * 1.2, p = world.at(dd), lat = sd * (HW + 1.6 + row * 0.9 + r() * 0.3);
-      const x = p.x + Math.cos(p.h) * lat, z = p.z - Math.sin(p.h) * lat; spots.push({ x, y: groundY(x, z, p), z, face: p.h + (sd > 0 ? -Math.PI / 2 : Math.PI / 2), kind, d: dd, ph: r() * 6.28, sp: 4 + r() * 4, c: r() }); }
+    for (const sd of [-1, 1]) { let g0 = d - 10; for (let k = 0; k < n; k++) { if (r() < 0.3) g0 += 1.5 + r() * 2.5; const row = Math.floor(r() * 3), dd = Math.min(d + 14, g0 + (k / n) * 16 + (r() - 0.5) * 1.6), p = world.at(dd), lat = sd * (HW + 1.5 + row * 0.8 + r() * 0.5); // petits groupes, pas des rangées droites
+      const x = p.x + Math.cos(p.h) * lat, z = p.z - Math.sin(p.h) * lat; spots.push({ x, y: groundY(x, z, p), z, face: p.h + (sd > 0 ? -Math.PI / 2 : Math.PI / 2) + (r() - 0.5) * 0.7, kind, d: dd, ph: r() * 6.28, sp: 4 + r() * 4, c: r(), sc: 0.84 + r() * 0.28, hat: kind === 'fan' ? Math.floor(r() * 3) : 1, hc: r(), lc: r() }); } }
   };
   ring(0, 26, 'fan'); if (!loop) ring(D, 26, 'fan');
   if (!loop && D > 600) for (const x of [32, 62, 92]) { ring(x, 14, 'fan'); ring(D - x, 14, 'fan'); ring(x + 8, 3, 'aid'); ring(D - x - 8, 3, 'aid'); } // la foule et les bénévoles tout le long de la clairière de départ et d'arrivée
@@ -225,31 +225,37 @@ export function addCrowd(world, W) {
   arm.translate(0, 0.25, 0); // pivot à l'épaule
   const std = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
   const mk = (g, m) => { const im = new THREE.InstancedMesh(g, m, N); im.userData.noSettle = true; im.frustumCulled = false; W.add(im); return im; };
-  const B = mk(body, std(0xffffff)), Lg = mk(legs, std(0x2b3440)), Hd = mk(head, std(0xd9ad8c)), A1 = mk(arm, std(0xffffff)), A2 = mk(arm, std(0xffffff));
+  const hatG = new THREE.SphereGeometry(0.142, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), brimG = new THREE.BoxGeometry(0.2, 0.02, 0.16); brimG.translate(0, 0.0, 0.13);
+  const B = mk(body, std(0xffffff)), Lg = mk(legs, std(0xffffff)), Hd = mk(head, std(0xffffff)), A1 = mk(arm, std(0xffffff)), A2 = mk(arm, std(0xffffff)), Ht = mk(hatG, std(0xffffff)), Br = mk(brimG, std(0xffffff));
   const SH = ['#e74c3c', '#3498db', '#f1c40f', '#2ecc71', '#9b59b6', '#e67e22', '#1abc9c', '#ecf0f1', '#34495e', '#ff6b9a'].map(c => new THREE.Color(c)), VEST = new THREE.Color('#ff7a1a'), AID = new THREE.Color('#1f6fb2');
-  spots.forEach((s, i) => { const c = s.kind === 'vol' ? VEST : s.kind === 'aid' ? AID : SH[Math.floor(s.c * SH.length)]; B.setColorAt(i, c); A1.setColorAt(i, c); A2.setColorAt(i, c); });
-  const crowd = { spots, B, Lg, Hd, A1, A2, t: 0 };
+  const PANTS = ['#2b3440', '#3b5578', '#7a6a4f', '#1c1c1c', '#5a6b4a'].map(c => new THREE.Color(c)), SKIN = ['#e8c09c', '#d9ad8c', '#b8865e', '#8d5e3c', '#f0d0b0'].map(c => new THREE.Color(c)), HAIR = ['#2a1d14', '#14110f', '#6b4a2b', '#b48a4f', '#9a9a9a'].map(c => new THREE.Color(c));
+  spots.forEach((s, i) => { const c = s.kind === 'vol' ? VEST : s.kind === 'aid' ? AID : SH[Math.floor(s.c * SH.length)]; B.setColorAt(i, c); A1.setColorAt(i, c); A2.setColorAt(i, c);
+    Lg.setColorAt(i, PANTS[Math.floor(s.lc * PANTS.length) % PANTS.length]); Hd.setColorAt(i, SKIN[Math.floor(s.ph * 7) % SKIN.length]);
+    const hc = s.hat === 0 ? HAIR[Math.floor(s.hc * HAIR.length) % HAIR.length] : s.kind !== 'fan' ? c : SH[Math.floor(s.hc * SH.length) % SH.length]; Ht.setColorAt(i, hc); Br.setColorAt(i, hc); });
+  const crowd = { spots, B, Lg, Hd, A1, A2, Ht, Br, t: 0 };
   crowdPose(crowd, 0, null, true);
   world.crowd = crowd; return crowd;
 }
 const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _E = new THREE.Euler(), _P = new THREE.Vector3(), _S = new THREE.Vector3(1, 1, 1), _O = new THREE.Vector3();
 function crowdPose(C, t, cam, all) {
-  const { spots, B, Lg, Hd, A1, A2 } = C;
+  const { spots, B, Lg, Hd, A1, A2, Ht, Br } = C;
   spots.forEach((s, i) => {
     if (!all && cam && (s.x - cam.x) ** 2 + (s.z - cam.z) ** 2 > 6400) return; // seulement près de la caméra
     const cheer = s.kind !== 'vol', bob = cheer ? Math.max(0, Math.sin(t * s.sp + s.ph)) * 0.08 : 0;
     _E.set(0, s.face, 0); _Q.setFromEuler(_E);
-    const put = (im, y, ex) => { _P.set(s.x, s.y + y + bob, s.z); im.setMatrixAt(i, _M.compose(_P, _Q, _S)); };
-    put(Lg, 0.38, 0); put(B, 0.98, 0); put(Hd, 1.52, 0);
+    const k = s.sc || 1; _S.setScalar(k);
+    const put = (im, y, ex) => { _P.set(s.x, s.y + y * k + bob, s.z); im.setMatrixAt(i, _M.compose(_P, _Q, _S)); };
+    put(Lg, 0.38, 0); put(B, 0.98, 0); put(Hd, 1.52, 0); put(Ht, s.hat === 2 ? 1.55 : 1.56, 0); // cheveux, casquette ou tuque
+    if (s.hat === 1) put(Br, 1.57, 0); else { _S.setScalar(0); put(Br, 1.57, 0); _S.setScalar(k); }
     for (const [im, side] of [[A1, -1], [A2, 1]]) { // bras : applaudir au-dessus de la tête, ou faire signe dans le virage
       let rz, rx;
       // angle autour de l'axe avant : 0 = bras levé, π = bras le long du corps ; vers l'extérieur = -side
       if (s.kind === 'vol') { rz = side === s.turn ? -side * (0.9 + Math.sin(t * s.sp + s.ph) * 0.55) : Math.PI + side * 0.12; rx = 0; }
       else { const clap = Math.sin(t * s.sp * 1.6 + s.ph); rz = s.c > 0.5 ? -side * (0.15 + 0.3 * (0.5 + 0.5 * clap)) : Math.PI - side * (0.9 + 0.5 * (0.5 + 0.5 * clap)); rx = s.c > 0.5 ? -0.15 : -0.6; } // les uns lèvent les bras, les autres applaudissent devant eux
       _E.set(rx, s.face, rz, 'YXZ'); const q = new THREE.Quaternion().setFromEuler(_E);
-      _O.set(side * 0.23, 0, 0).applyQuaternion(_Q); _P.set(s.x + _O.x, s.y + 1.25 + bob, s.z + _O.z); im.setMatrixAt(i, _M.compose(_P, q, _S));
+      _O.set(side * 0.23 * k, 0, 0).applyQuaternion(_Q); _P.set(s.x + _O.x, s.y + 1.25 * k + bob, s.z + _O.z); im.setMatrixAt(i, _M.compose(_P, q, _S));
     }
   });
-  for (const im of [B, Lg, Hd, A1, A2]) im.instanceMatrix.needsUpdate = true;
+  _S.setScalar(1); for (const im of [B, Lg, Hd, A1, A2, Ht, Br]) im.instanceMatrix.needsUpdate = true;
 }
 export function crowdFrame(world, dt) { const C = world.crowd; if (!C) return; C.t += dt; C.n = (C.n || 0) + 1; if (C.n % 2) return; crowdPose(C, C.t, world.camera.position, false); }
