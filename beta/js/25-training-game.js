@@ -73,7 +73,7 @@ function musPRs(e, L) { // exercices où cette séance bat ta meilleure charge (
 
 /* ---------- Tes stats de coureur : 6 dernières semaines, les plus récentes comptent plus ---------- */
 const CMSTAT = { g: ['🧗', 'Grimpe', 'moins d\'énergie dépensée en montée'], v: ['⚡', 'Vitesse', 'attaques moins coûteuses'], e: ['🌲', 'Endurance', 'moins d\'énergie dépensée sur le plat'], p: ['💪', 'Puissance', 'récupération d\'énergie plus rapide'] };
-const CMSTATK = { cotes: 'g', vallons: 'g', fract: 'v', seuil: 'v', test: 'v', facile: 'e', longue: 'e' };
+const CMSTATK = { cotes: 'g', vallons: 'g', rando: 'g', fract: 'v', seuil: 'v', allure: 'v', test: 'v', facile: 'e', longue: 'e', dosados: 'e' };
 let CMSTMEMO = null;
 function cmStats() {
   const h = store.get('history', []) || [], L = safe2(() => musLog()) || [], key = (h[0] && h[0].date) + ':' + h.length + ':' + (L[0] && L[0].date) + ':' + L.length + ':' + new Date().toDateString();

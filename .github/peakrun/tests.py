@@ -179,6 +179,9 @@ def anglais(b):
     cacher = "document.querySelectorAll('.sheet').forEach(s => s.classList.add('hide'))"
     for tab in ['car', 'prog', 'lib', 'race', 'set', 'mus']:
         pg.evaluate(f"goTab('{tab}')"); pg.wait_for_timeout(300); snap(tab)
+    for le in ['dur', 'facile']: # cases de la carte après une séance dure ou facile (messages d'équilibre)
+        ids = pg.evaluate(f"(() => {{ const C = crGet(), M = crMap(C); M.lastEff = '{le}'; crSave(C); return M.cols.flat().filter(n => ['run', 'mus', 'test'].includes(n.t)).map(n => n.id).slice(0, 8); }})()")
+        for i in ids: pg.evaluate(f"crMapFocus = '{i}'; crMapRefresh(); goTab('car')"); snap('carte ' + le)
     for js, tag in [('openQuest(PID)', 'profil'), ("document.getElementById('welcomeSheet').classList.remove('hide')", 'accueil'), ('showTmCompat()', 'appareils'), ('openConn()', 'connexion')]:
         pg.evaluate(cacher); pg.evaluate(js); pg.wait_for_timeout(300); snap(tag)
     for i in pg.evaluate('Object.keys(MX)'):
