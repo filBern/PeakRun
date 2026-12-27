@@ -343,7 +343,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       const RW = 12; // transitions douces sur une cinquantaine de mètres
       for (let i = 0; i < P.n; i++) { let f = 0, pl = 0, vl = 0, c = 0; for (let k = -RW; k <= RW; k++) { const j = Math.min(P.n - 1, Math.max(0, i + k)); const t = raw[j]; if (t === 0) f++; else if (t === 1) pl++; else vl++; c++; } ZF[i] = f / c; ZP[i] = pl / c; ZV[i] = vl / c; } }
     this.zones = { ZF, ZP, ZV }; this.laneK = road ? 1 : 0.5;
-    const flatK = i => 1 - 0.55 * ZP[i] - 0.75 * ZV[i], HWat = i => HW * (road ? 1 : 1 + 1.1 * ZV[i] + 0.25 * ZP[i]);
+    const flatK = i => 1 - 0.55 * ZP[i] - 0.75 * ZV[i], HWat = i => HW * (road ? 1 : 1 + 1.6 * ZV[i] + 0.25 * ZP[i]);
     // végétation : sapins à trois étages, bouleaux à écorce rayée, roches, buissons, herbes, fleurs, troncs tombés
     const trunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1.6, 7); trunkGeo.translate(0, 0.8, 0);
     const tierGeo = [(() => { // sapin moelleux : trois étages arrondis d'une seule pièce
@@ -368,6 +368,14 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     const wallGeo = new THREE.BoxGeometry(0.5, 1, 1); wallGeo.translate(0, 0.5, 0);
     const poleGeo = new THREE.CylinderGeometry(0.05, 0.07, 1, 6); poleGeo.translate(0, 0.5, 0);
     const lampGeo = new THREE.SphereGeometry(0.2, 10, 8);
+    const tlegGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 5); tlegGeo.translate(0, 0.5, 0);
+    const troofGeo = new THREE.ConeGeometry(2.15, 0.75, 4, 1); troofGeo.translate(0, 2.5, 0);
+    const tableGeo = new THREE.BoxGeometry(0.75, 0.06, 2.4); tableGeo.translate(0, 0.75, 0); const tskirtGeo = new THREE.BoxGeometry(0.04, 0.55, 2.4); tskirtGeo.translate(-0.36, 0.48, 0);
+    const jugGeo = new THREE.CylinderGeometry(0.11, 0.12, 0.34, 8); jugGeo.translate(0, 0.17, 0);
+    const fpoleGeo = new THREE.CylinderGeometry(0.03, 0.03, 1, 5); fpoleGeo.translate(0, 0.5, 0);
+    const fflagGeo = (() => { const g = new THREE.BufferGeometry(), P2 = []; const pts = [[0, 1.1], [0, 3.4], [0.55, 3.25], [0.62, 2.6], [0.45, 1.6]]; for (let k = 1; k < pts.length - 1; k++) P2.push(0, pts[0][1], 0, pts[k][0], pts[k][1], 0, pts[k + 1][0], pts[k + 1][1], 0); g.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g.computeVertexNormals(); return g; })(); // drapeau-plume
+    const TENT = [0xe8762c, 0x2f8f8a, 0xf2efe6, 0xd94f3d, 0x3b6fb0].map(c => new THREE.Color(c)), JUG = [0x3b8fd9, 0xf2a13a, 0xe8e8e8].map(c => new THREE.Color(c));
+    const mTent = toon({ color: 0xffffff, side: THREE.DoubleSide }), mMetal = toon({ color: 0xb9bec4 }), mTable = toon({ color: 0xece8de }), mSkirt = toon({ color: 0x2f8f8a }), mJug = toon({ color: 0xffffff });
     const penGeo = new THREE.BufferGeometry(); penGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.17, 0, 0, 0.17, 0, 0, 0, -0.38, 0], 3)); penGeo.computeVertexNormals();
     const cypGeo = new THREE.SphereGeometry(1, 10, 8); cypGeo.translate(0, 1, 0); // cyprès : fuseau étiré par instance
     const oliveTrunkGeo = new THREE.CylinderGeometry(0.16, 0.28, 1.6, 6); oliveTrunkGeo.translate(0, 0.8, 0);
@@ -395,7 +403,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     const gMat = toon({ vertexColors: true, map: win ? texSnow() : texGrass() }), tMat = toon({ color: trailCol, map: texDirt() });
     const vMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(trailCol).multiplyScalar(0.88), map: texDirt(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     const c0 = new THREE.Color(groundCol[0]), c1 = new THREE.Color(groundCol[1]);
-    const cF0 = new THREE.Color(win ? 0xe9eef2 : 0x4e8a38), cF1 = new THREE.Color(win ? 0xd6dee5 : 0x437c31), cP0 = new THREE.Color(win ? 0xb9bfc4 : 0x8d8b7e), cP1 = new THREE.Color(win ? 0xd9dfe4 : 0x77786e), cV0 = new THREE.Color(win ? 0xf4f7fa : 0xa39a5c), cV1 = new THREE.Color(win ? 0xe6ecf0 : 0x968d52), cT = new THREE.Color();
+    const cF0 = new THREE.Color(win ? 0xe9eef2 : 0x4e8a38), cF1 = new THREE.Color(win ? 0xd6dee5 : 0x437c31), cP0 = new THREE.Color(win ? 0xb9bfc4 : 0x8d8b7e), cP1 = new THREE.Color(win ? 0xd9dfe4 : 0x77786e), cV0 = new THREE.Color(win ? 0xf4f7fa : 0x6ea044), cV1 = new THREE.Color(win ? 0xe6ecf0 : 0x86a24e), cT = new THREE.Color();
     for (let a = 0; a < P.n - 1; a += CH) {
       const b = Math.min(P.n - 1, a + CH), grp = new THREE.Group();
       // sol
@@ -426,7 +434,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
         const vg = new THREE.BufferGeometry(); vg.setAttribute('position', new THREE.Float32BufferAttribute(vpos, 3)); vg.setAttribute('uv', new THREE.Float32BufferAttribute(vuv, 2)); vg.setAttribute('color', new THREE.Float32BufferAttribute(vcol, 4)); vg.setIndex(vidx); vg.computeVertexNormals();
         const verge = new THREE.Mesh(vg, vMat); verge.renderOrder = 1; grp.add(verge); }
       // arbres et petits décors
-      const firs = [], birches = [], firC = [], leafC = [], rocks = [], rockC = [], bushes = [], bushC = [], grass = [], grassC = [], flowers = [], flowC = [], logs = [], houses = [], houseC = [], roofC = [], chims = [], pebbles = [], pebC = [], roots = [], posts = [], rails = [], poles = [], lamps = [], pens = [], penC = [], shutC = [], doorC = [], cyps = [], cypC = [], olives = [], oliveC = [], lavs = [], lavC = [];
+      const firs = [], birches = [], firC = [], leafC = [], rocks = [], rockC = [], bushes = [], bushC = [], grass = [], grassC = [], flowers = [], flowC = [], logs = [], houses = [], houseC = [], roofC = [], chims = [], pebbles = [], pebC = [], roots = [], posts = [], rails = [], poles = [], lamps = [], pens = [], penC = [], shutC = [], doorC = [], cyps = [], cypC = [], olives = [], oliveC = [], lavs = [], lavC = [], tlegs = [], troofs = [], troofC = [], tables = [], jugs = [], jugC = [], fpoles = [], fflags = [], fflagC = [];
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
       const groundY = (i, lat) => { const far = Math.abs(lat); const jj = LAT.findIndex(l => l >= lat); return P.y[i] - 0.1 + (far > EDGE ? (nz(i, Math.max(0, jj)) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * 0.85 * flatK(i) : 0); };
       const place = (arr, i, lat, jit, s2, sy, rot) => { const h = P.h[i]; v.set(P.x[i] + Math.cos(h) * lat + (r() - 0.5) * jit, groundY(i, lat), P.z[i] - Math.sin(h) * lat + (r() - 0.5) * jit); q.setFromAxisAngle(UP, rot == null ? r() * 6.28 : rot); sc.set(s2, sy, s2); m4.compose(v, q, sc); arr.push(m4.clone()); };
@@ -434,10 +442,10 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       for (let i = a; i < b; i += 1) {
         const zf = ZF[i], zp = ZP[i], zv = ZV[i], HW = HWat(i);
         // forêt dense : plus d'arbres, plus près du sentier ; plateau : quelques arbres rabougris ; village : arbres seulement au loin
-        const tries = 3 + Math.round((hq ? 8 : 5) * zf), pT = zv > 0.5 ? 0.3 : (0.2 + 0.74 * zf) * (1 - 0.88 * zp);
+        const tries = 3 + Math.round((hq ? 8 : 5) * Math.max(zf, zv * 0.6)), pT = zv > 0.5 ? 0.85 : (0.2 + 0.74 * zf) * (1 - 0.88 * zp);
         for (let s = 0; s < tries; s++) {
           if (r() > pT) continue;
-          const side = r() < 0.5 ? -1 : 1, lat = side * (zv > 0.5 ? 30 + r() * 22 : zp > 0.5 ? minLat + 6 + r() * 40 : HW + 1.2 + Math.pow(r(), 2.3) * 36); // la forêt vient jusqu'au bord du sentier
+          const side = r() < 0.5 ? -1 : 1, lat = side * (zv > 0.5 ? 15 + Math.pow(r(), 1.6) * 30 : zp > 0.5 ? minLat + 6 + r() * 40 : HW + 1.2 + Math.pow(r(), 2.3) * 36); // la forêt vient jusqu'au bord du sentier
           const near = Math.abs(lat) < HW + 4.5; let s2 = zp > 0.5 ? 0.5 + r() * 0.45 : 0.7 + r() * 0.95, birch = r() >= (near ? 0.45 : zf > 0.5 ? 0.8 : 0.7), sy = s2 * (0.85 + r() * 0.5);
           if (!birch && near) { s2 = Math.min(s2, (Math.abs(lat) - HW - 0.35) / 1.6); if (s2 < 0.5) { birch = true; s2 = 0.75 + r() * 0.4; } else sy = s2 * (1 + r() * 0.5); }
           if (birch && near) sy = Math.max(sy, 1.15 * s2 + 0.25); // feuillus près du sentier : tronc haut, la voûte passe au-dessus des coureurs
@@ -452,30 +460,17 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
           rockC.push(pick(ROCK, r()).multiplyScalar(0.8 + r() * 0.35));
         }
         // village : maisons de bois de chaque côté, face au sentier
-        // village : maisons provençales en retrait, murets de pierre sèche, cyprès, oliviers, rangs de lavande, lampadaires, fanions
+        // départ et arrivée : grande clairière en forêt aménagée comme un gros ravito de trail (tentes, tables, drapeaux, foule)
         if (zv > 0.85) {
-          const di = i * STEP, D = this.course.D, h = P.h[i], nearArch = di < 22 || di > D - 22;
+          const di = i * STEP, D = this.course.D, h = P.h[i], nearArch = di < 22 || di > D - 22, eventZ = (di > 14 && di < 115) || (di > D - 115 && di < D - 14);
           const putM = (arr, lat, y, rot, sx, sy, sz, dz = 0) => { v.set(P.x[i] + Math.cos(h) * lat + Math.sin(h) * dz, y, P.z[i] - Math.sin(h) * lat + Math.cos(h) * dz); q.setFromAxisAngle(UP, rot); sc.set(sx, sy, sz); m4.compose(v, q, sc); arr.push(m4.clone()); };
-          if (i % 4 === 0) for (const side of [-1, 1]) {
-            const rows = [[10.5 + r() * 4, 0.66], [20 + r() * 7, 0.42]];
-            for (const [L, pr] of rows) {
-              if (r() > pr) { // pas de maison ici : un olivier ou une paire de cyprès
-                if (L < 18) { const lat = side * (11 + r() * 6); if (r() < 0.5) { place(olives, i, lat, 2, 0.8 + r() * 0.5, 0.8 + r() * 0.4); oliveC.push(new THREE.Color(0x8c9a6c).multiplyScalar(0.9 + r() * 0.2)); } else for (const dz of [0, 2.2]) { putM(cyps, lat, groundY(i, lat), 0, 0.55 + r() * 0.15, 3 + r() * 1.4, 0.55 + r() * 0.15, dz); cypC.push(new THREE.Color(0x2f4a2c).multiplyScalar(0.85 + r() * 0.3)); } }
-                continue; }
-              const lat = side * L, hw = 4.5 + r() * 1.8, hl = 6 + r() * 3, hh = 2.8 + r() * 1.6, rot = h + (side < 0 ? Math.PI : 0) + (r() - 0.5) * 0.24, gy = groundY(i, lat) - 0.05, sh = SHUT[Math.floor(r() * SHUT.length)];
-              putM(houses, lat, gy, rot, hw, hh, hl); houseC.push(pick(HOUSE, r()).multiplyScalar(0.94 + r() * 0.1)); roofC.push(pick(ROOF, r())); shutC.push(sh, sh); doorC.push(sh.clone().multiplyScalar(0.85));
-              if (r() < 0.3) { const cv = new THREE.Vector3((r() - 0.5) * hw * 0.3, gy + hh * 1.08, hl * 0.3).applyAxisAngle(UP, rot); cv.x += P.x[i] + Math.cos(h) * lat; cv.z += P.z[i] - Math.sin(h) * lat; q.setFromAxisAngle(UP, rot); sc.set(0.5, hh * 0.35, 0.5); m4.compose(cv, q, sc); chims.push(m4.clone()); }
-              if (L < 18 && r() < 0.55) { const lat2 = side * (L - hw / 2 - 1.2), dz = (r() < 0.5 ? -1 : 1) * hl * 0.6; putM(cyps, lat2, groundY(i, lat2), 0, 0.55, 3.4 + r() * 1.2, 0.55, dz); cypC.push(new THREE.Color(0x2f4a2c).multiplyScalar(0.85 + r() * 0.3)); }
-            }
+          if (eventZ && i % 5 === 0) for (const side of [-1, 1]) { // tente de ravito : quatre pieds, toit pyramidal, table de verres et de cruches devant
+            if (r() < 0.25) continue; const lat = side * (7.4 + r() * 1.2), gy = groundY(i, lat), tc = TENT[Math.floor(r() * TENT.length)];
+            for (const [a2, b2] of [[-1.45, -1.45], [1.45, -1.45], [-1.45, 1.45], [1.45, 1.45]]) putM(tlegs, lat + a2, gy, 0, 1, 2.15, 1, b2);
+            putM(troofs, lat, gy, h + Math.PI / 4, 1, 1, 1); troofC.push(tc);
+            const tl = lat - side * 1.0; putM(tables, tl, gy, h, 1, 1, 1); for (let k = 0; k < 4; k++) { putM(jugs, tl, gy + 0.79, 0, 1, 1, 1, -0.9 + k * 0.6); jugC.push(JUG[k % JUG.length]); }
           }
-          if (!nearArch) for (const side of [-1, 1]) { // muret de pierre sèche (quelques ouvertures)
-            if (r() < 0.1) continue; const lat = side * 6.4, gy = groundY(i, lat);
-            putM(rails, lat, gy - 0.05, h, 1, 0.65 + 0.08 * Math.sin(i * 0.9), STEP * 1.02, STEP / 2);
-          }
-          if (!nearArch && (i >> 3) % 3 === 1) for (const side of [-1, 1]) for (let row = 0; row < 3; row++) { // rangs de lavande entre le muret et les maisons
-            const lat = side * (7.6 + row * 0.9); for (const dz of [0, 1.3, 2.6]) { putM(lavs, lat, groundY(i, lat), r() * 6, 1 + r() * 0.2, 1, 1 + r() * 0.2, dz); lavC.push(LAV[Math.floor(r() * LAV.length)]); }
-          }
-          if (i % 8 === 4 && !nearArch) { const side = (i / 8) % 2 < 1 ? 1 : -1, lat = side * 5.3, gy = groundY(i, lat); putM(poles, lat, gy, 0, 1, 3.3, 1); putM(lamps, lat, gy + 3.35, 0, 1, 1, 1); }
+          if (eventZ && i % 7 === 3) for (const side of [-1, 1]) if (r() < 0.6) { const lat = side * (4.6 + r() * 0.5), gy = groundY(i, lat); putM(fpoles, lat, gy, 0, 1, 3.4, 1); putM(fflags, lat, gy, h + (side < 0 ? Math.PI : 0), 1, 1, 1); fflagC.push(TENT[Math.floor(r() * TENT.length)]); }
           if ([40, 85].some(x => Math.abs(di - x) < STEP / 2 || Math.abs(di - (D - x)) < STEP / 2)) { // guirlande de fanions d'un côté à l'autre
             for (const side of [-1, 1]) { const gy = groundY(i, side * 4.8); putM(poles, side * 4.8, gy, 0, 1.3, 4.6, 1.3); }
             for (let k = 0; k < 15; k++) { const t = k / 14, lat = -4.6 + t * 9.2; putM(pens, lat, P.y[i] + 4.35 - 0.55 * (1 - Math.pow(2 * t - 1, 2)), h, 1, 1, 1); penC.push(PEN[k % PEN.length]); }
@@ -501,6 +496,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       inst(firFarGeo, mCone, firs, firC.map(c => c.clone().multiplyScalar(1.07)), 0, 'f'); inst(birchFarGeo, mBirch, birches, null, 0, 'f'); inst(crownFarGeo, mLeaf, birches, leafC, 0, 'f');
       inst(houseGeo, mHouse, houses, houseC); inst(baseGeo, mBase, houses); inst(roofGeo, mRoof, houses, roofC); inst(doorGeo, mDoor, houses, doorC); inst(winGeo, mWin, houses); inst(winGeo2, mWin, houses); inst(shutGeo, mDoor, houses, shutC.filter((_, k) => k % 2 === 0)); inst(shutGeo2, mDoor, houses, shutC.filter((_, k) => k % 2 === 1)); inst(chimGeo, mChim, chims, null, 0, 'd');
       inst(wallGeo, mRail, rails); inst(poleGeo, mPole, poles); inst(lampGeo, mLamp, lamps); inst(penGeo, mPen, pens, penC, 0, 'd');
+      inst(tlegGeo, mMetal, tlegs); inst(troofGeo, mTent, troofs, troofC); inst(tableGeo, mTable, tables); inst(tskirtGeo, mSkirt, tables); inst(jugGeo, mJug, jugs, jugC, 0, 'd'); inst(fpoleGeo, mMetal, fpoles); inst(fflagGeo, mTent, fflags, fflagC, 0.6);
       inst(cypGeo, mCyp, cyps, cypC, 0.2); inst(oliveTrunkGeo, mOliveT, olives); inst(oliveCrownGeo, mOlive, olives, oliveC, 0.25); inst(lavGeo, mLav, lavs, lavC, 0, 'd');
       inst(rockGeo, mRock, pebbles, pebC, 0, 'd'); inst(rootGeo, mRoot, roots, null, 0, 'd');
       inst(rockGeo, mRock, rocks, rockC); inst(bushGeo, mBush, bushes, bushC, 2.5, 'd'); inst(grassGeo, mGrass, grass, grassC, 14, 'd'); inst(flowerGeo, mFlower, flowers, flowC, 12, 'd'); inst(logGeo, mLog, logs, null, 0, 'd');

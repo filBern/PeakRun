@@ -211,6 +211,7 @@ export function addCrowd(world, W) {
       const x = p.x + Math.cos(p.h) * lat, z = p.z - Math.sin(p.h) * lat; spots.push({ x, y: groundY(x, z, p), z, face: p.h + (sd > 0 ? -Math.PI / 2 : Math.PI / 2), kind, d: dd, ph: r() * 6.28, sp: 4 + r() * 4, c: r() }); }
   };
   ring(0, 26, 'fan'); if (!loop) ring(D, 26, 'fan');
+  if (!loop && D > 600) for (const x of [32, 62, 92]) { ring(x, 14, 'fan'); ring(D - x, 14, 'fan'); ring(x + 8, 3, 'aid'); ring(D - x - 8, 3, 'aid'); } // la foule et les bénévoles tout le long de la clairière de départ et d'arrivée
   for (const d of (world.course.ravitos || [])) ring(d + 3, 4, 'aid');
   // bénévoles dans les virages serrés (au moins 150 m entre deux)
   let last = -1e9; const step = 10;
