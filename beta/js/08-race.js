@@ -42,7 +42,7 @@ function wxFactor(wx) { // ralentissement des CPU (pas du joueur)
 const wxTxt = wx => wx ? WX_SKY[wx.sky][0] + ' ' + WX_SKY[wx.sky][1] + ' · ' + WX_TOD[wx.tod][0] + ' ' + WX_TOD[wx.tod][1] : '';
 function arenaLoader(c) { // écran de chargement pendant la construction de la carte
   const V = MAPV[c.mapV] || MAPV.fete, el = document.createElement('div'); el.id = 'aLoad';
-  const tips = ['Les descentes restent à 0 % sur le tapis : profites-en pour relâcher.', 'Touche l\'écran pendant la vue d\'ensemble pour l\'abréger.', 'Le bouton STOP du tapis marche toujours, même si l\'app décroche.', 'Dans les rampes enchaînées, garde de la marge pour la dernière.'];
+  const tips = ['Les descentes restent à 0 % sur le tapis : profites-en pour relâcher.', 'Le bouton STOP du tapis marche toujours, même si l\'app décroche.', 'Dans les rampes enchaînées, garde de la marge pour la dernière.'];
   el.innerHTML = `<div class="ldIn"><svg viewBox="0 0 64 64" width="56" height="56"><path d="M32 5 61 58H3Z" fill="#d6f36b"/><path d="M12 58 28 30l6 9 7-12 15 31Z" fill="#13251c"/><path d="M28 30l-4 7 4-2 3 3Z" fill="#f1efe4"/></svg>
     <div class="ldK">Préparation du circuit</div><div class="ldT">${esc(V.nm.replace(/^\S+\s/, ''))}<span>.</span></div>
     <div class="ldS">${c.laps > 1 ? c.laps + ' tours de ' + fmt1(toDisp(c.lapLen / 1000)) + ' ' + uD() : '1 grand tour de ' + fmt1(toDisp(c.D / 1000)) + ' ' + uD()} · ${Math.round(c.dplus)} m D+${c.stairs > 1 ? ' · jusqu\'à ' + c.stairs + ' rampes enchaînées' : ''}</div>
@@ -62,7 +62,6 @@ async function openArena(course, runners, focus, mode, wx) {
   try { arena.world.setCourse(course); } catch (e) { if (ld) ld.remove(); throw e; }
   arena.world.setRunners(runners); arena.world.update([{ id: focus, d: 0, v: 0 }], focus);
   if (ld) { await new Promise(ok => setTimeout(ok, Math.max(0, 1100 - (performance.now() - t0)))); ld.classList.add('out'); setTimeout(() => ld.remove(), 600); }
-  if (course.loop) arena.world.intro(4500); // vue d'ensemble du circuit, puis zoom vers toi
   arena.open = true; arena.mode = mode; arena.course = course;
   drawStrip(course); safe(drawMiniMap);
   $('aResults').classList.add('hide'); $('aCount').classList.add('hide'); $('aNext').classList.add('hide');

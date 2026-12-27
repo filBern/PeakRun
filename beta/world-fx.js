@@ -53,9 +53,9 @@ class CinePass extends Pass {
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.quad.render(renderer);
   }
 }
-const VIGNETTE = { uniforms: { tDiffuse: { value: null }, uV: { value: 0.32 } },
+const VIGNETTE = { uniforms: { tDiffuse: { value: null }, uV: { value: 0.32 }, uSh: { value: new THREE.Vector3() }, uHi: { value: new THREE.Vector3() }, uSat: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: 'uniform sampler2D tDiffuse; uniform float uV; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 d = vUv - 0.5; c.rgb *= 1.0 - uV * smoothstep(0.25, 0.85, dot(d, d) * 2.2); gl_FragColor = c; }' };
+  fragmentShader: 'uniform sampler2D tDiffuse; uniform float uV; uniform vec3 uSh; uniform vec3 uHi; uniform float uSat; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.299, 0.587, 0.114)); c.rgb = mix(vec3(l), c.rgb, uSat); c.rgb += uSh * (1.0 - smoothstep(0.0, 0.55, l)) + uHi * smoothstep(0.45, 1.0, l); vec2 d = vUv - 0.5; c.rgb *= 1.0 - uV * smoothstep(0.25, 0.85, dot(d, d) * 2.2); gl_FragColor = c; }' };
 class VignettePass extends Pass {
   constructor(v) { super(); this.mat = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(VIGNETTE.uniforms), vertexShader: VIGNETTE.vertexShader, fragmentShader: VIGNETTE.fragmentShader }); this.mat.uniforms.uV.value = v; this.quad = new FullScreenQuad(this.mat); }
   render(renderer, writeBuffer, readBuffer) { this.mat.uniforms.tDiffuse.value = readBuffer.texture; renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.quad.render(renderer); }
@@ -74,7 +74,7 @@ export function setupPost(world, level) {
     const cine = new CinePass(world.camera, { logDepth: !!world.renderer.capabilities.logarithmicDepthBuffer, ao: level === 'haute', dof: level === 'haute' ? 1.6 : 1.1, dofNear: world.P && world.P.loop ? 90 : 60, dofFar: world.P && world.P.loop ? 320 : 220 });
     comp.addPass(cine);
     comp.addPass(new OutputPass());
-    comp.addPass(new VignettePass(0.3));
+    const vig = new VignettePass(0.34), G = world.grade; if (G) { vig.mat.uniforms.uSh.value.set(...G.sh); vig.mat.uniforms.uHi.value.set(...G.hi); vig.mat.uniforms.uSat.value = G.sat; } comp.addPass(vig); // étalonnage façon affiche : ombres froides, lumières chaudes
     const post = { comp, cine, bloom, level,
       setSize: (w, h) => { comp.setPixelRatio(r.getPixelRatio()); comp.setSize(w, h); cine.setSize(w * r.getPixelRatio(), h * r.getPixelRatio()); },
       render: () => comp.render() };

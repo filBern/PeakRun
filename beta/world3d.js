@@ -35,7 +35,7 @@ const texGrass = () => canvasTex('grass', 256, 256, (g, w, h) => speckle(g, w, h
 const texSnow = () => canvasTex('snow', 256, 256, (g, w, h) => speckle(g, w, h, '#f4f6f8', [[1400, ['#dfe6ee', '#ffffff', '#e8eef5'], 1, 3, 0.9], [120, ['#c9d4df'], 2, 4, 0.5]], 12));
 const texDirt = () => canvasTex('dirt', 256, 256, (g, w, h) => speckle(g, w, h, '#dedede', [[1800, ['#b8b8b8', '#f2f2f2', '#9c9c9c'], 1, 3, 0.85], [160, ['#7d7d7d', '#ffffff'], 2, 5, 0.7]], 13));
 const texBirch = () => canvasTex('birch', 64, 256, (g, w, h) => { const r = rng(14); g.fillStyle = '#efebe2'; g.fillRect(0, 0, w, h); for (let i = 0; i < 28; i++) { g.fillStyle = r() < 0.7 ? '#2b2621' : '#8d8478'; const y = r() * h, x = r() * w * 0.8; g.fillRect(x, y, 6 + r() * 22, 2 + r() * 4); } });
-const texCloud = () => canvasTex('cloud', 256, 128, (g, w, h) => { const r = rng(15); for (let i = 0; i < 14; i++) { const x = 40 + r() * (w - 80), y = 50 + r() * 40, rad = 22 + r() * 34, gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 6.29); g.fill(); } }, false);
+const texCloud = () => canvasTex('cloud2', 256, 128, (g, w, h) => { const r = rng(15); for (let i = 0; i < 16; i++) { const rad = 16 + r() * 22, x = rad + 6 + r() * (w - 2 * rad - 12), y = Math.max(rad + 4, Math.min(h - rad - 4, 58 + (r() - 0.5) * 30)), gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 6.29); g.fill(); } }, false);
 const texGlow = () => canvasTex('glow', 128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,.95)'); gr.addColorStop(0.32, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, false);
 
 // foulée humaine : t de 0 à 1 sur une foulée (jambe droite : contact à 0, jambe gauche à 0,5).
@@ -152,21 +152,35 @@ export class World3D {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
     this.scene = new THREE.Scene();
-    const skyDay = this.winter ? 0xc9d8e6 : 0x9cc7e8, SKY = { dawn: 0xe3b69a, day: skyDay, sunset: 0x2c3a58, night: 0x0a1020 };
+    const skyDay = this.winter ? 0xc6d8e2 : 0xa8d2d4, SKY = { dawn: 0xe8b49a, day: skyDay, sunset: 0xe58a5e, night: 0x0a1020 }; // palette façon affiche de parc national : horizon sarcelle le jour, orangé au couchant
     let sky = new THREE.Color(SKY[tod] || skyDay);
     const grey = new THREE.Color(this.night ? 0x10141a : 0x8d969e);
     if (wx && (wx.sky === 'cloudy' || wx.sky === 'rain' || wx.sky === 'snow')) sky.lerp(grey, wx.sky === 'cloudy' ? 0.45 : 0.6);
     if (wx && wx.sky === 'fog') sky.lerp(new THREE.Color(this.night ? 0x1a1f26 : 0xc4c9cc), 0.75);
     this.scene.background = sky;
     const far = wx && wx.sky === 'fog' ? 75 : this.night ? 120 : this.dusk ? 170 : (wx && wx.sky === 'rain') ? 170 : 240;
-    this.scene.fog = new THREE.Fog(sky, wx && wx.sky === 'fog' ? 6 : 25, far);
+    this.scene.fog = new THREE.Fog(sky, wx && wx.sky === 'fog' ? 6 : 18, far);
+    // brume qui change de teinte avec la distance (comme dans Firewatch) : voile coloré tout près, couleur de l'horizon au loin
+    { const plain = wx && ['cloudy', 'rain', 'snow', 'fog'].includes(wx.sky), FT = { day: this.winter ? 0xaec6d4 : 0x9cc3a8, dawn: 0xe0a796, sunset: 0xd8714a, night: 0x1a2a3c }, ft = new THREE.Color(FT[tod] || FT.day).lerp(sky, plain ? 0.7 : 0);
+      const v = c => c.toFixed(3), fc = `vec3(${v(ft.r)}, ${v(ft.g)}, ${v(ft.b)})`;
+      THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+#ifdef FOG_EXP2
+float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
+#else
+float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
+#endif
+vec3 fogTint = mix( ${fc}, fogColor, smoothstep( 0.15, 0.85, fogFactor ) );
+gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
+#endif`;
+      // étalonnage final : ombres un peu froides, lumières chaudes, couleurs plus franches
+      this.grade = { day: { sh: [-0.008, 0.006, 0.022], hi: [0.03, 0.014, -0.012], sat: 1.08 }, dawn: { sh: [0.0, -0.004, 0.026], hi: [0.04, 0.016, -0.01], sat: 1.1 }, sunset: { sh: [0.0, -0.006, 0.03], hi: [0.05, 0.018, -0.02], sat: 1.12 }, night: { sh: [-0.01, 0.0, 0.02], hi: [0.0, 0.0, 0.0], sat: 1.0 } }[tod] || null; }
     this.camera = new THREE.PerspectiveCamera(62, 1, opts.loop ? 0.25 : 0.1, 500);
     const dim = wx && ['cloudy', 'rain', 'snow', 'fog'].includes(wx.sky) ? 0.75 : 1;
-    const HI = { dawn: [0xf0c8b0, 1.2], day: [0xffffff, 1.6], sunset: [0x8090b8, 0.9], night: [0x5a6a90, 0.55] }[tod] || [0xffffff, 1.6];
-    const hemi = new THREE.HemisphereLight(HI[0], this.winter ? 0x7d8a99 : 0x4a6a3a, HI[1] * dim * (this.winter && tod === 'day' ? 0.8 : 1)); // la nuit, on garde assez de lumière pour lire le sentier
+    const HI = { dawn: [0xf0c8b0, 1.2], day: [0xf2fbff, 1.55], sunset: [0xffb896, 1.7], night: [0x5a6a90, 0.55] }[tod] || [0xf2fbff, 1.55];
+    const hemi = new THREE.HemisphereLight(HI[0], this.winter ? 0x7d8a99 : tod === 'sunset' ? 0x7a5040 : 0x6a6a3a, HI[1] * dim * (this.winter && tod === 'day' ? 0.8 : 1)); // la nuit, on garde assez de lumière pour lire le sentier
     this.scene.add(hemi);
-    const SI = { dawn: [0xffb98a, 1.0], day: [0xfff4e0, 1.6], sunset: [0xffc59a, 0.6], night: [0x9fb0ff, 0.15] }[tod] || [0xfff4e0, 1.6];
-    const sun = new THREE.DirectionalLight(SI[0], SI[1] * dim * (this.winter && tod === 'day' ? 1.2 : 1)); sun.position.set(-40, tod === 'dawn' ? 25 : 80, 30); this.scene.add(sun);
+    const SI = { dawn: [0xffb98a, 1.0], day: [0xffe6bd, 1.75], sunset: [0xffa466, 1.5], night: [0x9fb0ff, 0.15] }[tod] || [0xffe6bd, 1.75];
+    const sun = new THREE.DirectionalLight(SI[0], SI[1] * dim * (this.winter && tod === 'day' ? 1.2 : 1)); sun.position.set(-40, tod === 'dawn' || tod === 'sunset' ? 22 : 70, 30); // soleil bas aux heures dorées : longues ombres this.scene.add(sun);
     // la nuit : frontale du joueur (projecteur qui suit la caméra)
     if (this.night) {
       this.lamp = new THREE.SpotLight(0xfff3d6, 14, 40, 0.55, 0.6, 1.4); // frontale douce : n'éblouit pas les coureurs devant this.lamp.target = new THREE.Object3D();
@@ -185,7 +199,7 @@ export class World3D {
     }
     // rendu plus riche : tons cinéma, ombres douces du soleil (qui suivent le coureur)
     this.hq = opts.hq !== false;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = this.night ? 1.25 : this.winter && tod === 'day' ? 0.86 : 1.0; // la neige ne brûle pas l'image
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = this.night ? 1.25 : this.winter && tod === 'day' ? 0.86 : tod === 'sunset' ? 1.2 : 1.05; // la neige ne brûle pas l'image
     this.sun = sun; this.sunDir = sun.position.clone().normalize(); this.hemiL = hemi;
     this.lp0 = { c: sun.color.clone(), i: sun.intensity, dir: this.sunDir.clone(), hi: hemi.intensity }; // pour la lumière qui tourne au fil des tours
     if (this.hq) {
@@ -215,7 +229,7 @@ export class World3D {
   buildSky(hor, tod, wx) {
     const S = this.skyG = new THREE.Group(); this.scene.add(S);
     const sky = wx ? wx.sky : 'clear', over = ['cloudy', 'rain', 'snow'].includes(sky), fog = sky === 'fog';
-    const TOP = { dawn: 0x7f9fd8, day: 0x3f7fd0, sunset: 0x1c2848, night: 0x02050c }[tod] || 0x3f7fd0;
+    const TOP = { dawn: 0x7f9fd8, day: 0x3a7fc4, sunset: 0x3b3f7c, night: 0x02050c }[tod] || 0x3a7fc4;
     const top = new THREE.Color(TOP).lerp(new THREE.Color(this.night ? 0x0a0d12 : 0x8a939b), over ? 0.65 : fog ? 0.85 : 0);
     const glowC = new THREE.Color(tod === 'sunset' ? 0xff9a5a : tod === 'dawn' ? 0xffc29a : 0xfff2d8);
     const mat = new THREE.ShaderMaterial({ uniforms: { top: { value: top }, bot: { value: hor.clone() }, glow: { value: glowC }, sd: { value: this.sunDir.clone() }, gk: { value: this.night || over || fog ? 0 : tod === 'day' ? 0.25 : 0.7 } },
@@ -257,6 +271,17 @@ export class World3D {
       };
       const tn = this.night ? 0.5 : this.dusk ? 0.35 : over ? 0.55 : 0.2;
       ring(440, 20, 95, Math.min(0.8, tn + 0.2), hash('mt1' + tod), -6); ring(400, 8, 60, tn, hash('mt2' + tod), -5);
+      // lisières de sapins en silhouette, en couches de plus en plus pâles vers l'horizon (forêt sans fin, sans arbre de plus à dessiner)
+      const pines = (R, h0, h1, tint, seed, ro) => {
+        const q = rng(seed), N = 520, pos = [], idx = [], c = new THREE.Color(this.winter ? 0x34483f : 0x1f3a2a).multiplyScalar(this.night ? 0.4 : 1).lerp(hor, tint);
+        const base = a => h0 + (Math.sin(a * 2 + seed % 7) * 0.5 + Math.sin(a * 5 + seed % 11) * 0.3 + 0.8) * (h1 - h0) * 0.35;
+        for (let i = 0; i < N; i++) { const a0 = i / N * 6.283, a1 = (i + 1) / N * 6.283, am = (a0 + a1) / 2, b0 = base(a0), b1 = base(a1), t = base(am) + (h1 - h0) * (0.35 + q() * 0.65), k = pos.length / 3;
+          pos.push(Math.cos(a0) * R, -40, Math.sin(a0) * R, Math.cos(a0) * R, b0, Math.sin(a0) * R, Math.cos(am) * R, t, Math.sin(am) * R, Math.cos(a1) * R, b1, Math.sin(a1) * R, Math.cos(a1) * R, -40, Math.sin(a1) * R);
+          idx.push(k, k + 1, k + 3, k, k + 3, k + 4, k + 1, k + 2, k + 3); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+        const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, depthWrite: false, depthTest: false, fog: false })); m.renderOrder = ro; m.frustumCulled = false; S.add(m);
+      };
+      pines(370, 6, 22, Math.min(0.85, tn + 0.45), hash('pn1' + tod), -4); pines(330, 2, 16, Math.min(0.75, tn + 0.3), hash('pn2' + tod), -3);
     }
   }
 
@@ -294,7 +319,7 @@ export class World3D {
   buildWorld(r) {
     if (this.world) { this.scene.remove(this.world); this.world.traverse(o => { o.geometry && o.geometry.dispose(); }); }
     const W = this.world = new THREE.Group(); this.scene.add(W); this.chunks = [];
-    const P = this.P, CH = 100; // points par morceau (≈ 400 m)
+    const P = this.P, CH = 50; // points par morceau (≈ 200 m) : les morceaux hors de l'écran ou trop loin ne sont pas dessinés
     const LAT = this.course.cat === 'route' ? [-120, -60, -28, -12, -6, -3.4, 3.4, 6, 12, 28, 60, 120] : [-120, -60, -28, -12, -5, -1.7, 1.7, 5, 12, 28, 60, 120];
     const groundCol = this.winter ? [0xf1f5f8, 0xdfe6ec] : [0x4f7a3a, 0x3f6a30];
     const road = this.course.cat === 'route', trailCol = road ? 0x55585e : (this.winter ? 0xb9c3cc : 0x8a6b4a), HW = road ? 3.2 : 1.45, EDGE = road ? 4 : 2;
@@ -324,11 +349,15 @@ export class World3D {
     const houseGeo = new THREE.BoxGeometry(1, 1, 1); houseGeo.translate(0, 0.5, 0);
     const roofSh = new THREE.Shape(); roofSh.moveTo(-0.58, 0); roofSh.lineTo(0.58, 0); roofSh.lineTo(0, 0.5); roofSh.lineTo(-0.58, 0);
     const roofGeo = new THREE.ExtrudeGeometry(roofSh, { depth: 1.08, bevelEnabled: false }); roofGeo.translate(0, 1, -0.54);
-    const winGeo = new THREE.BoxGeometry(1.02, 0.2, 0.55); winGeo.translate(0, 0.55, 0);
+    const winGeo = new THREE.BoxGeometry(1.02, 0.26, 0.15); winGeo.translate(0, 0.52, -0.22); const winGeo2 = winGeo.clone(); winGeo2.translate(0, 0, 0.44);
     const chimGeo = new THREE.BoxGeometry(1, 1, 1); chimGeo.translate(0, 0.5, 0);
     const HOUSE = [0xa8352b, 0xe8dcc2, 0xd6a03e, 0x5a7ea6, 0xf1eee6, 0x789a68, 0x8a5a3c], ROOF = win ? [0xeef3f6, 0xe2e9ee] : [0x3b3e44, 0x6a2e23, 0x4b5058, 0x2f4a3a];
     const mHouse = new THREE.MeshLambertMaterial({ color: 0xffffff }), mRoof = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), mChim = new THREE.MeshLambertMaterial({ color: 0x6d5a4e });
     const mWin = new THREE.MeshBasicMaterial({ color: this.night || this.dusk ? 0xffd27a : 0x2b3440 });
+    // version lointaine des arbres (niveau de détail) : un seul cône ou une seule boule, peu de faces
+    const firFarGeo = new THREE.ConeGeometry(1.5, 4.4, 6, 1); firFarGeo.translate(0, 2.75, 0);
+    const birchFarGeo = new THREE.CylinderGeometry(0.1, 0.14, 4.4, 4); birchFarGeo.translate(0, 2.2, 0);
+    const crownFarGeo = new THREE.IcosahedronGeometry(1.3, 0); crownFarGeo.translate(0, 4.8, 0);
     const logGeo = new THREE.CylinderGeometry(0.22, 0.26, 4, 8); logGeo.rotateZ(Math.PI / 2); logGeo.translate(0, 0.22, 0);
     const mTrunk = new THREE.MeshLambertMaterial({ color: 0x5a3f2a }), mCone = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const mCap = new THREE.MeshLambertMaterial({ color: 0xf4f7fa }), mBirch = new THREE.MeshLambertMaterial({ map: texBirch() }), mLeaf = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
@@ -402,11 +431,12 @@ export class World3D {
         if (!win && r() < 0.45) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 0.4 + r() * 4); for (let f = 0; f < 3; f++) { place(flowers, i, lat, 1.4, 1, 1); flowC.push(pick(FLOW, r())); } }
         if (r() < 0.025 + 0.03 * zf) { const side = r() < 0.5 ? -1 : 1; place(logs, i, side * (HW + 3 + r() * 10), 2, 0.8 + r() * 0.5, 1); }
       }
-      const inst = (geo, mtl, arr, cols, sway) => { if (!arr.length) return; const im = new THREE.InstancedMesh(geo, mtl, arr.length); arr.forEach((m, k) => { im.setMatrixAt(k, m); if (cols) im.setColorAt(k, cols[k]); }); im.computeBoundingSphere(); if (sway) im.userData.sway = sway; grp.add(im); };
-      inst(trunkGeo, mTrunk, firs, null, 0.25); tierGeo.forEach((g, t) => inst(g, mCone, firs, firC.map(c => c.clone().multiplyScalar(1 + t * 0.07)), 0.25)); if (win) inst(capGeo, mCap, firs, null, 0.25);
-      inst(birchGeo, mBirch, birches, null, 0.3); crownGeo.forEach((g, t) => inst(g, mLeaf, birches, leafC.map(c => c.clone().multiplyScalar(1 - t * 0.06)), 0.3));
-      inst(houseGeo, mHouse, houses, houseC); inst(roofGeo, mRoof, houses, roofC); inst(winGeo, mWin, houses); inst(chimGeo, mChim, chims);
-      inst(rockGeo, mRock, rocks, rockC); inst(bushGeo, mBush, bushes, bushC, 2.5); inst(grassGeo, mGrass, grass, grassC, 14); inst(flowerGeo, mFlower, flowers, flowC, 12); inst(logGeo, mLog, logs);
+      const inst = (geo, mtl, arr, cols, sway, lod) => { if (!arr.length) return; const im = new THREE.InstancedMesh(geo, mtl, arr.length); arr.forEach((m, k) => { im.setMatrixAt(k, m); if (cols) im.setColorAt(k, cols[k]); }); im.computeBoundingSphere(); if (sway) im.userData.sway = sway; if (lod) { im.userData.lod = lod; if (lod === 'f') im.visible = false; } grp.add(im); };
+      inst(trunkGeo, mTrunk, firs, null, 0.25, 'n'); tierGeo.forEach((g, t) => inst(g, mCone, firs, firC.map(c => c.clone().multiplyScalar(1 + t * 0.07)), 0.25, 'n')); if (win) inst(capGeo, mCap, firs, null, 0.25, 'n');
+      inst(birchGeo, mBirch, birches, null, 0.3, 'n'); crownGeo.forEach((g, t) => inst(g, mLeaf, birches, leafC.map(c => c.clone().multiplyScalar(1 - t * 0.06)), 0.3, 'n'));
+      inst(firFarGeo, mCone, firs, firC.map(c => c.clone().multiplyScalar(1.07)), 0, 'f'); inst(birchFarGeo, mBirch, birches, null, 0, 'f'); inst(crownFarGeo, mLeaf, birches, leafC, 0, 'f');
+      inst(houseGeo, mHouse, houses, houseC); inst(roofGeo, mRoof, houses, roofC); inst(winGeo, mWin, houses); inst(winGeo2, mWin, houses); inst(chimGeo, mChim, chims, null, 0, 'd');
+      inst(rockGeo, mRock, rocks, rockC); inst(bushGeo, mBush, bushes, bushC, 2.5, 'd'); inst(grassGeo, mGrass, grass, grassC, 14, 'd'); inst(flowerGeo, mFlower, flowers, flowC, 12, 'd'); inst(logGeo, mLog, logs, null, 0, 'd');
       grp.userData.d0 = a * STEP; grp.userData.d1 = b * STEP;
       W.add(grp); this.chunks.push(grp);
     }
@@ -935,7 +965,12 @@ export class World3D {
       if (!slow && this.introT0 == null && d < 40) this.camera.position.y += (1 - Math.max(0, d) / 40) * 2.4;
       this.camera.lookAt(this.camLook);
       if (this.lamp) { const hp = this.at(d), ah = this.at(d + 14); this.lamp.position.set(hp.x, hp.y + 2.2, hp.z); this.lamp.target.position.set(ah.x, ah.y, ah.z); }
-      if (!this.P.loop) for (const c of this.chunks) c.visible = c.userData.d1 > d - 120 && c.userData.d0 < d + 420;
+      if (!this.P.loop) { // morceaux : seulement ceux devant la caméra et avant la fin de la brume ; détails et arbres complets seulement tout près
+        const ff = (this.scene.fog ? this.scene.fog.far : 240) + 40;
+        for (const c of this.chunks) { const u = c.userData; c.visible = u.d1 > d - 60 && u.d0 < d + ff; if (!c.visible) continue;
+          const nr = u.d1 > d - 40 && u.d0 < d + 130, dt2 = u.d1 > d - 30 && u.d0 < d + 90, key = (nr ? 1 : 0) + (dt2 ? 2 : 0);
+          if (u.lodKey === key) continue; u.lodKey = key;
+          for (const o of c.children) { const l = o.userData.lod; if (l === 'n') o.visible = nr; else if (l === 'f') o.visible = !nr; else if (l === 'd') o.visible = dt2; } } }
       const near = [...this.runners.values()].filter(r => r.label).map(r => [Math.abs(r.shown - d), r]).sort((a, b) => a[0] - b[0]);
       near.forEach(([gap, r], i) => { r.label.visible = r.def.nem ? gap < 300 : gap < 60 && i < 4 && d > 25; r.label.position.y = 2.25 + (i % 2) * 0.42; });
       { // étiquettes qui se chevauchent à l'écran : on garde la plus proche (la némésis passe toujours)
