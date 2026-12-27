@@ -603,6 +603,8 @@ const I18N_EN = {
 "Marathon des Sept Sommets": "Seven Summits Marathon", "Nocturne des Lucioles": "Firefly Night Race",
 // ---------- élimination ----------
 "Élimination": "Elimination",
+// ---------- pilote manuel ----------
+"Manuel": "Manual",
 };
 /* Modèles avec nombres et motifs fréquents (le nom des séances du catalogue) */
 const I18N_EN_RX = [
