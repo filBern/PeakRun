@@ -628,9 +628,17 @@ const I18N_EN = {
 "Boulevard": "Boulevard", "Parcours fictif en ville": "Fictional city course", "parcours inventé : rues de ville au relief doux": "made-up course: city streets with gentle hills",
 // ---------- Course sur route 2 ----------
 "Sprint final": "Final sprint",
+// ---------- Séances 3D ----------
+"Comment veux-tu faire cette séance": "How do you want to do this workout", "En 3D": "In 3D", "Sur un parcours, avec des partenaires d'entraînement et ta dernière fois": "On a course, with training partners and your last time",
+"Vue classique": "Classic view", "Minuteur, segments et graphique, plus léger pour l'appareil": "Timer, segments and chart, lighter on your device", "Retenir mon choix (modifiable dans Réglages)": "Remember my choice (you can change it in Settings)",
+"Séances d'entraînement": "Training workouts", "Les courses et les épreuves sont toujours en 3D. Pour les séances": "Races and events are always in 3D. For workouts", "Me demander à chaque séance": "Ask me every time",
+"Toujours en 3D": "Always in 3D", "Toujours en vue classique": "Always in classic view",
 };
 /* Modèles avec nombres et motifs fréquents (le nom des séances du catalogue) */
 const I18N_EN_RX = [
+  [/^Cible (\d+) W(?: · (\d+) tr\/min)?$/, (m, w, c) => 'Target ' + w + ' W' + (c ? ' · ' + c + ' rpm' : '')],
+  [/^Cible ([\d.,]+) (km\/h|mph|min\/km|min\/mi) · ([\d.,-]+) %$/, 'Target $1 $2 · $3 %'],
+  [/^(.*\d) tr\/min(\)?)$/, '$1 rpm$2'],
   [/^Ravito (\d+)\/(\d+) dans (.+)$/, 'Aid station $1/$2 in $3'],
   [/^Vélo jumelé \((.+)\) : la puissance est lue, la résistance se règle à la main$/, (m, k) => 'Bike paired (' + T(k) + '): power is read, set the resistance by hand'],
   [/^Vélo jumelé \((.+)\) : en course, la base suit la pente du parcours$/, (m, k) => 'Bike paired (' + T(k) + '): in races, the trainer follows the course gradient'],

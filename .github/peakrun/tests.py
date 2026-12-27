@@ -184,7 +184,12 @@ def anglais(b):
     for i in pg.evaluate('Object.keys(MX)'):
         pg.evaluate(cacher); pg.evaluate(f"musSheet(exHTML('{i}'))"); snap('muscu:' + i)
     pg.evaluate(cacher); pg.evaluate('connect(true)'); pg.wait_for_timeout(1500); pg.evaluate(cacher)
-    pg.evaluate("startWorkout(trailBuild(TRAIL[0].id))"); pg.wait_for_timeout(1500); snap('séance')
+    pg.evaluate("startWorkout(trailBuild(TRAIL[0].id))"); pg.wait_for_timeout(300)
+    t('Séance : choix 3D ou vue classique proposé', pg.evaluate("!!$('w3Sheet') && !$('w3Sheet').classList.contains('hide') && !run.w"))
+    snap('choix de la vue')
+    pg.evaluate("$('w3GoClassic').click()"); pg.wait_for_timeout(1500)
+    t('Séance : la vue classique démarre sans 3D', pg.evaluate("!!run.w && !w3.on"))
+    snap('séance')
     pg.evaluate("run.giant = true; render()"); pg.wait_for_timeout(800); snap('vue géante')
     pg.evaluate("run.giant = false; document.getElementById('btnStop').click()"); pg.wait_for_timeout(1200); pg.evaluate(cacher)
     pg.evaluate("goTab('race')"); pg.wait_for_timeout(300); pg.click('#btnFree'); pg.wait_for_timeout(7000); snap('course 3D')
