@@ -209,6 +209,9 @@ const Program = (() => {
       ROUTES[key] = { name, place: 'Parcours fictif en ville', km, dplus: 0, src: 'parcours inventé : rues de ville au relief doux', cat: 'route', exact: true, fict: true, shape: secs.map(([l, g, n]) => [+(l * k).toFixed(3), g, n]) };
     }
   })();
+  /* ---------- Courses sur piste : stade d'athlétisme, tours de 400 m à plat ---------- */
+  for (const [key, name, km] of [['t_800', '800 m', 0.8], ['t_1500', '1 500 m', 1.5], ['t_mile', 'Le mile', 1.609], ['t_3000', '3 000 m', 3], ['t_5000', '5 000 m', 5], ['t_10000', '10 000 m', 10]])
+    ROUTES[key] = { name: name + ' sur piste', place: 'Stade d\'athlétisme', km, dplus: 0, src: 'piste de 400 m, 8 couloirs', cat: 'piste', exact: true, fict: true, shape: [[km, 0, 'Piste']] };
   // ajuste longueurs et pentes pour retrouver la distance et le D+ officiels
   for (const r of Object.values(ROUTES)) {
     if (r.exact) { r.dplus = Math.round(r.shape.reduce((a, s) => a + (s[1] > 0 ? s[0] * 10 * s[1] : 0), 0)); continue; }

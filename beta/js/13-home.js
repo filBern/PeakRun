@@ -61,7 +61,7 @@ function openQuest(id) {
     $('qDiscHint').textContent = disc === 'route' ? 'Programme axé sur l\'allure : intervalles, tempo et allure objectif. Les courses se déroulent en ville, sur route.' : 'Programme axé sur le dénivelé : côtes, montées et longues sorties en sentier. Les courses se déroulent en forêt.';
     const gs = Object.entries(Coach.GOALS).filter(([k, g]) => g.disc === 'both' || (disc === 'route' ? !g.trail : g.trail)), cur = $('qGoal').value || q0.goal || '10k';
     $('qGoal').innerHTML = gs.map(([k, g]) => opt(k, g.label, k === cur)).join(''); if (!gs.some(([k]) => k === cur)) $('qGoal').value = disc === 'route' ? '10k' : 'trailc';
-    const rs = Object.entries(Program.ROUTES).filter(([k, r]) => !r.bike && r.km && (disc === 'route') === (r.cat === 'route')).sort((a, b) => a[1].km - b[1].km), rc = $('qRoute').value || q0.goalRoute || '';
+    const rs = Object.entries(Program.ROUTES).filter(([k, r]) => !r.bike && r.km && (disc === 'route') === (r.cat === 'route' || r.cat === 'piste')).sort((a, b) => a[1].km - b[1].km), rc = $('qRoute').value || q0.goalRoute || '';
     $('qRoute').innerHTML = '<option value="">Aucune course précise</option>' + rs.map(([k, r]) => opt(k, r.name + ' · ' + r.km + ' km', k === rc)).join('');
   };
   document.querySelectorAll('#qDisc [data-disc]').forEach(b => b.onclick = () => { disc = b.dataset.disc; fillDisc(); });

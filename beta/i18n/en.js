@@ -633,9 +633,21 @@ const I18N_EN = {
 "Vue classique": "Classic view", "Minuteur, segments et graphique, plus léger pour l'appareil": "Timer, segments and chart, lighter on your device", "Retenir mon choix (modifiable dans Réglages)": "Remember my choice (you can change it in Settings)",
 "Séances d'entraînement": "Training workouts", "Les courses et les épreuves sont toujours en 3D. Pour les séances": "Races and events are always in 3D. For workouts", "Me demander à chaque séance": "Ask me every time",
 "Toujours en 3D": "Always in 3D", "Toujours en vue classique": "Always in classic view",
+// ---------- Piste 400 m ----------
+"Piste d'athlétisme # m": "Athletics track # m", "Virage": "Bend", "Ligne droite": "Home straight",
+"Ligne opposée": "Back straight", "Dernière ligne droite": "Final straight", "Piste": "Track",
+"Préparation du stade": "Getting the stadium ready", "Le couloir # mesure exactement # m : c'est le tien.": "Lane # is exactly # m: it's yours.", "Pars un peu plus lentement que ton allure cible : le premier tour trompe toujours.": "Start a little slower than your target pace: the first lap always fools you.",
+"# m sur piste": "# m on the track", "Le mile sur piste": "The mile on the track", "Stade d'athlétisme": "Athletics stadium",
+"piste de # m, # couloirs": "# m track, # lanes", "Courses sur piste (stade de # m)": "Track races (# m stadium)", "la cloche sonne : dernier tour": "the bell rings: last lap",
+"tour bouclé, garde ton rythme": "lap done, hold your rhythm", "Sur la piste de # m": "On the # m track", "Au stade, en tours de piste : idéal pour les intervalles et les tests": "At the stadium, in laps: ideal for intervals and tests",
+"Toujours sur la piste de # m": "Always on the # m track",
+// ---------- Piste 400 m (bandeau) ----------
+"pour # km": "for # km", "pour # m": "for # m", "pour # mi": "for # mi",
+"pour # pi": "for # ft", "Dernier tour": "Last lap", "Tour #/#": "Lap #/#",
 };
 /* Modèles avec nombres et motifs fréquents (le nom des séances du catalogue) */
 const I18N_EN_RX = [
+  [/^(.+?) tours? de piste$/, (m, a) => a + (a === '1' || /^[¼½¾]$/.test(a) ? ' lap' : ' laps')],
   [/^Cible (\d+) W(?: · (\d+) tr\/min)?$/, (m, w, c) => 'Target ' + w + ' W' + (c ? ' · ' + c + ' rpm' : '')],
   [/^Cible ([\d.,]+) (km\/h|mph|min\/km|min\/mi) · ([\d.,-]+) %$/, 'Target $1 $2 · $3 %'],
   [/^(.*\d) tr\/min(\)?)$/, '$1 rpm$2'],

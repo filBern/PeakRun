@@ -2,6 +2,7 @@
 import * as THREE from './three.module.min.js';
 import { setupPost, windify, setupLife, lifeFrame, loopTerrain, settleOnTerrain, addCrowd, crowdFrame } from './world-fx.js';
 import { cityKit, cityChunk, skyline, ROAD_TEX } from './world-city.js';
+import { trackPath, buildTrack, trackFrame } from './world-track.js';
 const tx = s => { try { return typeof T === 'function' ? T(s) : s; } catch (e) { return s; } }; // textes peints dans la 3D, traduits
 
 const STEP = 4; // m entre deux points du tracé
@@ -297,6 +298,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     if (this.skyArgs) { const city = course.cat === 'route' && !course.loop, A = this.skyArgs; // horizon : sapins en forêt, immeubles en ville
       if (city && !this.cityRings) { const n0 = A.S.children.length; skyline(A.S, A.hor, A.tn, hash('sk' + A.tod), this.night); this.cityRings = A.S.children.slice(n0); }
       for (const m of this.pineRings || []) m.visible = !city; for (const m of this.cityRings || []) m.visible = city; }
+    if (course.track) return this.setTrack(course);
     if (course.loop) return this.setLoop(course);
     const n = Math.ceil(course.D / STEP) + 1, r = rng(hash(course.key || course.name || 'x'));
     const P = this.P = { x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), h: new Float32Array(n), n };
@@ -315,7 +317,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
   at(d) { // position et direction sur le tracé
     if (this.P.loop) { // circuit : la distance fait le tour de la boucle
       const P = this.P, rev = this.course && this.course.revAlt && Math.floor(d / this.Lp) % 2 === 1; // un tour sur deux : on fait la boucle à l'envers
-      let s = ((d % this.Lp) + this.Lp) % this.Lp; if (rev) s = (this.Lp - s) % this.Lp;
+      let s = (((d + (this.lOff || 0)) % this.Lp) + this.Lp) % this.Lp; if (rev) s = (this.Lp - s) % this.Lp;
       const f = s / this.lstep, i = Math.floor(f) % P.n, j = (i + 1) % P.n, t = f - Math.floor(f);
       const dh = Math.atan2(Math.sin(P.h[j] - P.h[i]), Math.cos(P.h[j] - P.h[i]));
       return { x: P.x[i] + (P.x[j] - P.x[i]) * t, y: P.y[i] + (P.y[j] - P.y[i]) * t, z: P.z[i] + (P.z[j] - P.z[i]) * t, h: P.h[i] + dh * t + (rev ? Math.PI : 0) };
@@ -504,6 +506,20 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     }
     this.addMarkers(W, null);
     this.finishWorld();
+  }
+
+  /* ---------- Stade d'athlétisme : piste de 400 m (world-track.js) ---------- */
+  setTrack(course) {
+    this.Lp = 400; this.lOff = course.lapOff || 0; this.lstep = 1; this.trackLane = true; this.laneK = 1;
+    this.P = trackPath(400);
+    this.box = { x0: -80, x1: 80, z0: -110, z1: 110, cx: 0, cz: 0, R: 120, ymax: 0 };
+    this.camera.far = 1400; this.camera.updateProjectionMatrix();
+    if (this.scene.fog) { this.scene.fog.near = Math.max(this.scene.fog.near, 140); this.scene.fog.far = Math.max(this.scene.fog.far, 700); }
+    if (this.world) { this.scene.remove(this.world); this.world.traverse(o => { o.geometry && o.geometry.dispose(); }); }
+    const W = this.world = new THREE.Group(); this.scene.add(W); this.chunks = []; W.userData.d0 = -1e12; W.userData.d1 = 1e12; this.spin = [];
+    buildTrack(this, W, { toon, textSprite });
+    this.finishWorld();
+    if (this.life && this.life.prints) this.life.prints.visible = false; // pas d'empreintes dans la neige sur une piste dégagée
   }
 
   /* ---------- Circuit en boucle, style piste de jouet ---------- */
@@ -967,7 +983,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       // extrapolation douce entre deux mises à jour
       const target = r.d + (r.paused ? 0 : r.v / 3.6 * Math.min(0.6, (now - (r.t || now)) / 1000));
       r.shown += (target - r.shown) * Math.min(1, dt * 6);
-      const gk = Math.max(0, 1 - Math.max(0, r.shown) / 40), d = r.shown + (r.grid || 0) * gk, p = this.at(Math.max(-12, d)), LK = this.laneK || 1, lat = r.lane * LK + ((r.gridLane ?? r.lane) - r.lane * LK) * gk;
+      const gk = Math.max(0, 1 - Math.max(0, r.shown) / 40), d = r.shown + (r.grid || 0) * gk, p = this.at(Math.max(-12, d)), LK = this.laneK || 1, lat = this.trackLane ? (r.def.player ? 1.22 : r.lane - 0.4) : r.lane * LK + ((r.gridLane ?? r.lane) - r.lane * LK) * gk;
       r.obj.position.set(p.x + Math.cos(p.h) * lat, p.y + (this.P.loop ? 0.28 : 0), p.z - Math.sin(p.h) * lat);
       r.obj.rotation.y = p.h;
       const u = r.obj.userData, v = r.v;
@@ -1056,6 +1072,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     if (this.hq && this.sun && focus) { const p = focus.obj.position; this.sun.target.position.copy(p); this.sun.position.copy(p).addScaledVector(this.sunDir, 150); }
     if (this.fxTime) this.fxTime.value = now / 1000;
     lifeFrame(this, dtA); crowdFrame(this, dt);
+    if (this.trackFans && focus) safeFx(() => { const p = this.at(focus.shown); trackFrame(this, now / 1000, p.x, p.z); });
     if (this.post) this.post.render(); else this.renderer.render(this.scene, this.camera);
     if (this.onFrame) try { this.onFrame(this.renderer.domElement); } catch (e) {} // diffusion vers le projecteur : l'image vient d'être dessinée
   }

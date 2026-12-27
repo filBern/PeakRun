@@ -22,7 +22,7 @@ function rsBurst(t, type, freq, q, dur, vol, attack = 0.004) { // un petit bruit
   const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(f); f.connect(g); g.connect(RS.master); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
 }
-function rsSurface() { const c = race.course || {}; if (c.cat === 'route') return 'asphalt'; return arena.world && arena.world.winter ? 'snow' : 'gravel'; }
+function rsSurface() { const c = race.course || {}; if (c.cat === 'route' || c.track) return 'asphalt'; return arena.world && arena.world.winter ? 'snow' : 'gravel'; }
 function rsStart() {
   const C = rsCtx(); if (!C) return;
   if (!RS.nodes) RS.nodes = { crowd: rsLoop('bandpass', 900, 0.5), wind: rsLoop('lowpass', 380, 0.5) };
@@ -53,7 +53,7 @@ function rsTick() {
   } else RS.next = now + 0.2;
   // foule : forte près des arches (départ, arrivée, ravitos), plus douce à chaque passage d'un tour
   const c = race.course, d = race.d || 0, pts = [0, c.D, ...(c.ravitos || [])]; let near = 1e9;
-  if (c.loop && c.lapLen) near = Math.min(d % c.lapLen, c.lapLen - (d % c.lapLen)); else for (const p of pts) near = Math.min(near, Math.abs(d - p));
+  if (c.loop && c.lapLen) { const e = d + (c.lapOff || 0); near = Math.min(e % c.lapLen, c.lapLen - (e % c.lapLen)); } else for (const p of pts) near = Math.min(near, Math.abs(d - p));
   const cg = Math.max(0, 1 - near / 70) * (race.state === 'done' ? 1.3 : 1) * 0.16;
   RS.nodes.crowd.g.gain.setTargetAtTime(cg, now, 0.5);
   if (cg > 0.05 && Math.random() < 0.04) { rsBurst(now, 'bandpass', 1800 + Math.random() * 900, 3, 0.5, cg * 0.9, 0.05); } // un « allez ! » dans la foule

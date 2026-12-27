@@ -189,6 +189,7 @@ def anglais(b):
     snap('choix de la vue')
     pg.evaluate("$('w3GoClassic').click()"); pg.wait_for_timeout(1500)
     t('Séance : la vue classique démarre sans 3D', pg.evaluate("!!run.w && !w3.on"))
+    t('Piste : 1 500 m en tours de 400 m à plat, arrivée sur la ligne', pg.evaluate("(() => { const c = trackCourse(Race.courseFromRoute(Program.ROUTES.t_1500, 't_1500')); return c.track && c.lapOff === 100 && c.laps === 4 && Math.abs(c.D - 1500) < 1 && c.sections.every(x => x.g === 0) })()"))
     snap('séance')
     pg.evaluate("run.giant = true; render()"); pg.wait_for_timeout(800); snap('vue géante')
     pg.evaluate("run.giant = false; document.getElementById('btnStop').click()"); pg.wait_for_timeout(1200); pg.evaluate(cacher)
