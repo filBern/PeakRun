@@ -151,7 +151,7 @@ function pendingResume() { const r = store.get('resume', null); if (!r || !r.w |
 function resumeWorkout() {
   const r = pendingResume(); if (!r || run.w || race.active || !ctl.ready) return;
   clearResume();
-  startWorkout(r.w);
+  startWorkout({ ...r.w, view: 'classic' });
   Object.assign(run, { idx: r.idx, segT: r.segT, total: r.total, dist: r.dist, dplus: r.dplus, adjS: r.adjS || 0, adjI: r.adjI || 0, kmSaid: Math.floor(toDisp(r.dist)), kmT: r.total, halfSaid: true, preI: -1, preS: -1, ivAdj: r.ivAdj || 0, ivPk: 0, ivEval: null });
   render();
 }
@@ -220,7 +220,7 @@ $('sbTmBtn').onclick = () => {
   if (confirm('Changer de tapis ? La page va se recharger (rien n\'est perdu).')) location.reload();
 };
 $('sbHrBtn').onclick = () => connectHR();
-$('sbTryGo').onclick = e => { e.preventDefault(); if (run.w || race.active || !ctl.ready) return; gstore.set('tmTried:' + (ctl.t.name || ''), true); startWorkout(PRESETS[0]); safe(renderSetup); };
+$('sbTryGo').onclick = e => { e.preventDefault(); if (run.w || race.active || !ctl.ready) return; gstore.set('tmTried:' + (ctl.t.name || ''), true); startWorkout({ ...PRESETS[0], view: 'classic' }); safe(renderSetup); };
 $('sbHrSet').onclick = e => { e.preventDefault(); document.querySelector('#tabs button[data-t=set]').click(); setTimeout(() => $('hrCard').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
 setInterval(() => safe(renderSetup), 2000); safe(renderSetup);
 { const noBt = () => { if (navigator.bluetooth) return false; toast("Ce navigateur ne gère pas le Bluetooth. Sur iPhone/iPad, ouvre cette page dans l'app Bluefy.", 8000); return true; };

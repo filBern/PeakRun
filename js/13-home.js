@@ -33,11 +33,14 @@ function openQuest(id) {
     <label class="ql">Prénom</label><input id="qName" value="${esc(p.name)}" placeholder="Ex. : Alex">
     <div id="qBody">
     <h4>Objectif</h4>
+    <label class="ql">Type de course visé</label>
+    <div class="discPick" id="qDisc" role="radiogroup"><button type="button" role="radio" data-disc="route">🏙 Route</button><button type="button" role="radio" data-disc="trail">🌲 Trail</button></div>
+    <div class="qh" id="qDiscHint"></div>
     <label class="ql">Ton objectif, en tes mots</label>
     <textarea id="qGoalTxt" rows="4" style="width:100%" maxlength="1500" placeholder="Ex. : courir un trail de 18 km en mai, prendre du muscle, perdre du poids, revenir d'une blessure, préparer un 10 km en moins d'une heure… Ajoute tes contraintes : jours, autres sports, matériel, douleurs.">${esc(q0.goalText || (st.get('aiReq', {}) || {}).req || '')}</textarea>
     <div class="qh">Claude s'en sert pour bâtir un plan sur mesure (course, vélo et muscu) dans l'onglet Programme.</div>
-    <label class="ql">Plan automatique, sans Claude</label><select id="qGoal">${Object.entries(Coach.GOALS).map(([k, g]) => opt(k, g.label, (q0.goal || '10k') === k)).join('')}</select>
-    <label class="ql">Course objectif (facultatif)</label><select id="qRoute"><option value="">Aucune course précise</option>${Object.entries(Program.ROUTES).filter(([k, r]) => !r.bike && r.km).sort((a, b) => a[1].km - b[1].km).map(([k, r]) => opt(k, r.name + ' · ' + r.km + ' km', q0.goalRoute === k)).join('')}</select>
+    <label class="ql">Plan automatique, sans Claude</label><select id="qGoal"></select>
+    <label class="ql">Course objectif (facultatif)</label><select id="qRoute"></select>
     <label class="ql">Date de l'objectif (facultatif)</label><input type="date" id="qDate" value="${q0.goalDate || ''}">
     <label class="ql">Sinon, durée du plan</label><select id="qWeeks">${[6, 8, 10, 12, 16, 20, 24].map(n => opt(n, n + ' semaines', (q0.weeks || 12) === n)).join('')}</select>
     <h4>Ton point de départ</h4>
@@ -51,6 +54,18 @@ function openQuest(id) {
     </div>
     <div class="row" style="margin-top:16px"><button id="qCancel">Annuler</button><button class="primary" id="qSave">${isNew ? 'Créer le profil' : 'Enregistrer'}</button></div>
     <div class="qh" style="margin-top:10px">Ce plan est un guide général, pas un avis médical. En cas de douleur, de problème de santé ou de grossesse, parles-en d'abord à un professionnel.</div>`;
+  // route ou trail : les objectifs, les courses proposées et le programme suivent ce choix
+  let disc = Coach.disc({ goal: q0.goal || '10k', disc: q0.disc });
+  const fillDisc = () => {
+    document.querySelectorAll('#qDisc [data-disc]').forEach(b => { const on = b.dataset.disc === disc; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+    $('qDiscHint').textContent = disc === 'route' ? 'Programme axé sur l\'allure : intervalles, tempo et allure objectif. Les courses se déroulent en ville, sur route.' : 'Programme axé sur le dénivelé : côtes, montées et longues sorties en sentier. Les courses se déroulent en forêt.';
+    const gs = Object.entries(Coach.GOALS).filter(([k, g]) => g.disc === 'both' || (disc === 'route' ? !g.trail : g.trail)), cur = $('qGoal').value || q0.goal || '10k';
+    $('qGoal').innerHTML = gs.map(([k, g]) => opt(k, g.label, k === cur)).join(''); if (!gs.some(([k]) => k === cur)) $('qGoal').value = disc === 'route' ? '10k' : 'trailc';
+    const rs = Object.entries(Program.ROUTES).filter(([k, r]) => !r.bike && r.km && (disc === 'route') === (r.cat === 'route')).sort((a, b) => a[1].km - b[1].km), rc = $('qRoute').value || q0.goalRoute || '';
+    $('qRoute').innerHTML = '<option value="">Aucune course précise</option>' + rs.map(([k, r]) => opt(k, r.name + ' · ' + r.km + ' km', k === rc)).join('');
+  };
+  document.querySelectorAll('#qDisc [data-disc]').forEach(b => b.onclick = () => { disc = b.dataset.disc; fillDisc(); });
+  fillDisc();
   $('qCancel').onclick = () => $('questSheet').classList.add('hide');
   $('qSave').onclick = () => {
     const name = $('qName').value.trim(); if (!name) return toast('Entre un prénom.');
@@ -61,7 +76,7 @@ function openQuest(id) {
     const start = Coach.mondayISO(new Date()), goalDate = $('qDate').value || null;
     let weeks = +$('qWeeks').value;
     if (goalDate) { weeks = Math.ceil((Date.parse(goalDate) - Date.parse(start) + 86400000) / (7 * 86400000)); if (weeks < 4) return toast('La date de l\'objectif doit être dans au moins 4 semaines.'); weeks = Math.min(40, weeks); }
-    const q = { id: p.id, goal: $('qGoal').value, level: +$('qLevel').value, t5, days: dsel, maxMin: +$('qMax').value, weeks, start, goalDate, goalRoute: ($('qRoute') && $('qRoute').value) || null, goalText: $('qGoalTxt').value.trim().slice(0, 1500) };
+    const q = { id: p.id, goal: $('qGoal').value, level: +$('qLevel').value, t5, days: dsel, maxMin: +$('qMax').value, weeks, start, goalDate, goalRoute: ($('qRoute') && $('qRoute').value) || null, disc, goalText: $('qGoalTxt').value.trim().slice(0, 1500) };
     if (q.goalText) { const AR = st.get('aiReq', {}) || {}; st.set('aiReq', { ...AR, req: q.goalText, date: goalDate || AR.date || '' }); if (q.goalText !== (q0.goalText || '')) st.set('aiAsk', 1); }
     if (q.goal === 'debut' && q.level >= 2) q.level = 1;
     st.set('quest', q);
@@ -73,7 +88,7 @@ function openQuest(id) {
   $('questSheet').classList.remove('hide');
 }
 function saveProf(p, name, isNew) {
-  p.name = name;
+  p.name = name; safe(() => { CR_CACHE = null; }); // la carrière relit le choix route ou trail
   if (isNew) profiles.push(p);
   gstore.set('profiles', profiles);
   if (isNew || p.id === PID) switchProfile(p.id);

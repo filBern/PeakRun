@@ -1,14 +1,15 @@
 /* PeakRun · Plan automatique à partir du questionnaire */
 const Coach = (() => {
   const GOALS = {
-    debut: { label: 'Courir 30 min sans arrêter', longMax: 40, trail: false, runwalk: true },
+    debut: { label: 'Courir 30 min sans arrêter', longMax: 40, trail: false, runwalk: true, disc: 'both' },
     '5k': { label: 'Améliorer mon 5 km', longMax: 60, trail: false, race: 1.0 },
     '10k': { label: 'Courir un 10 km (ou l\'améliorer)', longMax: 80, trail: false, race: 0.95 },
     semi: { label: 'Demi-marathon (21 km)', longMax: 125, trail: false, race: 0.89 },
+    marathon: { label: 'Marathon (42 km)', longMax: 180, trail: false, race: 0.84 },
     trailc: { label: 'Trail court (10 à 20 km)', longMax: 120, trail: true, race: 0.82 },
     traill: { label: 'Trail long (20 à 35 km)', longMax: 160, trail: true, race: 0.78 },
-    forme: { label: 'Forme générale', longMax: 60, trail: true, race: 0.85, soft: true },
-    marche: { label: 'Marche active en pente', longMax: 75, walk: true }
+    forme: { label: 'Forme générale', longMax: 60, trail: true, race: 0.85, soft: true, disc: 'both' },
+    marche: { label: 'Marche active en pente', longMax: 75, walk: true, disc: 'both' }
   };
   const LEVELS = ['Je ne cours pas encore', 'Je reprends (un peu de course)', 'Régulier (2 à 3 sorties par semaine)', 'Avancé (je m\'entraîne beaucoup)'];
   const V5 = [7.5, 9.5, 11, 13]; // vitesse moyenne estimée sur 5 km selon le niveau (km/h)
@@ -29,7 +30,7 @@ const Coach = (() => {
       let d;
       if (t === 'long') d = pick(ds => { const we = ds.findIndex(x => x >= 5); return we >= 0 ? we : ds.length - 1; });
       else if (t === 'quality') d = pick(ds => 0);
-      else if (t === 'hills') d = pick(ds => Math.floor(ds.length / 2));
+      else if (t === 'hills' || t === 'pace') d = pick(ds => Math.floor(ds.length / 2));
       else d = pick(ds => ds.length - 1);
       if (d != null) out[d] = t;
     }
@@ -40,7 +41,7 @@ const Coach = (() => {
     const start = Date.parse(q.start); // lundi de la semaine 1 (UTC)
     const B = Program.B;
     const types = G.walk ? ['long', 'quality', 'hills', 'easy', 'easy'].slice(0, S)
-      : S === 2 ? ['long', 'quality'] : S === 3 ? ['long', 'quality', G.trail ? 'hills' : 'easy'] : S === 4 ? ['long', 'quality', G.trail ? 'hills' : 'easy', 'easy'] : ['long', 'quality', 'hills', 'easy', 'easy'];
+      : S === 2 ? ['long', 'quality'] : S === 3 ? ['long', 'quality', G.trail ? 'hills' : 'easy'] : S === 4 ? ['long', 'quality', G.trail ? 'hills' : 'pace', 'easy'] : ['long', 'quality', G.trail ? 'hills' : 'pace', 'easy', 'easy']; // route : une séance à l'allure objectif plutôt que des côtes
     const DAYMAP = assignDays(q, types);
     const taperW = N >= 10 ? 2 : 1;
     const phase = w => w > N - taperW ? 3 : (w - 1) / N < 0.4 ? 0 : (w - 1) / N < 0.75 ? 1 : 2;
@@ -87,7 +88,7 @@ const Coach = (() => {
       trail: [['Fartlek libre, léger', '8 x 20 s sprint côte'], ['6 x 3 min côte (RPE 8)', '4 x 6 min seuil (RPE 7)', '10 x 25 s sprint côte', '3 x 10 min seuil (RPE 7)'], ['Intervalles simulation course', 'Efforts à l\'allure course', 'Tempo 25 min (RPE 7)']]
     };
     function session(w, k) {
-      const date = new Date(start + ((w - 1) * 7 + k) * 86400000), t = DAYMAP[k], ph = phase(w), dl = deload(w);
+      const date = new Date(start + ((w - 1) * 7 + k) * 86400000), ph = phase(w), dl = deload(w), t = DAYMAP[k] === 'pace' && (ph === 0 || ph === 3 || dl) ? (ph === 0 ? 'hills' : 'easy') : DAYMAP[k]; // allure objectif en phases de construction et spécifique ; côtes courtes au début
       const base = { w, k, date, id: 'gp-' + q.id + '-' + w + '-' + k };
       if (!t) return { ...base, type: 'repos', title: 'Repos ou autre activité', detail: '', segs: null };
       const L = longMin(w), easyM = Math.min(q.maxMin, r5(Math.max(20, L * 0.55)));
@@ -110,6 +111,10 @@ const Coach = (() => {
         const lib = QUAL[G.trail ? 'trail' : 'road'];
         const d = ph === 3 ? '6 x 1 min vif, récup complète' : dl ? 'Fartlek libre, léger' : lib[ph][w % lib[ph].length];
         r = B.interval(w, d); r.detail = d; title = ph === 3 ? 'Rappel de vitesse' : 'Séance de qualité'; type = 'interval';
+      } else if (t === 'pace') { // route : allure objectif plutôt que des côtes
+        const P = B.P(), n = ph === 1 ? 3 : 4, m = Math.max(4, Math.min(q.goal === 'marathon' || q.goal === 'semi' ? 12 : 6, r5((q.maxMin - 20) / n / 1.4)));
+        const segs = [B.seg(600, P.facile, 1, 'Échauffement')]; for (let j = 0; j < n; j++) { segs.push(B.seg(m * 60, P.race, 1, 'Allure objectif')); if (j < n - 1) segs.push(B.seg(120, P.facile, 1, 'Récupération')); } segs.push(B.seg(300, P.facile - 0.3, 1, 'Retour au calme'));
+        r = { segs: B.tidy(segs), detail: `${n} x ${m} min à l'allure objectif` }; title = 'Allure objectif'; type = 'interval';
       } else if (t === 'hills') {
         const m = Math.min(q.maxMin - 10, [15, 25, 30, 15][ph] + (dl ? -5 : 0)), g = ph === 3 || dl ? 5 : Math.min(B.MAXI(), [5, 7, G.trail && !G.soft ? 10 : 8][ph]);
         const d = `${m} min @ ${g}%`; r = B.dplus(w, d); r.detail = d; title = 'Côtes'; type = 'dplus';
@@ -126,6 +131,9 @@ const Coach = (() => {
     };
   }
   function mondayISO(d) { const u = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); const dow = (new Date(u).getUTCDay() + 6) % 7; return new Date(u - dow * 86400000 + (dow >= 3 ? 7 * 86400000 : 0)).toISOString().slice(0, 10); } // jeudi ou plus tard : le plan commence lundi prochain
-  return { GOALS, LEVELS, DAYS, paces, makePlan, mondayISO };
+  // discipline visée : « route » ou « trail » (choisie dans le profil ; sinon déduite de l'objectif)
+  const disc = q => !q ? 'trail' : q.disc === 'route' || q.disc === 'trail' ? q.disc : (q.goal && GOALS[q.goal] && !GOALS[q.goal].trail && !GOALS[q.goal].disc ? 'route' : 'trail');
+  return { GOALS, LEVELS, DAYS, paces, makePlan, mondayISO, disc };
 })();
+function discOf() { return Coach.disc(store.get('quest', null)); }
 

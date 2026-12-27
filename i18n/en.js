@@ -609,9 +609,40 @@ const I18N_EN = {
 "Voir les résultats": "See results", "Ligne d'arrivée en vue": "Finish line in sight",
 // ---------- Décor du sentier ----------
 "Décor": "Scenery", "Sentier : forêt, clairières et plateaux": "Trail: forest, clearings and plateaus", "Circuit selon le parcours": "Loop circuit based on the course",
+// ---------- Vélos et bases d'entraînement ----------
+"Bases d'entraînement et vélos Bluetooth FTMS (norme)": "Smart trainers and Bluetooth FTMS bikes (standard)", "Van Rysel D#, D#, D# et RCR ; Wahoo KICKR, KICKR Core et KICKR Bike (mis à jour) ; Tacx Neo, Flux et Flow récents ; Elite Suito, Direto et Justo ; Zwift Hub ; Saris H# ; JetBlack ; Kinetic ; Magene ; ThinkRider ; Schwinn IC#, Bowflex C#, Yesoul, Merach et la plupart des vélos « compatibles Zwift » : puissance et cadence lues, pente du parcours envoyée à la base, séances tenues en watts": "Van Rysel D#, D#, D# and RCR; Wahoo KICKR, KICKR Core and KICKR Bike (updated); recent Tacx Neo, Flux and Flow; Elite Suito, Direto and Justo; Zwift Hub; Saris H#; JetBlack; Kinetic; Magene; ThinkRider; Schwinn IC#, Bowflex C#, Yesoul, Merach and most “Zwift compatible” bikes: power and cadence are read, the course gradient is sent to the trainer, workouts are held in watts", "Tacx (ancien protocole FE-C Bluetooth)": "Tacx (older Bluetooth FE-C protocol)",
+"Tacx Neo, Neo #, Flux, Flux S et Vortex Smart d'avant la mise à jour FTMS": "Tacx Neo, Neo #, Flux, Flux S and Vortex Smart from before the FTMS update", "Wahoo KICKR (ancien protocole)": "Wahoo KICKR (older protocol)", "KICKR, KICKR Snap et KICKR Core d'avant # sans mise à jour": "KICKR, KICKR Snap and KICKR Core from before # without the update",
+"Capteur de puissance, de vitesse ou de cadence": "Power, speed or cadence sensor", "Pédales et manivelles à capteur de puissance (Assioma, Garmin Rally, Stages, #iiii, Favero), capteurs de vitesse et de cadence : n'importe quel vélo sur une base classique ou un vélo de spinning. La résistance se règle à la main": "Power meter pedals and cranks (Assioma, Garmin Rally, Stages, #iiii, Favero), speed and cadence sensors: any bike on a basic trainer or any spin bike. You set the resistance by hand", "Vélos à protocole propre": "Bikes with their own protocol",
+"Echelon Connect, Keiser M#i, Bkool, anciens Elite et anciens Domyos : possibles depuis les descriptions de QZ, pas encore programmés": "Echelon Connect, Keiser M#i, Bkool, older Elite and older Domyos: possible from QZ's descriptions, not programmed yet", "Peloton Tread, Peloton Bike, Tonal, tapis liés uniquement à leur application (iFit récent, Peloton) : aucune interface ouverte": "Peloton Tread, Peloton Bike, Tonal, treadmills tied to their own app only (recent iFit, Peloton): no open interface", "Connexion : Jumeler mon vélo": "Connection: Pair my bike",
+"base FTMS": "FTMS trainer", "capteur de puissance": "power sensor", "capteur de vitesse et cadence": "speed and cadence sensor",
+"C'est un tapis roulant : utilise le bouton « Jumeler mon tapis roulant »": "This is a treadmill: use the “Pair my treadmill” button", "Cet appareil n'envoie ni puissance ni cadence (aucun protocole vélo reconnu)": "This device sends neither power nor cadence (no bike protocol recognized)", "Tacx : caractéristiques FE-C absentes": "Tacx: FE-C characteristics missing",
+// ---------- Course sur route ----------
+"Type de course visé": "Type of race", "Route": "Road", "Trail": "Trail",
+"Programme axé sur l'allure : intervalles, tempo et allure objectif. Les courses se déroulent en ville, sur route": "Pace-focused plan: intervals, tempo and goal pace. Races take place in the city, on the road", "Programme axé sur le dénivelé : côtes, montées et longues sorties en sentier. Les courses se déroulent en forêt": "Climb-focused plan: hills, ascents and long trail runs. Races take place in the forest", "Marathon (# km)": "Marathon (# km)",
+"Allure objectif": "Goal pace", "# x # min à l'allure objectif": "# x # min at goal pace", "5 km du Vieux-Port": "Old Port 5K",
+"5 km du Grand Parc": "Grand Park 5K", "La Montée de la Rue Haute": "High Street Climb", "Le Défi des Ponts": "Bridges Challenge",
+"Nocturne des Lumières": "Night of Lights Run", "10 km des Quais": "Waterfront 10K", "15 km des Deux Rives": "Two Banks 15K",
+"Semi des Boulevards": "Boulevards Half", "30 km du Fleuve": "River 30K", "Marathon de la Baie": "Bay Marathon",
+"50 km de la Grande Avenue": "Grand Avenue 50K", "Rue en pente (# %)": "Sloping street (# %)", "Pont (# %)": "Bridge (# %)",
+"Descente du pont": "Down the bridge", "Faux plat montant": "Gentle rise", "Faux plat descendant": "Gentle descent",
+"Boulevard": "Boulevard", "Parcours fictif en ville": "Fictional city course", "parcours inventé : rues de ville au relief doux": "made-up course: city streets with gentle hills",
+// ---------- Course sur route 2 ----------
+"Sprint final": "Final sprint",
+// ---------- Séances 3D ----------
+"Comment veux-tu faire cette séance": "How do you want to do this workout", "En 3D": "In 3D", "Sur un parcours, avec des partenaires d'entraînement et ta dernière fois": "On a course, with training partners and your last time",
+"Vue classique": "Classic view", "Minuteur, segments et graphique, plus léger pour l'appareil": "Timer, segments and chart, lighter on your device", "Retenir mon choix (modifiable dans Réglages)": "Remember my choice (you can change it in Settings)",
+"Séances d'entraînement": "Training workouts", "Les courses et les épreuves sont toujours en 3D. Pour les séances": "Races and events are always in 3D. For workouts", "Me demander à chaque séance": "Ask me every time",
+"Toujours en 3D": "Always in 3D", "Toujours en vue classique": "Always in classic view",
 };
 /* Modèles avec nombres et motifs fréquents (le nom des séances du catalogue) */
 const I18N_EN_RX = [
+  [/^Cible (\d+) W(?: · (\d+) tr\/min)?$/, (m, w, c) => 'Target ' + w + ' W' + (c ? ' · ' + c + ' rpm' : '')],
+  [/^Cible ([\d.,]+) (km\/h|mph|min\/km|min\/mi) · ([\d.,-]+) %$/, 'Target $1 $2 · $3 %'],
+  [/^(.*\d) tr\/min(\)?)$/, '$1 rpm$2'],
+  [/^Ravito (\d+)\/(\d+) dans (.+)$/, 'Aid station $1/$2 in $3'],
+  [/^Vélo jumelé \((.+)\) : la puissance est lue, la résistance se règle à la main$/, (m, k) => 'Bike paired (' + T(k) + '): power is read, set the resistance by hand'],
+  [/^Vélo jumelé \((.+)\) : en course, la base suit la pente du parcours$/, (m, k) => 'Bike paired (' + T(k) + '): in races, the trainer follows the course gradient'],
+  [/^Connexion au vélo impossible : (.+)$/, (m, e) => 'Could not connect to the bike: ' + T(e)],
   [/^1re$/, '1st'], [/^(\d+)(?:re|er|e) place$/, (m, n) => n + ((n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({1: 'st', 2: 'nd', 3: 'rd'})[n % 10] || 'th') + ' place'],
   [/^(\d+)(?:e|er) sur (\d+)$/, (m, a, b) => T(a + (a === '1' ? 'er' : 'e')) + ' of ' + b],
   [/^Mieux que ta dernière fois de (.+) !$/, 'Better than last time by $1!'], [/^Ta dernière fois était plus rapide de (.+)$/, 'Your last time was faster by $1'],

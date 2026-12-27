@@ -31,15 +31,28 @@ const CPURSE = [400, 250, 180, 140, 110, 90, 75, 60, 50, 40];
 const CCAT = { '5': ['5 km', 1, 2], '10': ['10 km', 1, 3], '15': ['15 km', 1, 4], '21': ['Demi', 1.25, 6], '28': ['25–30 km', 1.25, 9], '42': ['Marathon', 1.5, 14], '50': ['Ultra', 2, 21] };
 const CPOOL = {
   '5': [['f_bosses'], ['g_coups'], ['takao'], ['g_lucioles'], ['f_russes', 5], ['jungfrau', 5]],
-  '10': [['f_dragon'], ['table'], ['angels'], ['f_cretes'], ['berlin21', 10], ['brokenarrow', 10], ['f_cent', 10]],
+  '10': [['f_dragon'], ['table'], ['angels'], ['f_cretes'], ['brokenarrow', 10], ['f_cent', 10]],
   '15': [['f_ultra'], ['bennevis'], ['jungfrau', 15], ['sierre', 15], ['dipsea']],
-  '21': [['f_demi'], ['berlin21'], ['brokenarrow'], ['tongariro'], ['pikes']],
+  '21': [['f_demi'], ['brokenarrow'], ['tongariro'], ['pikes']],
   '28': [['sierre'], ['jungfrau', 28], ['zegama', 28], ['grinnell']],
-  '42': [['g_sommets'], ['london42'], ['montreal42'], ['zegama'], ['nyc42'], ['mtblanc']],
+  '42': [['g_sommets'], ['zegama'], ['mtblanc']], // les marathons sur route sont dans la carrière sur route
   '50': [['squamish50'], ['mtblanc'], ['zegama']],
   kom: [['g_orignal'], ['angels'], ['takao'], ['f_escalier']],
   elim: [['f_cretes', 8], ['f_pyramides'], ['f_russes']],
   night: [['grinnell'], ['f_dragon'], ['table'], ['tongariro']]
+};
+// carrière sur route : rues de ville, ponts, grands marathons (mêmes catégories de distance)
+const CPOOL_ROAD = {
+  '5': [['r_5k'], ['r_parc'], ['r_night', 5]],
+  '10': [['r_10k'], ['berlin21', 10], ['r_15k', 10]],
+  '15': [['r_15k'], ['berlin42', 15], ['tokyo42', 15]],
+  '21': [['r_21'], ['berlin21'], ['london42', 21.1]],
+  '28': [['r_30'], ['nyc42', 30], ['toronto42', 28]],
+  '42': [['r_42'], ['berlin42'], ['london42'], ['nyc42'], ['tokyo42'], ['toronto42'], ['montreal42'], ['boston']],
+  '50': [['r_50']],
+  kom: [['r_kom'], ['r_ponts']],
+  elim: [['r_ponts'], ['r_10k', 6]],
+  night: [['r_night'], ['r_10k', 8]]
 };
 // le calendrier d'une saison : de court à long, avec les formats spéciaux au milieu
 const CPLAN = ['5', '10', 'kom', '15', '10', 'elim', '21', 'night', '28', '5', '42', '50'];
@@ -80,6 +93,7 @@ function crGet() {
   if (CR_CACHE && CR_CACHE.pid === pid) return CR_CACHE.v;
   let v = store.get('career2', null);
   if (!v || v.v !== 2) v = crNew(); // pas encore commencée (ou conversion de l'ancienne carrière) : enregistrée au premier geste
+  else if (v.cur && (v.cur.disc || 'trail') !== discOf() && !Object.keys(v.cur.res || {}).length) crStartSeason(v); // route ou trail changé avant la première épreuve : la saison suit le nouveau choix
   CR_CACHE = { pid, v }; return v;
 }
 let UNT_SAVE = false; // vrai pendant l'enregistrement d'une séance faite sans tapis
@@ -107,14 +121,14 @@ function crNew() {
   crStartSeason(C);
   return C;
 }
-function crPickRoute(cat, s, i) {
-  const P = (CPOOL[cat] || []).filter(([rk]) => Program.ROUTES[rk]); if (!P.length) return null;
+function crPickRoute(cat, s, i, disc) {
+  const P = ((disc === 'route' ? CPOOL_ROAD : CPOOL)[cat] || []).filter(([rk]) => Program.ROUTES[rk]); if (!P.length) return null;
   return P[Race.hash('ev' + s + ':' + i + cat) % P.length];
 }
 function crStartSeason(C) {
-  const s = C.season, evs = [];
+  const s = C.season, evs = [], disc = discOf();
   CPLAN.forEach((cat, i) => {
-    const p = crPickRoute(cat, 'd' + C.div, i); if (!p) return; // mêmes épreuves d'une saison à l'autre dans une division : on peut se comparer
+    const p = crPickRoute(cat, 'd' + C.div + (disc === 'route' ? 'r' : ''), i, disc); if (!p) return; // mêmes épreuves d'une saison à l'autre dans une division : on peut se comparer
     const [rk, cut] = p, r = Program.ROUTES[rk], km = cut || r.km, fmt = CFMT[cat] ? cat : 'std';
     const dcat = fmt === 'std' ? cat : km <= 6 ? '5' : km <= 12 ? '10' : km <= 17 ? '15' : km <= 23 ? '21' : '28';
     const objs = fmt === 'kom' ? ['kom'] : fmt === 'elim' ? ['top'] : ['time', 'top', 'rival'];
@@ -122,7 +136,7 @@ function crStartSeason(C) {
   });
   const pool = CSPONS.slice().sort((a, b) => Race.hash(s + a[0]) - Race.hash(s + b[0])), gk = Object.keys(CGOALS), offers = [];
   pool.slice(0, 3).forEach((sp, k) => offers.push({ id: sp[0], goal: gk[Race.hash('g' + s + sp[0] + k) % gk.length], $: Math.round((1500 + 500 * k) * CDIV[C.div].cash / 100) * 100 }));
-  C.cur = { s, div: C.div, evs, res: {}, offers, sp: null, spDone: false, start: new Date().toISOString(), evV: 2 };
+  C.cur = { s, div: C.div, evs, res: {}, offers, sp: null, spDone: false, start: new Date().toISOString(), evV: 2, disc };
 }
 
 /* ---------- Simulation (épreuves sans toi) ---------- */

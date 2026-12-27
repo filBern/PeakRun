@@ -952,18 +952,20 @@ const w3 = { on: false };
 async function startWorkout3D(w) {
   if (!ctl.ready) return toast('Jumelle d\'abord le tapis (ou lance le mode démo).');
   Voice.unlock();
-  const course = Race.courseFromSegs('w:' + (w.id || w.name), w.name, w.segs);
+  const vs = w.bike ? w.segs.map(x => ({ ...x, s: bikeV(x.s, x.i || 0) })) : w.segs; // vélo : les watts deviennent une vitesse sur route
+  const course = Race.courseFromSegs('w:' + (w.id || w.name), w.name, vs); if (w.bike) course.bike = true;
+  if (w.bike || discOf() === 'route') course.cat = 'route'; // décor : la ville pour le vélo et la course sur route, la forêt pour le trail
   const gtrack = store.get('wtrack:' + (w.id || w.name), null);
   const mates = [{ id: 'm1', name: 'Julie B.', color: '#6ea0d6', f: -0.02 }, { id: 'm2', name: 'Denis F.', color: '#c9a27a', f: 0.015 }, { id: 'm3', name: 'Émilie G.', color: '#f08bb5', f: -0.045 }];
-  Object.assign(w3, { on: true, w, course, gtrack, mates, track: [], cum: [] });
-  let acc = 0; for (const s of w.segs) { w3.cum.push(acc); acc += s.s * s.d / 3600 * 1000; }
+  Object.assign(w3, { on: true, w, vs, course, gtrack, mates, track: [], cum: [] });
+  let acc = 0; for (const s of vs) { w3.cum.push(acc); acc += s.s * s.d / 3600 * 1000; }
   const ok = await openArena(course, [playerDef(), ...mates, ...(gtrack ? [{ id: 'ghost', name: 'Ta dernière fois', ghost: true, lane: 0.25 }] : [])], 'me', 'workout');
   if (!ok) { w3.on = false; return; }
   $('aTitle').textContent = w.name;
   startWorkout(w);
 }
 function plannedDist(t) { // distance prévue par le plan après t secondes
-  const S = w3.w.segs; let acc = 0;
+  const S = w3.vs || w3.w.segs; let acc = 0;
   for (let k = 0; k < S.length; k++) { if (t < acc + S[k].d) return w3.cum[k] + S[k].s / 3.6 * (t - acc); acc += S[k].d; }
   return w3.cum[S.length - 1] + S[S.length - 1].s / 3.6 * S[S.length - 1].d;
 }
@@ -972,16 +974,16 @@ function workout3DTick() {
   const t = run.total, pd = plannedDist(t), v = ctl.speed || 0;
   if (w3.track.length < Math.floor(t / 5) + 1) w3.track.push(Math.round(run.dist * 1000));
   const gd = w3.gtrack ? Race.ghostAt(w3.gtrack, t) : null;
-  const md = w3.mates.map((m, k) => ({ id: m.id, d: Math.max(0, pd * (1 + m.f) + Math.sin(t / 23 + k * 2) * 4), v: curSeg() ? curSeg().s : 0 }));
+  const md = w3.mates.map((m, k) => ({ id: m.id, d: Math.max(0, pd * (1 + m.f) + Math.sin(t / 23 + k * 2) * 4), v: w3.vs && w3.vs[run.idx] ? w3.vs[run.idx].s : 0 }));
   arena.world.update([{ id: 'me', d: run.dist * 1000, v, paused: run.paused }, ...md, ...(gd != null ? [{ id: 'ghost', d: gd, v }] : [])], 'me');
   $('aClock').textContent = fmtTime(t);
   const s = curSeg(), n = run.w && run.w.segs[run.idx + 1];
   $('aPos').innerHTML = s ? `<b style="font-size:32px;${s.d - run.segT <= 5.5 && n ? 'color:#ff8a3d' : ''}">${fmtTime(s.d - run.segT)}</b><span>${run.idx + 1}/${run.w.segs.length}</span>` : '';
-  $('aInfo').innerHTML = s ? `<div><b>${esc(s.n || '')}</b></div><div>Cible ${fmt1(toDisp(clampS(segSpeed(s))))} ${uS()} · ${fmt1(clampI(segInc(s)))} %</div><div>${fmt1(toDisp(v))} ${uS()} · ${(toDisp(run.dist)).toFixed(2)} ${uD()} · D+ ${Math.round(run.dplus)} m</div>${n ? `<div class="small">Ensuite : ${esc(n.n || '')} · ${fmtTime(n.d)}</div>` : ''}${safe2(hrLine)}` : '';
+  $('aInfo').innerHTML = s ? `<div><b>${esc(s.n || '')}</b></div><div>${run.w && run.w.bike ? `Cible ${Math.round(BK.ergW || s.s)} W${s.c ? ' · ' + s.c + ' tr/min' : ''}` : `Cible ${fmt1(toDisp(clampS(segSpeed(s))))} ${uS()} · ${fmt1(clampI(segInc(s)))} %`}</div><div>${fmt1(toDisp(v))} ${uS()} · ${(toDisp(run.dist)).toFixed(2)} ${uD()} · D+ ${Math.round(run.dplus)} m</div>${n ? `<div class="small">Ensuite : ${esc(n.n || '')} · ${fmtTime(n.d)}</div>` : ''}${safe2(hrLine)}` : '';
   $('aBoard').innerHTML = gd != null ? `<div><span></span><i style="background:#ddd"></i><span class="nm">Ta dernière fois</span><span class="gp">${gapTxt(gd - run.dist * 1000, v)}</span></div>` : '';
   stripDots([...md.map((m, k) => ({ d: m.d, color: w3.mates[k].color })), ...(gd != null ? [{ d: gd, color: 'rgba(255,255,255,.6)' }] : []), { d: run.dist * 1000, color: '#ff8a3d', me: true }]);
   safe(() => { // prochain changement, bien visible en bas de l'écran
-    const left = s ? s.d - run.segT : 0, nx = n ? `${n.i > (s.i || 0) + 0.5 ? '▲' : n.i < (s.i || 0) - 0.5 ? '▼' : n.s > s.s + 0.2 ? '⏩' : n.s < s.s - 0.2 ? '⏪' : '▬'} <span style="color:${left <= 10 ? '#ff8a3d' : '#fff'}">${esc(n.n || 'Segment suivant')}</span> dans ${fmtTime(left)} <small>(${fmtTime(n.d)} · ${fmt1(toDisp(clampS(segSpeed(n))))} ${uS()} · ${fmt1(clampI(segInc(n)))} %)</small>` : s ? `🏁 Dernier segment : ${fmtTime(left)}` : '';
+    const left = s ? s.d - run.segT : 0, nx = n ? `${n.i > (s.i || 0) + 0.5 ? '▲' : n.i < (s.i || 0) - 0.5 ? '▼' : n.s > s.s + 0.2 ? '⏩' : n.s < s.s - 0.2 ? '⏪' : '▬'} <span style="color:${left <= 10 ? '#ff8a3d' : '#fff'}">${esc(n.n || 'Segment suivant')}</span> dans ${fmtTime(left)} <small>(${fmtTime(n.d)} · ${run.w.bike ? Math.round(n.s) + ' W' + (n.c ? ' · ' + n.c + ' tr/min' : '') : `${fmt1(toDisp(clampS(segSpeed(n))))} ${uS()} · ${fmt1(clampI(segInc(n)))} %`})</small>` : s ? `🏁 Dernier segment : ${fmtTime(left)}` : '';
     $('aNext').innerHTML = nx; $('aNext').classList.toggle('hide', !nx); });
   $('aWPause').textContent = run.paused ? 'Reprendre' : 'Pause';
 }
@@ -1056,7 +1058,7 @@ function renderRaces() {
     const course = Race.courseFromRoute(r, rk), me = getRating(), elim = Math.random() < 0.25;
     toast('🎲 ' + r.name + (elim ? ' en élimination' : '') + ' !', 3000);
     startRace({ kind: 'free', elim, title: (elim ? 'Élimination · ' : '') + r.name, course, cpus: Race.pickField(me - 1.6, me + 1.6, 12, Math.floor(Math.random() * 1e6)), ghostKey: course.key, startKmh: clampS(settings.p.race) }); };
-  if ($('btnRehearse')) $('btnRehearse').onclick = () => { const gq = store.get('quest', null) || {}, rk0 = gq.goalRoute && Program.ROUTES[gq.goalRoute] ? gq.goalRoute : 'tongariro', r = Program.ROUTES[rk0], course = Race.courseFromRoute(r, rk0), me = getRating(); startRace({ kind: 'free', title: r.name, course, cpus: Race.pickField(me - 1.6, me + 1.6, 15, Math.floor(Math.random() * 1e6)), ghostKey: course.key, startKmh: clampS(settings.p.race) }); };
+  if ($('btnRehearse')) $('btnRehearse').onclick = () => { const gq = store.get('quest', null) || {}, rk0 = gq.goalRoute && Program.ROUTES[gq.goalRoute] ? gq.goalRoute : (discOf() === 'route' ? 'r_10k' : 'tongariro'), r = Program.ROUTES[rk0], course = Race.courseFromRoute(r, rk0), me = getRating(); startRace({ kind: 'free', title: r.name, course, cpus: Race.pickField(me - 1.6, me + 1.6, 15, Math.floor(Math.random() * 1e6)), ghostKey: course.key, startKmh: clampS(settings.p.race) }); };
   document.querySelectorAll('.rvWalk').forEach(c => c.onchange = () => { settings.rvWalk = c.checked; store.set('settings', settings); });
   document.querySelectorAll('.raceGoal').forEach(s => s.onchange = () => { settings.raceGoal = s.value; store.set('settings', settings); document.querySelectorAll('.raceGoal').forEach(o => o.value = s.value); });
   if ($('btnFree')) $('btnFree').onclick = startFreeRace;

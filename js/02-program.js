@@ -186,6 +186,29 @@ const Program = (() => {
       ROUTES[key] = { name, place: 'Parcours fictif', km, dplus: 0, src: 'parcours inventé : relief varié de 0 à 10 %', cat: 'fictif', exact: true, shape };
     }
   })();
+  /* ---------- Courses sur route fictives : rues de ville au relief doux (faux plats, ponts, une rue en pente) ---------- */
+  (() => {
+    const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const ROAD = [
+      ['r_5k', '5 km du Vieux-Port', 5, 201, 'ville'], ['r_parc', '5 km du Grand Parc', 5, 202, 'ville'], ['r_kom', 'La Montée de la Rue Haute', 3, 206, 'colline'],
+      ['r_ponts', 'Le Défi des Ponts', 6, 205, 'ponts'], ['r_night', 'Nocturne des Lumières', 8, 203, 'ville'], ['r_10k', '10 km des Quais', 10, 204, 'ville'],
+      ['r_15k', '15 km des Deux Rives', 15, 207, 'ponts'], ['r_21', 'Semi des Boulevards', 21.1, 208, 'ville'], ['r_30', '30 km du Fleuve', 30, 209, 'ponts'],
+      ['r_42', 'Marathon de la Baie', 42.195, 210, 'ville'], ['r_50', '50 km de la Grande Avenue', 50, 211, 'ville']
+    ];
+    for (const [key, name, km, seed, sty] of ROAD) {
+      const R = rng(seed), secs = [[0.4, 0, 'Départ']]; let tot = 0.4;
+      while (tot < km - 0.5) {
+        let l, g, n;
+        if (sty === 'colline') { l = 0.2 + R() * 0.25; g = secs.length % 3 === 0 ? 1 : 3 + Math.round(R() * 5); n = g === 1 ? 'Replat' : 'Rue en pente (' + g + ' %)'; }
+        else if (sty === 'ponts' && R() < 0.3) { g = 3 + Math.round(R()); secs.push([0.25, g, 'Pont (' + g + ' %)']); tot += 0.25; l = 0.25; g = -g; n = 'Descente du pont'; }
+        else { l = 0.4 + R() * 0.9; g = Math.round((R() * 3 - 1) * 2) / 2; n = g >= 1.5 ? 'Faux plat montant' : g <= -0.5 ? 'Faux plat descendant' : 'Boulevard'; }
+        secs.push([l, g, n]); tot += l;
+      }
+      secs.push([0.3, 0, 'Sprint final']);
+      const k = km / secs.reduce((a, s) => a + s[0], 0);
+      ROUTES[key] = { name, place: 'Parcours fictif en ville', km, dplus: 0, src: 'parcours inventé : rues de ville au relief doux', cat: 'route', exact: true, fict: true, shape: secs.map(([l, g, n]) => [+(l * k).toFixed(3), g, n]) };
+    }
+  })();
   // ajuste longueurs et pentes pour retrouver la distance et le D+ officiels
   for (const r of Object.values(ROUTES)) {
     if (r.exact) { r.dplus = Math.round(r.shape.reduce((a, s) => a + (s[1] > 0 ? s[0] * 10 * s[1] : 0), 0)); continue; }

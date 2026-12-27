@@ -605,7 +605,11 @@ const TM_LIST = [
   ['expérimental', 'FitShow (FFF0 / FFE0)', 'Tapis génériques gérés par l\'app FitShow (souvent nommés FS-…) : Muscle Squad, Fitfiu, Capital Sports, Enerfit, Bodytone, ArtGo et d\'autres marques chinoises. Vitesse supposée en km/h.', 'Jumeler mon tapis roulant'],
   ['expérimental', 'Domyos (ancien protocole)', 'Domyos T540, T900, Intense Run, Incline Run d\'avant FTMS (nom Domyos-TC…). Inclinaison supposée de 0 à 10 %.', 'Jumeler mon tapis roulant'],
   ['expérimental', 'Echelon Stride (protocole Echelon)', 'Echelon Stride, Stride 6s et versions européennes (noms ECH-STRIDE, ECH-UK, ECH-FR, STRIDE…). Le Stride 4 demande une authentification : pas pris en charge.', 'Jumeler mon tapis roulant'],
-  ['expérimental', 'Vélo ProForm / NordicTrack iFit (Bluetooth)', 'Vélos iFit à console Bluetooth (ex. ProForm Le Tour de France, Studio Bike) : puissance, cadence, résistance et inclinaison lues et commandées. Séances en watts et courses libres en vélo.', 'Vélo ProForm / NordicTrack iFit'],
+  ['expérimental', 'Vélo ProForm / NordicTrack iFit (Bluetooth)', 'Vélos iFit à console Bluetooth (ex. ProForm Le Tour de France, Studio Bike) : puissance, cadence, résistance et inclinaison lues et commandées. Séances en watts et courses libres en vélo.', 'Jumeler mon vélo'],
+  ['expérimental', 'Bases d\'entraînement et vélos Bluetooth FTMS (norme)', 'Van Rysel D100, D500, D900 et RCR ; Wahoo KICKR, KICKR Core et KICKR Bike (mis à jour) ; Tacx Neo, Flux et Flow récents ; Elite Suito, Direto et Justo ; Zwift Hub ; Saris H3 ; JetBlack ; Kinetic ; Magene ; ThinkRider ; Schwinn IC4, Bowflex C6, Yesoul, Merach et la plupart des vélos « compatibles Zwift » : puissance et cadence lues, pente du parcours envoyée à la base, séances tenues en watts.', 'Jumeler mon vélo'],
+  ['expérimental', 'Tacx (ancien protocole FE-C Bluetooth)', 'Tacx Neo, Neo 2, Flux, Flux S et Vortex Smart d\'avant la mise à jour FTMS.', 'Jumeler mon vélo'],
+  ['expérimental', 'Wahoo KICKR (ancien protocole)', 'KICKR, KICKR Snap et KICKR Core d\'avant 2020 sans mise à jour.', 'Jumeler mon vélo'],
+  ['lecture seule', 'Capteur de puissance, de vitesse ou de cadence', 'Pédales et manivelles à capteur de puissance (Assioma, Garmin Rally, Stages, 4iiii, Favero), capteurs de vitesse et de cadence : n\'importe quel vélo sur une base classique ou un vélo de spinning. La résistance se règle à la main.', 'Jumeler mon vélo'],
   ['expérimental', 'Zipro (RZ_TREADMIL)', 'Tapis Zipro dont le Bluetooth s\'appelle RZ_TREADMIL… (ex. Notus, Peacemaker selon la version).', 'Jumeler mon tapis roulant'],
   ['lecture seule', 'Capteur de foulée (RSC)', 'Stryd, Zwift RunPod, Garmin Running Dynamics Pod, Polar Stride et autres capteurs Bluetooth : n\'importe quel tapis, l\'app suit ta vitesse mais tu règles vitesse et inclinaison à la main.', 'Bouton capteur de foulée'],
   ['lecture seule', 'FTMS sans point de contrôle', 'Tapis FTMS qui envoient leurs données sans accepter de commandes (ex. Bowflex T6/BXT216, Life Fitness T5, Nautilus T618, Octane ZR7/ZR8)', 'Jumeler mon tapis roulant'],
@@ -614,7 +618,8 @@ const TM_LIST = [
   ['impossible', 'Bluetooth « classique »', 'Toorx avec module RFCOMM, Technogym MyRun en mode classique : un iPad ne permet pas le Bluetooth classique aux pages web.', '—'],
   ['impossible', 'ANT+ / ANT FE-C', 'Tapis ou capteurs ANT+ seulement : l\'iPad n\'a pas de radio ANT+.', '—'],
   ['impossible', 'CSAFE, USB, série', 'Life Fitness, Precor et tapis de club avec port CSAFE/USB : un iPad ne peut pas y accéder depuis une page web.', '—'],
-  ['impossible', 'Applications fermées', 'Peloton Tread, Tonal, tapis liés uniquement à leur application (iFit récent, Peloton) : aucune interface ouverte.', '—']
+  ['pas encore', 'Vélos à protocole propre', 'Echelon Connect, Keiser M3i, Bkool, anciens Elite et anciens Domyos : possibles depuis les descriptions de QZ, pas encore programmés.', '—'],
+  ['impossible', 'Applications fermées', 'Peloton Tread, Peloton Bike, Tonal, tapis liés uniquement à leur application (iFit récent, Peloton) : aucune interface ouverte.', '—']
 ];
 function tmCompatHTML() {
   const col = { 'testé': '#3ddc84', 'expérimental': '#e8c547', 'lecture seule': '#8fc1ff', 'pas encore': '#b0b8c0', 'impossible': '#ff8080' };

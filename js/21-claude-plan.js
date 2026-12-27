@@ -97,7 +97,7 @@ function aiContext(o) {
   const hr = settings.hr || {}, hrMax = h.reduce((m, x) => Math.max(m, x.hrMax || 0), 0) || undefined;
   return {
     aujourdhui: aiDayISO(now), debutDuPlan: o.start, semainesDemandees: o.n, semaineDepart: o.from || 1,
-    objectif: G && !q.keepTQ ? G.label : undefined, dateObjectif: aiGoalDate() || undefined,
+    objectif: G && !q.keepTQ ? G.label : undefined, discipline: discOf() === 'route' ? 'course sur route (asphalte, plat, allure)' : 'trail (sentier, dénivelé)', dateObjectif: aiGoalDate() || undefined,
     niveau: q.level != null && !q.keepTQ ? Coach.LEVELS[q.level] : undefined, temps5km: q.t5 && !q.keepTQ ? fmtTime(q.t5) : undefined,
     joursDisponibles: Array.isArray(q.days) && !q.keepTQ ? q.days.map(k => Coach.DAYS[k]) : undefined, dureeMaxSeanceMin: q.maxMin && !q.keepTQ ? q.maxMin : undefined,
     allures: Object.fromEntries(Object.entries(settings.p).map(([k, v]) => [k, +(+v).toFixed(1)])),
