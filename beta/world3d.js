@@ -37,9 +37,14 @@ const texPlanks = () => canvasTex('planks', 128, 128, (g, w, h) => { g.fillStyle
 const texStucco = () => canvasTex('stucco', 128, 128, (g, w, h) => speckle(g, w, h, '#f2f2f2', [[900, ['#e2e2e2', '#ffffff', '#d6d6d6'], 1, 3, 0.6], [40, ['#c8c8c8'], 3, 8, 0.25]], 21), true);
 const texTiles = () => canvasTex('tiles', 128, 128, (g, w, h) => { g.fillStyle = '#eeeeee'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 10) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x + 4, 0, 3, h); } for (let y = 0; y < h; y += 16) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, y, w, 2); } }, true);
 const texStone = () => canvasTex('stone', 128, 64, (g, w, h) => { g.fillStyle = '#b8ab92'; g.fillRect(0, 0, w, h); const r = rng(9); for (let y = 0; y < h; y += 10) for (let x = -(y % 20); x < w; x += 14 + r() * 10) { const c = 200 + Math.floor(r() * 40); g.fillStyle = `rgb(${c},${c - 8},${c - 26})`; g.fillRect(x + 1, y + 1, 12 + r() * 8, 8); } }, true);
+// ombrage en aplats doux, comme une peinture de décor (style d'animation japonaise) : trois tons, ombres claires
+let _toonG = null;
+const toonGrad = () => { if (_toonG) return _toonG; const d = new Uint8Array([150, 212, 255]), t = new THREE.DataTexture(d, d.length, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return (_toonG = t); };
+const toon = o => new THREE.MeshToonMaterial({ gradientMap: toonGrad(), ...o });
 const texDirt = () => canvasTex('dirt', 256, 256, (g, w, h) => speckle(g, w, h, '#dedede', [[1800, ['#b8b8b8', '#f2f2f2', '#9c9c9c'], 1, 3, 0.85], [160, ['#7d7d7d', '#ffffff'], 2, 5, 0.7]], 13));
 const texBirch = () => canvasTex('birch', 64, 256, (g, w, h) => { const r = rng(14); g.fillStyle = '#efebe2'; g.fillRect(0, 0, w, h); for (let i = 0; i < 28; i++) { g.fillStyle = r() < 0.7 ? '#2b2621' : '#8d8478'; const y = r() * h, x = r() * w * 0.8; g.fillRect(x, y, 6 + r() * 22, 2 + r() * 4); } });
-const texCloud = () => canvasTex('cloud2', 256, 128, (g, w, h) => { const r = rng(15); for (let i = 0; i < 16; i++) { const rad = 16 + r() * 22, x = rad + 6 + r() * (w - 2 * rad - 12), y = Math.max(rad + 4, Math.min(h - rad - 4, 58 + (r() - 0.5) * 30)), gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 6.29); g.fill(); } }, false);
+const texCloud = () => canvasTex('cloud3', 256, 128, (g, w, h) => { const r = rng(15); for (let i = 0; i < 22; i++) { const rad = 14 + r() * 24, x = rad + 6 + r() * (w - 2 * rad - 12), y = Math.max(rad + 4, Math.min(h - rad - 4, 66 - (rad - 14) * 0.5 + (r() - 0.5) * 18)), gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.62, 'rgba(255,255,255,.96)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 6.29); g.fill(); }
+  g.globalCompositeOperation = 'source-atop'; const sh = g.createLinearGradient(0, 20, 0, h - 10); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.55, 'rgba(214,222,236,.25)'); sh.addColorStop(1, 'rgba(150,166,196,.75)'); g.fillStyle = sh; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }, false); // nuages bombés : clairs en haut, ombrés en dessous
 const texGlow = () => canvasTex('glow', 128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,.95)'); gr.addColorStop(0.32, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, false);
 
 // foulée humaine : t de 0 à 1 sur une foulée (jambe droite : contact à 0, jambe gauche à 0,5).
@@ -219,7 +224,6 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       const gnd = new THREE.Mesh(new THREE.CircleGeometry(420, 24), new THREE.MeshBasicMaterial({ color: this.winter ? (this.night ? 0x2a3442 : 0xd6dee6) : (this.night ? 0x18240f : 0x4a6a3a), side: THREE.DoubleSide }));
       gnd.rotation.x = -Math.PI / 2; gnd.position.y = -4; es.add(gnd);
       this.env = pm.fromScene(es, 0.04, 0.1, 1000); this.scene.environment = this.env.texture; this.scene.environmentIntensity = this.night ? 0.35 : 0.45; pm.dispose();
-      hemi.intensity *= 0.6;
     } catch (e) {}
     this.runners = new Map();
     this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.camInit = false;
@@ -342,12 +346,14 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     const flatK = i => 1 - 0.55 * ZP[i] - 0.75 * ZV[i];
     // végétation : sapins à trois étages, bouleaux à écorce rayée, roches, buissons, herbes, fleurs, troncs tombés
     const trunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1.6, 7); trunkGeo.translate(0, 0.8, 0);
-    const tierGeo = [[1.45, 2.3, 1.9], [1.1, 2.0, 3.1], [0.72, 1.7, 4.2]].map(([rad, h, y]) => { const g = new THREE.ConeGeometry(rad, h, 9, 1); g.translate(0, y, 0); return g; });
+    const tierGeo = [(() => { // sapin moelleux : trois étages arrondis d'une seule pièce
+      const pr = [new THREE.Vector2(0.02, 0.85)]; for (let k = 0; k <= 48; k++) { const t = k / 48, tier = Math.min(0.999, (t * 3) % 1), rr = (1 - t * 0.92) * 1.6 * (1 - 0.5 * Math.pow(tier, 1.3)) * (0.9 + 0.1 * Math.sin(tier * Math.PI)); pr.push(new THREE.Vector2(Math.max(0.03, rr), 0.95 + t * 4.3)); }
+      pr.push(new THREE.Vector2(0.02, 5.35)); return new THREE.LatheGeometry(pr, 12); })()];
     const capGeo = new THREE.ConeGeometry(0.5, 0.9, 9); capGeo.translate(0, 4.75, 0);
     const birchGeo = new THREE.CylinderGeometry(0.1, 0.14, 5.2, 8); birchGeo.translate(0, 2.6, 0);
-    const crownGeo = [[0, 5.1, 0, 1.25], [0.6, 4.4, 0.3, 0.95], [-0.55, 4.6, -0.35, 0.9]].map(([x, y, z, rr]) => { const g = new THREE.IcosahedronGeometry(rr, 1); g.translate(x, y, z); return g; });
-    const rockGeo = new THREE.DodecahedronGeometry(0.6, 0); rockGeo.translate(0, 0.25, 0);
-    const bushGeo = new THREE.IcosahedronGeometry(0.55, 1); bushGeo.translate(0, 0.3, 0);
+    const crownGeo = [[0, 5.2, 0, 1.45], [0.95, 4.5, 0.35, 1.1], [-0.85, 4.6, -0.4, 1.15], [0.2, 4.2, -0.95, 1.0], [0.05, 6.1, 0.15, 0.95]].map(([x, y, z, rr]) => { const g = new THREE.SphereGeometry(rr, 14, 10); g.translate(x, y, z); return g; }); // feuillu en grosses touffes rondes
+    const rockGeo = new THREE.SphereGeometry(0.6, 9, 7); rockGeo.translate(0, 0.2, 0); // rochers arrondis
+    const bushGeo = new THREE.SphereGeometry(0.55, 10, 8); bushGeo.translate(0, 0.3, 0);
     const grassGeo = new THREE.ConeGeometry(0.06, 0.55, 3); grassGeo.translate(0, 0.27, 0);
     const flowerGeo = new THREE.IcosahedronGeometry(0.09, 0); flowerGeo.translate(0, 0.16, 0);
     // village provençal : maisons en crépi ocre et crème, toit de tuiles peu pentu, volets colorés, murets de pierre sèche, cyprès, oliviers, lavande
@@ -363,33 +369,33 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     const poleGeo = new THREE.CylinderGeometry(0.05, 0.07, 1, 6); poleGeo.translate(0, 0.5, 0);
     const lampGeo = new THREE.SphereGeometry(0.2, 10, 8);
     const penGeo = new THREE.BufferGeometry(); penGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.17, 0, 0, 0.17, 0, 0, 0, -0.38, 0], 3)); penGeo.computeVertexNormals();
-    const cypGeo = new THREE.IcosahedronGeometry(1, 1); cypGeo.translate(0, 1, 0); // cyprès : fuseau étiré par instance
+    const cypGeo = new THREE.SphereGeometry(1, 10, 8); cypGeo.translate(0, 1, 0); // cyprès : fuseau étiré par instance
     const oliveTrunkGeo = new THREE.CylinderGeometry(0.16, 0.28, 1.6, 6); oliveTrunkGeo.translate(0, 0.8, 0);
-    const oliveCrownGeo = new THREE.IcosahedronGeometry(1.4, 1); oliveCrownGeo.scale(1, 0.62, 1); oliveCrownGeo.translate(0, 2.2, 0);
-    const lavGeo = new THREE.IcosahedronGeometry(0.27, 0); lavGeo.scale(1, 0.9, 1); lavGeo.translate(0, 0.22, 0);
+    const oliveCrownGeo = new THREE.SphereGeometry(1.4, 12, 9); oliveCrownGeo.scale(1, 0.62, 1); oliveCrownGeo.translate(0, 2.2, 0);
+    const lavGeo = new THREE.SphereGeometry(0.27, 6, 5); lavGeo.scale(1, 0.9, 1); lavGeo.translate(0, 0.22, 0);
     const HOUSE = [0xe9dcc0, 0xdcae6a, 0xe0a07a, 0xd8c3a0, 0xe3b39a, 0xefe6d6, 0xd4b48a], ROOF = win ? [0xeef3f6, 0xe4eaee] : [0xb8532e, 0xc4643a, 0xa94b2b, 0xc8714a];
     const SHUT = [0x6b8fb3, 0x7fa38a, 0x9a88b8, 0x2f6f8f, 0x8a9a5a, 0xb0563e].map(c => new THREE.Color(c));
     const PEN = [0xc8553d, 0xe8b54a, 0x4f8a8b, 0xe8e0cc, 0x7a9e5a].map(c => new THREE.Color(c)), LAV = [0x8a6fb5, 0x9b7fc4, 0x7d64a8].map(c => new THREE.Color(c));
-    const mHouse = new THREE.MeshLambertMaterial({ color: 0xffffff, map: texStucco() }), mRoof = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, map: texTiles() }), mChim = new THREE.MeshLambertMaterial({ color: 0xd8c3a0 });
-    const mBase = new THREE.MeshLambertMaterial({ color: 0xb9ad98 }), mDoor = new THREE.MeshLambertMaterial({ color: 0xffffff }), mRail = new THREE.MeshLambertMaterial({ color: 0xffffff, map: texStone() });
+    const mHouse = toon({ color: 0xffffff, map: texStucco() }), mRoof = toon({ color: 0xffffff, map: texTiles() }), mChim = toon({ color: 0xd8c3a0 });
+    const mBase = toon({ color: 0xb9ad98 }), mDoor = toon({ color: 0xffffff }), mRail = toon({ color: 0xffffff, map: texStone() });
     const lit = this.night || this.dusk, mWin = new THREE.MeshBasicMaterial({ color: lit ? 0xffcf80 : 0x2c2a28 }), mPole = new THREE.MeshLambertMaterial({ color: 0x2c2b2a }), mLamp = new THREE.MeshBasicMaterial({ color: lit ? 0xffd9a0 : 0xe9e2cf });
-    const mPen = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), mCyp = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), mOliveT = new THREE.MeshLambertMaterial({ color: 0x6b5a48, flatShading: true }), mOlive = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), mLav = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+    const mPen = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), mCyp = toon({ color: 0xffffff }), mOliveT = toon({ color: 0x6b5a48 }), mOlive = toon({ color: 0xffffff }), mLav = toon({ color: 0xffffff });
     // version lointaine des arbres (niveau de détail) : un seul cône ou une seule boule, peu de faces
-    const firFarGeo = new THREE.ConeGeometry(1.5, 4.4, 6, 1); firFarGeo.translate(0, 2.75, 0);
+    const firFarGeo = new THREE.ConeGeometry(1.5, 4.4, 8, 1); firFarGeo.translate(0, 2.75, 0);
     const birchFarGeo = new THREE.CylinderGeometry(0.1, 0.14, 4.4, 4); birchFarGeo.translate(0, 2.2, 0);
-    const crownFarGeo = new THREE.IcosahedronGeometry(1.3, 0); crownFarGeo.translate(0, 4.8, 0);
-    const rootGeo = new THREE.CylinderGeometry(0.2, 0.3, 4, 6); rootGeo.rotateZ(Math.PI / 2); rootGeo.translate(0, 0.05, 0); const mRoot = new THREE.MeshLambertMaterial({ color: 0x4a3526 });
+    const crownFarGeo = new THREE.SphereGeometry(1.6, 8, 6); crownFarGeo.translate(0, 5, 0);
+    const rootGeo = new THREE.CylinderGeometry(0.2, 0.3, 4, 6); rootGeo.rotateZ(Math.PI / 2); rootGeo.translate(0, 0.05, 0); const mRoot = toon({ color: 0x4a3526 });
     const logGeo = new THREE.CylinderGeometry(0.22, 0.26, 4, 8); logGeo.rotateZ(Math.PI / 2); logGeo.translate(0, 0.22, 0);
-    const mTrunk = new THREE.MeshLambertMaterial({ color: 0x5a3f2a }), mCone = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    const mCap = new THREE.MeshLambertMaterial({ color: 0xf4f7fa }), mBirch = new THREE.MeshLambertMaterial({ map: texBirch() }), mLeaf = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
-    const mRock = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), mBush = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), mGrass = new THREE.MeshLambertMaterial({ color: 0xffffff }), mFlower = new THREE.MeshBasicMaterial({ color: 0xffffff }), mLog = new THREE.MeshLambertMaterial({ color: 0x6b4c33 });
-    const FIR = win ? [0x2f5a3e, 0x35624a, 0x2a5040, 0x3b6a52] : [0x2e5d32, 0x24502b, 0x3a6b38, 0x2b5a3c, 0x356b2f], LEAF = win ? [0xd9dee3, 0xc9d0d6] : [0x6f9a3a, 0x7fae45, 0x5e8a34, 0x8fb850];
-    const ROCK = [0x8a8f96, 0x7a7f86, 0x9a9890, 0x6e737a], BUSH = win ? [0xe6ecf0, 0xd8e0e6] : [0x4f7f36, 0x5d8f3c, 0x416d2e], GRASS = [0x6d9a3c, 0x7fa848, 0x5a8530, 0x93b356], FLOW = [0xffe066, 0xffffff, 0xc59cff, 0xff8fb1];
+    const mTrunk = toon({ color: 0x5a3f2a }), mCone = toon({ color: 0xffffff });
+    const mCap = toon({ color: 0xf4f7fa }), mBirch = toon({ color: 0x6e5038 }), mLeaf = toon({ color: 0xffffff });
+    const mRock = toon({ color: 0xffffff }), mBush = toon({ color: 0xffffff }), mGrass = toon({ color: 0xffffff }), mFlower = new THREE.MeshBasicMaterial({ color: 0xffffff }), mLog = toon({ color: 0x6b4c33 });
+    const FIR = win ? [0x2f5a3e, 0x35624a, 0x2a5040, 0x3b6a52] : [0x35784a, 0x2e6c42, 0x428a50, 0x3a7e48, 0x48904e], LEAF = win ? [0xd9dee3, 0xc9d0d6] : [0x6faa3c, 0x86bd4c, 0x5f9a38, 0x9fcc5c, 0x78b244];
+    const ROCK = [0x9a9a92, 0x8a8c86, 0xa8a496, 0x7e817c], BUSH = win ? [0xe6ecf0, 0xd8e0e6] : [0x5a9a3c, 0x6aaa44, 0x4c8634], GRASS = [0x6d9a3c, 0x7fa848, 0x5a8530, 0x93b356], FLOW = [0xffe066, 0xffffff, 0xc59cff, 0xff8fb1];
     const pick = (L, x) => new THREE.Color(L[Math.floor(x * L.length) % L.length]);
-    const gMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: win ? texSnow() : texGrass() }), tMat = new THREE.MeshLambertMaterial({ color: trailCol, map: texDirt() });
+    const gMat = toon({ vertexColors: true, map: win ? texSnow() : texGrass() }), tMat = toon({ color: trailCol, map: texDirt() });
     const vMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(trailCol).multiplyScalar(0.88), map: texDirt(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     const c0 = new THREE.Color(groundCol[0]), c1 = new THREE.Color(groundCol[1]);
-    const cF0 = new THREE.Color(win ? 0xe9eef2 : 0x3d6630), cF1 = new THREE.Color(win ? 0xd6dee5 : 0x31562a), cP0 = new THREE.Color(win ? 0xb9bfc4 : 0x8d8b7e), cP1 = new THREE.Color(win ? 0xd9dfe4 : 0x77786e), cV0 = new THREE.Color(win ? 0xf4f7fa : 0xa39a5c), cV1 = new THREE.Color(win ? 0xe6ecf0 : 0x968d52), cT = new THREE.Color();
+    const cF0 = new THREE.Color(win ? 0xe9eef2 : 0x4e8a38), cF1 = new THREE.Color(win ? 0xd6dee5 : 0x437c31), cP0 = new THREE.Color(win ? 0xb9bfc4 : 0x8d8b7e), cP1 = new THREE.Color(win ? 0xd9dfe4 : 0x77786e), cV0 = new THREE.Color(win ? 0xf4f7fa : 0xa39a5c), cV1 = new THREE.Color(win ? 0xe6ecf0 : 0x968d52), cT = new THREE.Color();
     for (let a = 0; a < P.n - 1; a += CH) {
       const b = Math.min(P.n - 1, a + CH), grp = new THREE.Group();
       // sol
