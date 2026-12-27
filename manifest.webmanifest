@@ -1,8 +1,8 @@
 {
   "name": "PeakRun",
   "short_name": "PeakRun",
-  "description": "Jeu d'entraînement trail pour tapis roulant et vélo d'exercice.",
-  "lang": "fr",
+  "description": "Trail training game for treadmills and exercise bikes.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -581,9 +581,29 @@ const I18N_EN = {
 "# autres segments": "# more segments",
 "Vitesse": "Speed", "Pente": "Incline",
 "Pause : le tapis s'arrête": "Pause: the treadmill stops", "Reprendre la course": "Resume the race", "temps prévu ≈ #": "expected time ≈ #", "# éliminations": "# eliminations", "record #": "record #",
+// ---------- bilan de course ----------
+"Victoire !": "Victory!", "Victoire": "Victory", "Sortie avec le lièvre terminée": "Pacer run finished",
+"arrivé": "finished", "arrivée": "finished", "Ton niveau : # →": "Your level: # →",
+"km/h équivalent à plat.": "km/h flat equivalent.", "mi/h équivalent à plat.": "mph flat equivalent.", "Bilan face à tes voisins d'arrivée (victoires–défaites) :": "Record against the runners who finished near you (wins–losses):",
+"Mode démo : rien n'est enregistré (niveau, saison, record).": "Demo mode: nothing is saved (level, season, record).", "Le tapis ralentit à # km/h pour la récupération.": "The treadmill slows to # km/h for recovery.", "Le tapis ralentit à # mi/h pour la récupération.": "The treadmill slows to # mph for recovery.",
+"Arrêter le tapis": "Stop treadmill", "Revanche": "Rematch", "Premier passage : tu affronteras ce temps comme fantôme la prochaine fois.": "First run here: you'll race this time as a ghost next time.",
+"Nouveau record !": "New record!", "Tu as survécu à toutes les éliminations !": "You survived every elimination!", "Dernier survivant : tu gagnes l'élimination !": "Last one standing: you win the elimination!",
+"Tu as quand même couru jusqu'au bout !": "You still ran all the way to the finish!", "Résultat copié : colle-le dans un message.": "Result copied: paste it into a message.", "Arrêt du tapis.": "Stopping the treadmill.",
+"Prime de la montagne": "Mountain bonus", "Prime du sprint": "Sprint bonus", "(démo : non enregistré)": "(demo: not saved)",
+"démo : non enregistré": "demo: not saved", "Pilote auto :": "Autopilot:", "Revanche à la prochaine épreuve !": "Rematch at the next event!",
+"La dernière fois ici (": "Last time here (", "L'inclinaison suit le relief toute seule (# à # %).": "Incline follows the terrain by itself (# to # %).", "Le pilote auto règle la vitesse selon la pente ; − et + pour corriger, il retient ta préférence.": "Autopilot sets the speed from the grade; use − and + to correct it and it remembers your preference.",
+"Démo prête : lance une course 3D, ou choisis une séance dans Entraînements.": "Demo ready: start a 3D race, or pick a workout in Workouts.",
+// ---------- conseils de course ----------
+"Les descentes restent à # % sur le tapis : profites-en pour relâcher.": "Descents stay at # % on the treadmill: use them to relax.", "Le bouton STOP du tapis marche toujours, même si l'app décroche.": "The treadmill's STOP button always works, even if the app drops out.",
 };
 /* Modèles avec nombres et motifs fréquents (le nom des séances du catalogue) */
 const I18N_EN_RX = [
+  [/^1re$/, '1st'], [/^(\d+)(?:re|er|e) place$/, (m, n) => n + ((n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({1: 'st', 2: 'nd', 3: 'rd'})[n % 10] || 'th') + ' place'],
+  [/^(\d+)(?:e|er) sur (\d+)$/, (m, a, b) => T(a + (a === '1' ? 'er' : 'e')) + ' of ' + b],
+  [/^Mieux que ta dernière fois de (.+) !$/, 'Better than last time by $1!'], [/^Ta dernière fois était plus rapide de (.+)$/, 'Your last time was faster by $1'],
+  [/^Nouveau record, (.+) de mieux que ton fantôme !$/, 'New record, $1 better than your ghost!'], [/^Ton fantôme garde son record de (.+) \((.+) de plus\)$/, 'Your ghost keeps its record of $1 ($2 slower)'],
+  [/^Tu bats le record de (.+) de (.+) !$/, 'You beat $1\'s record by $2!'], [/^(.+) garde l'avantage : (.+) \((.+) de plus pour toi\)$/, '$1 keeps the edge: $2 ($3 slower for you)'],
+  [/^Tu dépasses (.+)$/, (m, n) => 'You pass ' + n],
   [/^montée au (km|mi) ([\d.,]+)$/, 'climb at $1 $2'], [/^sprint au (km|mi) ([\d.,]+)$/, 'sprint at $1 $2'],
   [/^Prochaine épreuve : (.+)$/, (m, n) => 'Next race: ' + T(n)],
   [/^Départ, (.+)$/, (m, n) => 'Start, ' + T(n)], [/^Arrivée, (.+)$/, (m, n) => 'Finish, ' + T(n)], [/^Finale : (.+)$/, (m, n) => 'Final: ' + T(n)],

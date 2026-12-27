@@ -54,7 +54,11 @@
 
   /* Accueil */
   function welcomed() { try { gstore.set('welcomed', true); gstore.set('news', typeof NEWS_V !== 'undefined' ? NEWS_V : 0); } catch (e) {} const s = $('welcomeSheet'); if (s) s.classList.add('hide'); }
-  const wd = $('welDemo'); if (wd) wd.onclick = () => { welcomed(); const d = $('btnDemo'); if (d) d.click(); };
+  const wd = $('welDemo'); if (wd) wd.onclick = () => {
+    welcomed(); const d = $('btnDemo'); if (d) d.click();
+    // nouveau venu : on l'amène tout de suite au plus parlant, une course 3D
+    setTimeout(() => { try { if (typeof goTab === 'function') goTab('race'); const f = $('btnFree'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.classList.add('pulseCta'); setTimeout(() => f.classList.remove('pulseCta'), 6000); } toast('Démo prête : lance une course 3D, ou choisis une séance dans Entraînements.', 6000); } catch (e) {} }, 1200);
+  };
   const wp = $('welPair'); if (wp) wp.onclick = () => { welcomed(); if (typeof openConn === 'function') openConn(); };
   const wg = $('welGoal'); if (wg) wg.onclick = () => { welcomed(); if (typeof openQuest === 'function') openQuest(typeof PID !== 'undefined' ? PID : null); };
   const wc = $('welCompat'); if (wc) wc.onclick = e => { e.preventDefault(); showTmCompat(); };
