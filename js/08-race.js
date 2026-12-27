@@ -42,7 +42,7 @@ function wxFactor(wx) { // ralentissement des CPU (pas du joueur)
 const wxTxt = wx => wx ? WX_SKY[wx.sky][0] + ' ' + WX_SKY[wx.sky][1] + ' · ' + WX_TOD[wx.tod][0] + ' ' + WX_TOD[wx.tod][1] : '';
 function arenaLoader(c) { // écran de chargement pendant la construction de la carte
   const V = MAPV[c.mapV] || MAPV.fete, el = document.createElement('div'); el.id = 'aLoad';
-  const tips = ['Les descentes restent à 0 % sur le tapis : profites-en pour relâcher.', 'Touche l\'écran pendant la vue d\'ensemble pour l\'abréger.', 'Le bouton STOP du tapis marche toujours, même si l\'app décroche.', 'Dans les rampes enchaînées, garde de la marge pour la dernière.'];
+  const tips = ['Les descentes restent à 0 % sur le tapis : profites-en pour relâcher.', 'Le bouton STOP du tapis marche toujours, même si l\'app décroche.', 'Dans les rampes enchaînées, garde de la marge pour la dernière.'];
   el.innerHTML = `<div class="ldIn"><svg viewBox="0 0 64 64" width="56" height="56"><path d="M32 5 61 58H3Z" fill="#d6f36b"/><path d="M12 58 28 30l6 9 7-12 15 31Z" fill="#13251c"/><path d="M28 30l-4 7 4-2 3 3Z" fill="#f1efe4"/></svg>
     <div class="ldK">Préparation du circuit</div><div class="ldT">${esc(V.nm.replace(/^\S+\s/, ''))}<span>.</span></div>
     <div class="ldS">${c.laps > 1 ? c.laps + ' tours de ' + fmt1(toDisp(c.lapLen / 1000)) + ' ' + uD() : '1 grand tour de ' + fmt1(toDisp(c.D / 1000)) + ' ' + uD()} · ${Math.round(c.dplus)} m D+${c.stairs > 1 ? ' · jusqu\'à ' + c.stairs + ' rampes enchaînées' : ''}</div>
@@ -62,7 +62,6 @@ async function openArena(course, runners, focus, mode, wx) {
   try { arena.world.setCourse(course); } catch (e) { if (ld) ld.remove(); throw e; }
   arena.world.setRunners(runners); arena.world.update([{ id: focus, d: 0, v: 0 }], focus);
   if (ld) { await new Promise(ok => setTimeout(ok, Math.max(0, 1100 - (performance.now() - t0)))); ld.classList.add('out'); setTimeout(() => ld.remove(), 600); }
-  if (course.loop) arena.world.intro(4500); // vue d'ensemble du circuit, puis zoom vers toi
   arena.open = true; arena.mode = mode; arena.course = course;
   drawStrip(course); safe(drawMiniMap);
   $('aResults').classList.add('hide'); $('aCount').classList.add('hide'); $('aNext').classList.add('hide');
@@ -405,7 +404,7 @@ function apLearn(mode, g, wanted) {
    La course devient N tours d'une boucle. Même distance et même D+ que le parcours d'origine :
    chaque tour a ses montées (ponts), ses passerelles et ses descentes. Les descentes restent à 0 % sur le tapis. */
 const LOOPC = new Map();
-function loopOn() { return settings.loop3d !== false; }
+function loopOn() { return settings.loop3d === true; } // par défaut : vrai sentier (clairière, forêt, plateaux) ; le circuit en tours reste au choix dans les Réglages
 // les cartes de circuit : longueur visée d'un tour, et combien de montées s'enchaînent sans redescendre
 const MAPV = {
   fete: { nm: '🎡 Fête foraine', lap: 1500, steps: [1, 2], blocks: [1, 2] },
@@ -1031,7 +1030,7 @@ function renderRaces() {
     <div><label>Ravitos (10 km et +)</label><label style="display:flex;gap:8px;align-items:center;color:var(--tx);padding-top:8px"><input type="checkbox" class="rvWalk" ${settings.rvWalk !== false ? 'checked' : ''} style="width:auto"> M'arrêter au ravito (je repars quand je veux)</label></div>
     <div class="full" id="frGPbox" style="display:none"><label>Autre fantôme</label><select id="frGhostP"></select></div>
     <div><label>Météo et heure</label><select id="frWx"><option value="rand">🎲 Aléatoire</option><option value="now">Selon l'heure réelle</option>${Object.entries(WX_SKY).map(([k, [ic, l]]) => `<optgroup label="${ic} ${l}">${Object.entries(WX_TOD).map(([t, [ic2, l2]]) => `<option value="${k}:${t}">${ic} ${l} · ${ic2} ${l2}</option>`).join('')}</optgroup>`).join('')}</select></div>
-    <div><label>Carte du circuit</label><select id="frMap"><option value="auto">🎲 Selon le parcours</option>${Object.entries(MAPV).map(([k, v]) => `<option value="${k}">${v.nm} · tour d'env. ${v.lap >= 1000 ? Math.round(v.lap / 1000) + ' km' : v.lap + ' m'}</option>`).join('')}</select></div>
+    <div><label>Décor</label><select id="frMap"><option value="trail">🌲 Sentier : forêt, clairières et plateaux</option><option value="auto">🎲 Circuit selon le parcours</option>${Object.entries(MAPV).map(([k, v]) => `<option value="${k}">${v.nm} · tour d'env. ${v.lap >= 1000 ? Math.round(v.lap / 1000) + ' km' : v.lap + ' m'}</option>`).join('')}</select></div>
     <div><label>Format</label><select id="frFmt"><option value="classic">Classique</option><option value="elim">Élimination : le dernier saute</option></select></div>
     <div><label>Objectif du pilote</label><select class="raceGoal">${Object.entries(GOALS).map(([k, l]) => `<option value="${k}" ${(settings.raceGoal || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="full"><button class="primary" id="btnFree" style="width:100%" ${!ctl.ready || run.w || race.active ? 'disabled' : ''}>Lancer la course</button></div>
@@ -1077,7 +1076,7 @@ function renderRaces() {
     $('frGhostP').innerHTML = '<option value="">Personne (mon record seulement)</option>' + (lg ? `<option value="__last">Ma dernière fois · ${fmtTime(lg.time)} (${new Date(lg.date).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })})</option>` : '') + og.map(x => `<option value="${esc(x.id)}">Record de ${esc(x.name)} · ${fmtTime(x.g.time)}</option>`).join('');
     if (og.some(x => x.id === cur)) $('frGhostP').value = cur; });
   $('frRoute').onchange = fillDist; $('frDist').onchange = drawProf; fillDist();
-  if ($('frMap')) { $('frMap').value = MAPV[settings.mapV] ? settings.mapV : 'auto'; $('frMap').onchange = () => { settings.mapV = $('frMap').value === 'auto' ? null : $('frMap').value; saveSettings(); drawProf(); }; }
+  if ($('frMap')) { $('frMap').value = !loopOn() ? 'trail' : MAPV[settings.mapV] ? settings.mapV : 'auto'; $('frMap').onchange = () => { const v = $('frMap').value; settings.loop3d = v !== 'trail'; settings.mapV = MAPV[v] ? v : null; saveSettings(); if ($('sLoop')) $('sLoop').checked = settings.loop3d; drawProf(); }; }
   // on se souvient des derniers choix de course libre
   safe(() => { const F = settings.free || {}; if (!Program.ROUTES[frSel]) { frSel = 'f_cretes'; $('frRoute').value = frSel; fillDist(); }
     for (const [id, k] of [['frDist', 'dist'], ['frDiff', 'diff'], ['frN', 'n'], ['frFmt', 'fmt'], ['frWx', 'wx']]) if (F[k] != null && [...$(id).options].some(o => o.value === String(F[k]))) $(id).value = String(F[k]);

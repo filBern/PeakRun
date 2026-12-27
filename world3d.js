@@ -20,7 +20,7 @@ function textSprite(text, { size = 46, color = '#fff', bg = 'rgba(15,18,20,.72)'
   return sp;
 }
 
-// textures dessinées une fois (sol, sentier, écorce, nuages, soleil)
+// textures dessinées une fois (sol, neige, sentier, nuages, soleil)
 const TEX = {};
 function canvasTex(key, w, h, draw, repeat = true) {
   if (TEX[key]) return TEX[key];
@@ -33,9 +33,13 @@ function speckle(g, w, h, base, dots, seed) { const r = rng(seed); g.fillStyle =
   g.globalAlpha = 1; }
 const texGrass = () => canvasTex('grass', 256, 256, (g, w, h) => speckle(g, w, h, '#e9e9e9', [[2600, ['#bdbdbd', '#d0d0d0', '#ffffff', '#a8a8a8'], 1, 2, 0.8], [300, ['#8f8f8f'], 1, 3, 0.6]], 11));
 const texSnow = () => canvasTex('snow', 256, 256, (g, w, h) => speckle(g, w, h, '#f4f6f8', [[1400, ['#dfe6ee', '#ffffff', '#e8eef5'], 1, 3, 0.9], [120, ['#c9d4df'], 2, 4, 0.5]], 12));
+// ombrage en aplats doux, comme une peinture de décor (style d'animation japonaise) : trois tons, ombres claires
+let _toonG = null;
+const toonGrad = () => { if (_toonG) return _toonG; const d = new Uint8Array([150, 212, 255]), t = new THREE.DataTexture(d, d.length, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return (_toonG = t); };
+const toon = o => new THREE.MeshToonMaterial({ gradientMap: toonGrad(), ...o });
 const texDirt = () => canvasTex('dirt', 256, 256, (g, w, h) => speckle(g, w, h, '#dedede', [[1800, ['#b8b8b8', '#f2f2f2', '#9c9c9c'], 1, 3, 0.85], [160, ['#7d7d7d', '#ffffff'], 2, 5, 0.7]], 13));
-const texBirch = () => canvasTex('birch', 64, 256, (g, w, h) => { const r = rng(14); g.fillStyle = '#efebe2'; g.fillRect(0, 0, w, h); for (let i = 0; i < 28; i++) { g.fillStyle = r() < 0.7 ? '#2b2621' : '#8d8478'; const y = r() * h, x = r() * w * 0.8; g.fillRect(x, y, 6 + r() * 22, 2 + r() * 4); } });
-const texCloud = () => canvasTex('cloud', 256, 128, (g, w, h) => { const r = rng(15); for (let i = 0; i < 14; i++) { const x = 40 + r() * (w - 80), y = 50 + r() * 40, rad = 22 + r() * 34, gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 6.29); g.fill(); } }, false);
+const texCloud = () => canvasTex('cloud3', 256, 128, (g, w, h) => { const r = rng(15); for (let i = 0; i < 22; i++) { const rad = 14 + r() * 24, x = rad + 6 + r() * (w - 2 * rad - 12), y = Math.max(rad + 4, Math.min(h - rad - 4, 66 - (rad - 14) * 0.5 + (r() - 0.5) * 18)), gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.62, 'rgba(255,255,255,.96)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 6.29); g.fill(); }
+  g.globalCompositeOperation = 'source-atop'; const sh = g.createLinearGradient(0, 20, 0, h - 10); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.55, 'rgba(214,222,236,.25)'); sh.addColorStop(1, 'rgba(150,166,196,.75)'); g.fillStyle = sh; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }, false); // nuages bombés : clairs en haut, ombrés en dessous
 const texGlow = () => canvasTex('glow', 128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,.95)'); gr.addColorStop(0.32, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, false);
 
 // foulée humaine : t de 0 à 1 sur une foulée (jambe droite : contact à 0, jambe gauche à 0,5).
@@ -97,6 +101,7 @@ function makeRunner(color, { ghost = false, gear = null, bike = false } = {}) {
   const hairs = [0x2a1d14, 0x14110f, 0x6b4a2b, 0xb48a4f, 0x7a3b1f], hair = mat(hairs[(Math.imul(typeof color === 'number' ? color : hash(String(color)), 2654435761) >>> 0) % hairs.length], 0.9);
   const torso = new THREE.Group(); torso.position.y = 1.22; g.add(torso);
   const chest = cap(0.17, 0.3, shirt, 1.3, 0.78); chest.position.y = 0.02; torso.add(chest);
+  for (const sx of [-1, 1]) { const dl = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8), shirt); dl.scale.set(1, 0.85, 1); dl.position.set(sx * 0.2, 0.19, 0); torso.add(dl); } // épaules arrondies
   const hips = cap(0.15, 0.08, shorts, 1.32, 0.86); hips.position.y = 0.88; g.add(hips);
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.12, 10), skin); neck.position.y = 1.55; g.add(neck);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 14), skin); head.scale.set(0.92, 1.08, 1); head.position.y = 1.7; g.add(head);
@@ -152,21 +157,35 @@ export class World3D {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
     this.scene = new THREE.Scene();
-    const skyDay = this.winter ? 0xc9d8e6 : 0x9cc7e8, SKY = { dawn: 0xe3b69a, day: skyDay, sunset: 0x2c3a58, night: 0x0a1020 };
+    const skyDay = this.winter ? 0xc6d8e2 : 0xa8d2d4, SKY = { dawn: 0xe8b49a, day: skyDay, sunset: 0xe58a5e, night: 0x0a1020 }; // palette façon affiche de parc national : horizon sarcelle le jour, orangé au couchant
     let sky = new THREE.Color(SKY[tod] || skyDay);
     const grey = new THREE.Color(this.night ? 0x10141a : 0x8d969e);
     if (wx && (wx.sky === 'cloudy' || wx.sky === 'rain' || wx.sky === 'snow')) sky.lerp(grey, wx.sky === 'cloudy' ? 0.45 : 0.6);
     if (wx && wx.sky === 'fog') sky.lerp(new THREE.Color(this.night ? 0x1a1f26 : 0xc4c9cc), 0.75);
     this.scene.background = sky;
     const far = wx && wx.sky === 'fog' ? 75 : this.night ? 120 : this.dusk ? 170 : (wx && wx.sky === 'rain') ? 170 : 240;
-    this.scene.fog = new THREE.Fog(sky, wx && wx.sky === 'fog' ? 6 : 25, far);
+    this.scene.fog = new THREE.Fog(sky, wx && wx.sky === 'fog' ? 6 : 18, far);
+    // brume qui change de teinte avec la distance (comme dans Firewatch) : voile coloré tout près, couleur de l'horizon au loin
+    { const plain = wx && ['cloudy', 'rain', 'snow', 'fog'].includes(wx.sky), FT = { day: this.winter ? 0xaec6d4 : 0x9cc3a8, dawn: 0xe0a796, sunset: 0xd8714a, night: 0x1a2a3c }, ft = new THREE.Color(FT[tod] || FT.day).lerp(sky, plain ? 0.7 : 0);
+      const v = c => c.toFixed(3), fc = `vec3(${v(ft.r)}, ${v(ft.g)}, ${v(ft.b)})`;
+      THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+#ifdef FOG_EXP2
+float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
+#else
+float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
+#endif
+vec3 fogTint = mix( ${fc}, fogColor, smoothstep( 0.15, 0.85, fogFactor ) );
+gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
+#endif`;
+      // étalonnage final : ombres un peu froides, lumières chaudes, couleurs plus franches
+      this.grade = { day: { sh: [-0.008, 0.006, 0.022], hi: [0.03, 0.014, -0.012], sat: 1.08 }, dawn: { sh: [0.0, -0.004, 0.026], hi: [0.04, 0.016, -0.01], sat: 1.1 }, sunset: { sh: [0.0, -0.006, 0.03], hi: [0.05, 0.018, -0.02], sat: 1.12 }, night: { sh: [-0.01, 0.0, 0.02], hi: [0.0, 0.0, 0.0], sat: 1.0 } }[tod] || null; }
     this.camera = new THREE.PerspectiveCamera(62, 1, opts.loop ? 0.25 : 0.1, 500);
     const dim = wx && ['cloudy', 'rain', 'snow', 'fog'].includes(wx.sky) ? 0.75 : 1;
-    const HI = { dawn: [0xf0c8b0, 1.2], day: [0xffffff, 1.6], sunset: [0x8090b8, 0.9], night: [0x5a6a90, 0.55] }[tod] || [0xffffff, 1.6];
-    const hemi = new THREE.HemisphereLight(HI[0], this.winter ? 0x7d8a99 : 0x4a6a3a, HI[1] * dim * (this.winter && tod === 'day' ? 0.8 : 1)); // la nuit, on garde assez de lumière pour lire le sentier
+    const HI = { dawn: [0xf0c8b0, 1.2], day: [0xf2fbff, 1.55], sunset: [0xffb896, 1.7], night: [0x5a6a90, 0.55] }[tod] || [0xf2fbff, 1.55];
+    const hemi = new THREE.HemisphereLight(HI[0], this.winter ? 0x7d8a99 : tod === 'sunset' ? 0x7a5040 : 0x6a6a3a, HI[1] * dim * (this.winter && tod === 'day' ? 0.8 : 1)); // la nuit, on garde assez de lumière pour lire le sentier
     this.scene.add(hemi);
-    const SI = { dawn: [0xffb98a, 1.0], day: [0xfff4e0, 1.6], sunset: [0xffc59a, 0.6], night: [0x9fb0ff, 0.15] }[tod] || [0xfff4e0, 1.6];
-    const sun = new THREE.DirectionalLight(SI[0], SI[1] * dim * (this.winter && tod === 'day' ? 1.2 : 1)); sun.position.set(-40, tod === 'dawn' ? 25 : 80, 30); this.scene.add(sun);
+    const SI = { dawn: [0xffb98a, 1.0], day: [0xffe6bd, 1.75], sunset: [0xffa466, 1.5], night: [0x9fb0ff, 0.15] }[tod] || [0xffe6bd, 1.75];
+    const sun = new THREE.DirectionalLight(SI[0], SI[1] * dim * (this.winter && tod === 'day' ? 1.2 : 1)); sun.position.set(-40, tod === 'dawn' || tod === 'sunset' ? 22 : 70, 30); // soleil bas aux heures dorées : longues ombres this.scene.add(sun);
     // la nuit : frontale du joueur (projecteur qui suit la caméra)
     if (this.night) {
       this.lamp = new THREE.SpotLight(0xfff3d6, 14, 40, 0.55, 0.6, 1.4); // frontale douce : n'éblouit pas les coureurs devant this.lamp.target = new THREE.Object3D();
@@ -185,7 +204,7 @@ export class World3D {
     }
     // rendu plus riche : tons cinéma, ombres douces du soleil (qui suivent le coureur)
     this.hq = opts.hq !== false;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = this.night ? 1.25 : this.winter && tod === 'day' ? 0.86 : 1.0; // la neige ne brûle pas l'image
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = this.night ? 1.25 : this.winter && tod === 'day' ? 0.86 : tod === 'sunset' ? 1.2 : 1.05; // la neige ne brûle pas l'image
     this.sun = sun; this.sunDir = sun.position.clone().normalize(); this.hemiL = hemi;
     this.lp0 = { c: sun.color.clone(), i: sun.intensity, dir: this.sunDir.clone(), hi: hemi.intensity }; // pour la lumière qui tourne au fil des tours
     if (this.hq) {
@@ -200,7 +219,6 @@ export class World3D {
       const gnd = new THREE.Mesh(new THREE.CircleGeometry(420, 24), new THREE.MeshBasicMaterial({ color: this.winter ? (this.night ? 0x2a3442 : 0xd6dee6) : (this.night ? 0x18240f : 0x4a6a3a), side: THREE.DoubleSide }));
       gnd.rotation.x = -Math.PI / 2; gnd.position.y = -4; es.add(gnd);
       this.env = pm.fromScene(es, 0.04, 0.1, 1000); this.scene.environment = this.env.texture; this.scene.environmentIntensity = this.night ? 0.35 : 0.45; pm.dispose();
-      hemi.intensity *= 0.6;
     } catch (e) {}
     this.runners = new Map();
     this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.camInit = false;
@@ -215,7 +233,7 @@ export class World3D {
   buildSky(hor, tod, wx) {
     const S = this.skyG = new THREE.Group(); this.scene.add(S);
     const sky = wx ? wx.sky : 'clear', over = ['cloudy', 'rain', 'snow'].includes(sky), fog = sky === 'fog';
-    const TOP = { dawn: 0x7f9fd8, day: 0x3f7fd0, sunset: 0x1c2848, night: 0x02050c }[tod] || 0x3f7fd0;
+    const TOP = { dawn: 0x7f9fd8, day: 0x3a7fc4, sunset: 0x3b3f7c, night: 0x02050c }[tod] || 0x3a7fc4;
     const top = new THREE.Color(TOP).lerp(new THREE.Color(this.night ? 0x0a0d12 : 0x8a939b), over ? 0.65 : fog ? 0.85 : 0);
     const glowC = new THREE.Color(tod === 'sunset' ? 0xff9a5a : tod === 'dawn' ? 0xffc29a : 0xfff2d8);
     const mat = new THREE.ShaderMaterial({ uniforms: { top: { value: top }, bot: { value: hor.clone() }, glow: { value: glowC }, sd: { value: this.sunDir.clone() }, gk: { value: this.night || over || fog ? 0 : tod === 'day' ? 0.25 : 0.7 } },
@@ -226,7 +244,7 @@ export class World3D {
     const r = rng(hash('sky' + tod + sky));
     // soleil ou lune
     if (!fog && sky !== 'rain') {
-      const m = new THREE.SpriteMaterial({ map: texGlow(), color: this.night ? 0xdfe8ff : glowC, transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: over ? 0.35 : 1 });
+      const m = new THREE.SpriteMaterial({ map: texGlow(), color: this.night ? 0xdfe8ff : glowC, transparent: true, depthWrite: false, depthTest: true, fog: false, opacity: over ? 0.35 : 1 });
       const s = new THREE.Sprite(m); const dir = this.night ? new THREE.Vector3(0.4, 0.55, -0.7).normalize() : this.sunDir.clone();
       s.position.copy(dir.multiplyScalar(420)); s.scale.setScalar(this.night ? 38 : tod === 'day' ? 70 : 110); s.renderOrder = -9; S.add(s);
     }
@@ -241,7 +259,7 @@ export class World3D {
     if (!fog) {
       const n = over ? 26 : tod === 'night' ? 6 : 12, cc = this.night ? 0x4a5466 : tod === 'sunset' ? 0xffc2a8 : tod === 'dawn' ? 0xffe0d0 : over ? 0xbfc6cc : 0xffffff;
       this.clouds = [];
-      for (let i = 0; i < n; i++) { const m = new THREE.SpriteMaterial({ map: texCloud(), color: cc, transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: (over ? 0.95 : 0.85) * (this.night ? 0.5 : 1) });
+      for (let i = 0; i < n; i++) { const m = new THREE.SpriteMaterial({ map: texCloud(), color: cc, transparent: true, depthWrite: false, depthTest: true, fog: false, opacity: (over ? 0.95 : 0.85) * (this.night ? 0.5 : 1) });
         const s = new THREE.Sprite(m), a = r() * 6.283, d = 300 + r() * 120; s.position.set(Math.cos(a) * d, 70 + r() * (over ? 60 : 110), Math.sin(a) * d); const k = 90 + r() * 90; s.scale.set(k, k * 0.45, 1); s.renderOrder = -7; s.userData.a = a; s.userData.d = d; S.add(s); this.clouds.push(s); }
     }
     // chaînes de montagnes (deux plans, plus pâles au loin)
@@ -257,6 +275,17 @@ export class World3D {
       };
       const tn = this.night ? 0.5 : this.dusk ? 0.35 : over ? 0.55 : 0.2;
       ring(440, 20, 95, Math.min(0.8, tn + 0.2), hash('mt1' + tod), -6); ring(400, 8, 60, tn, hash('mt2' + tod), -5);
+      // lisières de sapins en silhouette, en couches de plus en plus pâles vers l'horizon (forêt sans fin, sans arbre de plus à dessiner)
+      const pines = (R, h0, h1, tint, seed, ro) => {
+        const q = rng(seed), N = 520, pos = [], idx = [], c = new THREE.Color(this.winter ? 0x34483f : 0x1f3a2a).multiplyScalar(this.night ? 0.4 : 1).lerp(hor, tint);
+        const base = a => h0 + (Math.sin(a * 2 + seed % 7) * 0.5 + Math.sin(a * 5 + seed % 11) * 0.3 + 0.8) * (h1 - h0) * 0.35;
+        for (let i = 0; i < N; i++) { const a0 = i / N * 6.283, a1 = (i + 1) / N * 6.283, am = (a0 + a1) / 2, b0 = base(a0), b1 = base(a1), t = base(am) + (h1 - h0) * (0.35 + q() * 0.65), k = pos.length / 3;
+          pos.push(Math.cos(a0) * R, -40, Math.sin(a0) * R, Math.cos(a0) * R, b0, Math.sin(a0) * R, Math.cos(am) * R, t, Math.sin(am) * R, Math.cos(a1) * R, b1, Math.sin(a1) * R, Math.cos(a1) * R, -40, Math.sin(a1) * R);
+          idx.push(k, k + 1, k + 3, k, k + 3, k + 4, k + 1, k + 2, k + 3); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+        const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, depthWrite: false, depthTest: false, fog: false })); m.renderOrder = ro; m.frustumCulled = false; S.add(m);
+      };
+      pines(370, 6, 22, Math.min(0.85, tn + 0.45), hash('pn1' + tod), -4); pines(330, 2, 16, Math.min(0.75, tn + 0.3), hash('pn2' + tod), -3);
     }
   }
 
@@ -266,14 +295,14 @@ export class World3D {
     if (course.loop) return this.setLoop(course);
     const n = Math.ceil(course.D / STEP) + 1, r = rng(hash(course.key || course.name || 'x'));
     const P = this.P = { x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), h: new Float32Array(n), n };
-    const f1 = 0.002 + r() * 0.002, f2 = 0.006 + r() * 0.004, p1 = r() * 6.28, p2 = r() * 6.28, amp = 0.010 + r() * 0.006;
+    const f1 = 0.002 + r() * 0.002, f2 = 0.006 + r() * 0.004, p1 = r() * 6.28, p2 = r() * 6.28, amp = (0.010 + r() * 0.006) * (course.cat === 'route' ? 1 : 1.7), f3 = 0.018 + r() * 0.01, p3 = r() * 6.28, k3 = course.cat === 'route' ? 0 : 0.35; // sentier plus sinueux
     let x = 0, z = 0, head = 0, sec = 0; const S = course.sections;
     for (let i = 0; i < n; i++) {
       const d = i * STEP;
       while (sec < S.length - 1 && S[sec + 1].d0 <= d) sec++;
       const s = S[sec]; const y = s.y0 + (Math.min(d, course.D) - s.d0) * s.g / 100;
       P.x[i] = x; P.y[i] = y; P.z[i] = z; P.h[i] = head;
-      head += (Math.sin(d * f1 + p1) * 0.7 + Math.sin(d * f2 + p2) * 0.5) * amp * STEP * 0.25;
+      head += (Math.sin(d * f1 + p1) * 0.7 + Math.sin(d * f2 + p2) * 0.5 + Math.sin(d * f3 + p3) * k3) * amp * STEP * 0.25;
       x += Math.sin(head) * STEP; z += Math.cos(head) * STEP;
     }
     this.buildWorld(r);
@@ -294,44 +323,81 @@ export class World3D {
   buildWorld(r) {
     if (this.world) { this.scene.remove(this.world); this.world.traverse(o => { o.geometry && o.geometry.dispose(); }); }
     const W = this.world = new THREE.Group(); this.scene.add(W); this.chunks = [];
-    const P = this.P, CH = 100; // points par morceau (≈ 400 m)
+    const P = this.P, CH = 50; // points par morceau (≈ 200 m) : les morceaux hors de l'écran ou trop loin ne sont pas dessinés
     const LAT = this.course.cat === 'route' ? [-120, -60, -28, -12, -6, -3.4, 3.4, 6, 12, 28, 60, 120] : [-120, -60, -28, -12, -5, -1.7, 1.7, 5, 12, 28, 60, 120];
-    const groundCol = this.winter ? [0xf1f5f8, 0xdfe6ec] : [0x4f7a3a, 0x3f6a30];
-    const road = this.course.cat === 'route', trailCol = road ? 0x55585e : (this.winter ? 0xb9c3cc : 0x8a6b4a), HW = road ? 3.2 : 1.45, EDGE = road ? 4 : 2;
+    const road = this.course.cat === 'route', trailCol = road ? 0x55585e : (this.winter ? 0xb9c3cc : 0x8a6b4a), HW = road ? 3.2 : 0.8, EDGE = road ? 4 : 2; // sentier : vrai single track en forêt, plus large dans la clairière
     const nz = (i, j) => { const a = Math.sin(i * 0.11 + j * 1.7) + Math.sin(i * 0.037 + j * 0.53) * 1.6; return a; };
     const win = this.winter, hq = this.hq;
+    // ambiances le long du parcours : clairière de ravito au départ et à l'arrivée, puis forêt dense entrecoupée de plateaux rocheux
+    const ZF = new Float32Array(P.n), ZP = new Float32Array(P.n), ZV = new Float32Array(P.n);
+    { const D = this.course.D, rz = rng(hash('zones' + (this.course.key || this.course.name || 'x'))), vil = D >= 1500 ? Math.min(300, D * 0.08) : D >= 600 ? 90 : 0;
+      const raw = new Uint8Array(P.n); let d = vil, forest = true; const segs = [];
+      while (d < D - vil) { const len = forest ? 450 + rz() * 900 : 160 + rz() * 300; segs.push([d, d + len, forest ? 0 : 1]); d += len; forest = !forest; }
+      for (let i = 0; i < P.n; i++) { const di = i * STEP; if (di < vil || di > D - vil) raw[i] = 2; else { const sg = segs.find(x => di < x[1]); raw[i] = sg ? sg[2] : 0; } }
+      const RW = 12; // transitions douces sur une cinquantaine de mètres
+      for (let i = 0; i < P.n; i++) { let f = 0, pl = 0, vl = 0, c = 0; for (let k = -RW; k <= RW; k++) { const j = Math.min(P.n - 1, Math.max(0, i + k)); const t = raw[j]; if (t === 0) f++; else if (t === 1) pl++; else vl++; c++; } ZF[i] = f / c; ZP[i] = pl / c; ZV[i] = vl / c; } }
+    this.zones = { ZF, ZP, ZV }; this.laneK = road ? 1 : 0.5;
+    const flatK = i => 1 - 0.55 * ZP[i] - 0.75 * ZV[i], HWat = i => HW * (road ? 1 : 1 + 1.6 * ZV[i] + 0.25 * ZP[i]);
     // végétation : sapins à trois étages, bouleaux à écorce rayée, roches, buissons, herbes, fleurs, troncs tombés
     const trunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1.6, 7); trunkGeo.translate(0, 0.8, 0);
-    const tierGeo = [[1.45, 2.3, 1.9], [1.1, 2.0, 3.1], [0.72, 1.7, 4.2]].map(([rad, h, y]) => { const g = new THREE.ConeGeometry(rad, h, 9, 1); g.translate(0, y, 0); return g; });
+    const tierGeo = [(() => { // sapin moelleux : trois étages arrondis d'une seule pièce
+      const pr = [new THREE.Vector2(0.02, 0.85)]; for (let k = 0; k <= 48; k++) { const t = k / 48, tier = Math.min(0.999, (t * 3) % 1), rr = (1 - t * 0.92) * 1.6 * (1 - 0.5 * Math.pow(tier, 1.3)) * (0.9 + 0.1 * Math.sin(tier * Math.PI)); pr.push(new THREE.Vector2(Math.max(0.03, rr), 0.95 + t * 4.3)); }
+      pr.push(new THREE.Vector2(0.02, 5.35)); return new THREE.LatheGeometry(pr, 12); })()];
     const capGeo = new THREE.ConeGeometry(0.5, 0.9, 9); capGeo.translate(0, 4.75, 0);
     const birchGeo = new THREE.CylinderGeometry(0.1, 0.14, 5.2, 8); birchGeo.translate(0, 2.6, 0);
-    const crownGeo = [[0, 5.1, 0, 1.25], [0.6, 4.4, 0.3, 0.95], [-0.55, 4.6, -0.35, 0.9]].map(([x, y, z, rr]) => { const g = new THREE.IcosahedronGeometry(rr, 1); g.translate(x, y, z); return g; });
-    const rockGeo = new THREE.DodecahedronGeometry(0.6, 0); rockGeo.translate(0, 0.25, 0);
-    const bushGeo = new THREE.IcosahedronGeometry(0.55, 1); bushGeo.translate(0, 0.3, 0);
+    const crownGeo = [[0, 5.2, 0, 1.45], [0.95, 4.5, 0.35, 1.1], [-0.85, 4.6, -0.4, 1.15], [0.2, 4.2, -0.95, 1.0], [0.05, 6.1, 0.15, 0.95]].map(([x, y, z, rr]) => { const g = new THREE.SphereGeometry(rr, 14, 10); g.translate(x, y, z); return g; }); // feuillu en grosses touffes rondes
+    const rockGeo = new THREE.SphereGeometry(0.6, 9, 7); rockGeo.translate(0, 0.2, 0); // rochers arrondis
+    const bushGeo = new THREE.SphereGeometry(0.55, 10, 8); bushGeo.translate(0, 0.3, 0);
     const grassGeo = new THREE.ConeGeometry(0.06, 0.55, 3); grassGeo.translate(0, 0.27, 0);
     const flowerGeo = new THREE.IcosahedronGeometry(0.09, 0); flowerGeo.translate(0, 0.16, 0);
+    // clairière de départ et d'arrivée : tentes de ravito, tables et cruches, drapeaux-plumes, fanions, bottes de paille, glacières, vélos
+    const poleGeo = new THREE.CylinderGeometry(0.05, 0.07, 1, 6); poleGeo.translate(0, 0.5, 0);
+    const tlegGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 5); tlegGeo.translate(0, 0.5, 0);
+    const troofGeo = new THREE.ConeGeometry(2.15, 0.75, 4, 1); troofGeo.translate(0, 2.5, 0);
+    const tableGeo = new THREE.BoxGeometry(0.75, 0.06, 2.4); tableGeo.translate(0, 0.75, 0); const tskirtGeo = new THREE.BoxGeometry(0.04, 0.55, 2.4); tskirtGeo.translate(-0.36, 0.48, 0);
+    const jugGeo = new THREE.CylinderGeometry(0.11, 0.12, 0.34, 8); jugGeo.translate(0, 0.17, 0);
+    const fpoleGeo = new THREE.CylinderGeometry(0.03, 0.03, 1, 5); fpoleGeo.translate(0, 0.5, 0);
+    const fflagGeo = (() => { const g = new THREE.BufferGeometry(), pos = [], pts = [[0, 1.1], [0, 3.4], [0.55, 3.25], [0.62, 2.6], [0.45, 1.6]]; for (let k = 1; k < pts.length - 1; k++) pos.push(0, pts[0][1], 0, pts[k][0], pts[k][1], 0, pts[k + 1][0], pts[k + 1][1], 0); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; })(); // drapeau-plume
+    const penGeo = new THREE.BufferGeometry(); penGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.17, 0, 0, 0.17, 0, 0, 0, -0.38, 0], 3)); penGeo.computeVertexNormals();
+    const baleGeo = new THREE.CylinderGeometry(0.62, 0.62, 1.15, 14); baleGeo.rotateZ(Math.PI / 2); baleGeo.translate(0, 0.62, 0);
+    const coolerGeo = new THREE.BoxGeometry(0.62, 0.4, 0.42); coolerGeo.translate(0, 0.2, 0); const lidGeo = new THREE.BoxGeometry(0.66, 0.07, 0.46); lidGeo.translate(0, 0.43, 0);
+    const wheelA = new THREE.TorusGeometry(0.33, 0.035, 6, 18); wheelA.rotateY(Math.PI / 2); wheelA.translate(0, 0.35, 0.52); const wheelB = wheelA.clone(); wheelB.translate(0, 0, -1.04);
+    const frameGeo = new THREE.BoxGeometry(0.045, 0.045, 1.0); frameGeo.translate(0, 0.62, 0); const seatGeo = new THREE.BoxGeometry(0.04, 0.42, 0.04); seatGeo.translate(0, 0.62, -0.18); const barGeo = new THREE.BoxGeometry(0.5, 0.035, 0.035); barGeo.translate(0, 0.92, 0.46);
+    const col = L => L.map(c => new THREE.Color(c));
+    const TENT = col([0xe8762c, 0x2f8f8a, 0xf2efe6, 0xd94f3d, 0x3b6fb0]), JUG = col([0x3b8fd9, 0xf2a13a, 0xe8e8e8]), COOL = col([0xd94f3d, 0x3b6fb0, 0x2f8f8a, 0xe8b54a]), PEN = col([0xc8553d, 0xe8b54a, 0x4f8a8b, 0xe8e0cc, 0x7a9e5a]);
+    const mTent = toon({ color: 0xffffff, side: THREE.DoubleSide }), mMetal = toon({ color: 0xb9bec4 }), mTable = toon({ color: 0xece8de }), mSkirt = toon({ color: 0x2f8f8a }), mPaint = toon({ color: 0xffffff });
+    const mBale = toon({ color: 0xd8b25c }), mLid = toon({ color: 0xf2f2ee }), mDark = toon({ color: 0x2a2a2a }), mPole = toon({ color: 0x2c2b2a });
+    // version lointaine des arbres (niveau de détail) : un seul cône ou une seule boule, peu de faces
+    const firFarGeo = new THREE.ConeGeometry(1.5, 4.4, 8, 1); firFarGeo.translate(0, 2.75, 0);
+    const birchFarGeo = new THREE.CylinderGeometry(0.1, 0.14, 4.4, 4); birchFarGeo.translate(0, 2.2, 0);
+    const crownFarGeo = new THREE.SphereGeometry(1.6, 8, 6); crownFarGeo.translate(0, 5, 0);
+    const rootGeo = new THREE.CylinderGeometry(0.2, 0.3, 4, 6); rootGeo.rotateZ(Math.PI / 2); rootGeo.translate(0, 0.05, 0); const mRoot = toon({ color: 0x4a3526 });
     const logGeo = new THREE.CylinderGeometry(0.22, 0.26, 4, 8); logGeo.rotateZ(Math.PI / 2); logGeo.translate(0, 0.22, 0);
-    const mTrunk = new THREE.MeshLambertMaterial({ color: 0x5a3f2a }), mCone = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    const mCap = new THREE.MeshLambertMaterial({ color: 0xf4f7fa }), mBirch = new THREE.MeshLambertMaterial({ map: texBirch() }), mLeaf = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
-    const mRock = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), mBush = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), mGrass = new THREE.MeshLambertMaterial({ color: 0xffffff }), mFlower = new THREE.MeshBasicMaterial({ color: 0xffffff }), mLog = new THREE.MeshLambertMaterial({ color: 0x6b4c33 });
-    const FIR = win ? [0x2f5a3e, 0x35624a, 0x2a5040, 0x3b6a52] : [0x2e5d32, 0x24502b, 0x3a6b38, 0x2b5a3c, 0x356b2f], LEAF = win ? [0xd9dee3, 0xc9d0d6] : [0x6f9a3a, 0x7fae45, 0x5e8a34, 0x8fb850];
-    const ROCK = [0x8a8f96, 0x7a7f86, 0x9a9890, 0x6e737a], BUSH = win ? [0xe6ecf0, 0xd8e0e6] : [0x4f7f36, 0x5d8f3c, 0x416d2e], GRASS = [0x6d9a3c, 0x7fa848, 0x5a8530, 0x93b356], FLOW = [0xffe066, 0xffffff, 0xc59cff, 0xff8fb1];
+    const mTrunk = toon({ color: 0x5a3f2a }), mCone = toon({ color: 0xffffff });
+    const mCap = toon({ color: 0xf4f7fa }), mBirch = toon({ color: 0x6e5038 }), mLeaf = toon({ color: 0xffffff });
+    const mRock = toon({ color: 0xffffff }), mBush = toon({ color: 0xffffff }), mGrass = toon({ color: 0xffffff }), mFlower = new THREE.MeshBasicMaterial({ color: 0xffffff }), mLog = toon({ color: 0x6b4c33 });
+    const FIR = win ? [0x2f5a3e, 0x35624a, 0x2a5040, 0x3b6a52] : [0x35784a, 0x2e6c42, 0x428a50, 0x3a7e48, 0x48904e], LEAF = win ? [0xd9dee3, 0xc9d0d6] : [0x6faa3c, 0x86bd4c, 0x5f9a38, 0x9fcc5c, 0x78b244];
+    const ROCK = [0x9a9a92, 0x8a8c86, 0xa8a496, 0x7e817c], BUSH = win ? [0xe6ecf0, 0xd8e0e6] : [0x5a9a3c, 0x6aaa44, 0x4c8634], GRASS = [0x6d9a3c, 0x7fa848, 0x5a8530, 0x93b356], FLOW = [0xffe066, 0xffffff, 0xc59cff, 0xff8fb1];
     const pick = (L, x) => new THREE.Color(L[Math.floor(x * L.length) % L.length]);
-    const gMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: win ? texSnow() : texGrass() }), tMat = new THREE.MeshLambertMaterial({ color: trailCol, map: texDirt() });
-    const c0 = new THREE.Color(groundCol[0]), c1 = new THREE.Color(groundCol[1]);
+    const gMat = toon({ vertexColors: true, map: win ? texSnow() : texGrass() }), tMat = toon({ color: trailCol, map: texDirt() });
+    const vMat = toon({ color: new THREE.Color(trailCol).multiplyScalar(0.88), map: texDirt(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    const cF0 = new THREE.Color(win ? 0xe9eef2 : 0x4e8a38), cF1 = new THREE.Color(win ? 0xd6dee5 : 0x437c31), cP0 = new THREE.Color(win ? 0xb9bfc4 : 0x8d8b7e), cP1 = new THREE.Color(win ? 0xd9dfe4 : 0x77786e), cV0 = new THREE.Color(win ? 0xf4f7fa : 0x6ea044), cV1 = new THREE.Color(win ? 0xe6ecf0 : 0x86a24e), cT = new THREE.Color();
     for (let a = 0; a < P.n - 1; a += CH) {
       const b = Math.min(P.n - 1, a + CH), grp = new THREE.Group();
       // sol
-      const pos = [], col = [], idx = [], tpos = [], tidx = [], uv = [], tuv = [];
+      const pos = [], col = [], idx = [], tpos = [], tidx = [], uv = [], tuv = [], vpos = [], vuv = [], vcol = [], vidx = [];
       for (let i = a; i <= b; i++) {
-        const h = P.h[i], nx = Math.cos(h), nzv = -Math.sin(h);
+        const HW = HWat(i), h = P.h[i], nx = Math.cos(h), nzv = -Math.sin(h);
         LAT.forEach((l, j) => {
           const far = Math.abs(l);
-          const y = P.y[i] - 0.05 + (far > EDGE ? (nz(i, j) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 + (far > 30 ? Math.sin(i * 0.02 + j) * far * 0.18 : 0) : 0);
+          const y = P.y[i] - 0.05 + (far > EDGE ? ((nz(i, j) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * flatK(i) + (far > 30 ? Math.sin(i * 0.02 + j) * far * 0.18 : 0)) : 0);
           pos.push(P.x[i] + nx * l, y, P.z[i] + nzv * l); uv.push((P.x[i] + nx * l) / 6, (P.z[i] + nzv * l) / 6);
-          const c = (nz(i * 3, j) > 0 ? c0 : c1); col.push(c.r, c.g, c.b);
+          const alt = nz(i * 3, j) > 0, c = cT.copy(alt ? cF0 : cF1).multiplyScalar(ZF[i]).add((alt ? cP0 : cP1).clone().multiplyScalar(ZP[i])).add((alt ? cV0 : cV1).clone().multiplyScalar(ZV[i])); col.push(c.r, c.g, c.b);
         });
-        for (const l of [-HW, HW]) { tpos.push(P.x[i] + nx * l, P.y[i] + 0.02, P.z[i] + nzv * l); tuv.push(l / 3, i * STEP / 3); }
+        const ew = k => HW * (1 + (road ? 0 : 0.13 * Math.sin(i * 0.37 + k * 2.1) + 0.07 * Math.sin(i * 1.31 + k)));
+        for (const [k, sg] of [[0, -1], [1, 1]]) { const l = sg * ew(k); tpos.push(P.x[i] + nx * l, P.y[i] + 0.02, P.z[i] + nzv * l); tuv.push(l / 3, i * STEP / 3);
+          if (!road) for (const [dl, al] of [[0, 1], [0.75 + 0.35 * Math.abs(Math.sin(i * 0.61 + k)), 0]]) { const L2 = l + sg * dl; vpos.push(P.x[i] + nx * L2, P.y[i] + 0.015, P.z[i] + nzv * L2); vuv.push(L2 / 3, i * STEP / 3); vcol.push(1, 1, 1, al * 0.85); } }
+        if (!road && i < b) { const t = (i - a) * 4; for (const o of [0, 2]) vidx.push(t + o, t + 4 + o, t + 1 + o, t + 1 + o, t + 4 + o, t + 5 + o); }
         if (i < b) {
           const k = (i - a) * LAT.length, k2 = k + LAT.length;
           for (let j = 0; j < LAT.length - 1; j++) idx.push(k + j, k2 + j, k + j + 1, k + j + 1, k2 + j, k2 + j + 1);
@@ -342,32 +408,81 @@ export class World3D {
       const ground = new THREE.Mesh(gg, gMat); ground.userData.ground = true; ground.material.side = THREE.DoubleSide; grp.add(ground);
       const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tpos, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(tuv, 2)); tg.setIndex(tidx); tg.computeVertexNormals();
       const trail = new THREE.Mesh(tg, tMat); trail.userData.ground = true; trail.material.side = THREE.DoubleSide; grp.add(trail);
+      if (vpos.length) { // bord du sentier fondu dans l'herbe : la terre s'efface au lieu d'une bande nette
+        const vg = new THREE.BufferGeometry(); vg.setAttribute('position', new THREE.Float32BufferAttribute(vpos, 3)); vg.setAttribute('uv', new THREE.Float32BufferAttribute(vuv, 2)); vg.setAttribute('color', new THREE.Float32BufferAttribute(vcol, 4)); vg.setIndex(vidx); vg.computeVertexNormals();
+        const verge = new THREE.Mesh(vg, vMat); verge.renderOrder = 1; grp.add(verge); }
       // arbres et petits décors
-      const firs = [], birches = [], firC = [], leafC = [], rocks = [], rockC = [], bushes = [], bushC = [], grass = [], grassC = [], flowers = [], flowC = [], logs = [];
+      const firs = [], birches = [], firC = [], leafC = [], rocks = [], rockC = [], bushes = [], bushC = [], grass = [], grassC = [], flowers = [], flowC = [], logs = [], pebbles = [], pebC = [], roots = [];
+      const poles = [], pens = [], penC = [], tlegs = [], troofs = [], troofC = [], tables = [], jugs = [], jugC = [], fpoles = [], fflags = [], fflagC = [], bales = [], coolers = [], coolerC = [], bikes = [], bikeC = [];
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-      const groundY = (i, lat) => { const far = Math.abs(lat); const jj = LAT.findIndex(l => l >= lat); return P.y[i] - 0.1 + (far > EDGE ? (nz(i, Math.max(0, jj)) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * 0.85 : 0); };
+      const groundY = (i, lat) => { const far = Math.abs(lat); const jj = LAT.findIndex(l => l >= lat); return P.y[i] - 0.1 + (far > EDGE ? (nz(i, Math.max(0, jj)) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * 0.85 * flatK(i) : 0); };
       const place = (arr, i, lat, jit, s2, sy, rot) => { const h = P.h[i]; v.set(P.x[i] + Math.cos(h) * lat + (r() - 0.5) * jit, groundY(i, lat), P.z[i] - Math.sin(h) * lat + (r() - 0.5) * jit); q.setFromAxisAngle(UP, rot == null ? r() * 6.28 : rot); sc.set(s2, sy, s2); m4.compose(v, q, sc); arr.push(m4.clone()); };
       const minLat = this.course.cat === 'route' ? 6 : 4.6;
       for (let i = a; i < b; i += 1) {
-        for (let s = 0; s < 3; s++) {
-          if (r() > (hq ? 0.82 : 0.75)) continue;
-          const side = r() < 0.5 ? -1 : 1, lat = side * (minLat + Math.pow(r(), 1.6) * 45); // pas trop près du sentier : la caméra voit mieux dans les courbes
-          const s2 = 0.7 + r() * 0.9, birch = r() >= 0.78;
-          place(birch ? birches : firs, i, lat, 3, s2, s2 * (0.85 + r() * 0.5));
-          (birch ? leafC : firC).push(pick(birch ? LEAF : FIR, r()).multiplyScalar(0.85 + r() * 0.3));
+        const zf = ZF[i], zp = ZP[i], zv = ZV[i], HW = HWat(i);
+        // forêt dense : plus d'arbres, plus près du sentier ; plateau : quelques arbres rabougris ; clairière : lisière dense autour
+        const tries = 3 + Math.round((hq ? 8 : 5) * Math.max(zf, zv * 0.6)), pT = zv > 0.5 ? 0.85 : (0.2 + 0.74 * zf) * (1 - 0.88 * zp);
+        for (let s = 0; s < tries; s++) {
+          if (r() > pT) continue;
+          const side = r() < 0.5 ? -1 : 1, lat = side * (zv > 0.5 ? 15 + Math.pow(r(), 1.6) * 30 : zp > 0.5 ? minLat + 6 + r() * 40 : HW + 1.2 + Math.pow(r(), 2.3) * 36); // la forêt vient jusqu'au bord du sentier
+          const near = Math.abs(lat) < HW + 4.5; let s2 = zp > 0.5 ? 0.5 + r() * 0.45 : 0.7 + r() * 0.95, birch = r() >= (near ? 0.45 : zf > 0.5 ? 0.8 : 0.7), sy = s2 * (0.85 + r() * 0.5);
+          if (!birch && near) { s2 = Math.min(s2, (Math.abs(lat) - HW - 0.35) / 1.6); if (s2 < 0.5) { birch = true; s2 = 0.75 + r() * 0.4; } else sy = s2 * (1 + r() * 0.5); }
+          if (birch && near) sy = Math.max(sy, 1.15 * s2 + 0.25); // feuillus près du sentier : tronc haut, la voûte passe au-dessus des coureurs
+          place(birch ? birches : firs, i, lat, near ? 0.5 : 3, s2, sy);
+          (birch ? leafC : firC).push(pick(birch ? LEAF : FIR, r()).multiplyScalar((0.85 + r() * 0.3) * (1 - 0.12 * zf)));
+        }
+        // plateau rocheux : gros blocs, dalles plates et affleurements (même en qualité basse)
+        if (zp > 0.25) for (let k2 = 0; k2 < (hq ? 3 : 1); k2++) {
+          if (r() > 0.75 * zp) continue;
+          const side = r() < 0.5 ? -1 : 1, slab = r() < 0.3, k = slab ? 1.8 + r() * 3 : 0.5 + Math.pow(r(), 1.6) * 4.5;
+          place(rocks, i, side * (HW + 0.62 * k + 0.4 + Math.pow(r(), 1.3) * 30), 2, k, slab ? 0.22 + r() * 0.2 : k * (0.35 + r() * 0.45));
+          rockC.push(pick(ROCK, r()).multiplyScalar(0.8 + r() * 0.35));
+        }
+        // départ et arrivée : grande clairière en forêt aménagée comme un gros ravito de trail (tentes, tables, drapeaux, foule)
+        if (zv > 0.85) {
+          const di = i * STEP, D = this.course.D, h = P.h[i], eventZ = (di > 14 && di < 115) || (di > D - 115 && di < D - 14);
+          const putM = (arr, lat, y, rot, sx, sy, sz, dz = 0) => { v.set(P.x[i] + Math.cos(h) * lat + Math.sin(h) * dz, y, P.z[i] - Math.sin(h) * lat + Math.cos(h) * dz); q.setFromAxisAngle(UP, rot); sc.set(sx, sy, sz); m4.compose(v, q, sc); arr.push(m4.clone()); };
+          if (eventZ && i % 5 === 0) for (const side of [-1, 1]) { // tente de ravito : quatre pieds, toit pyramidal, table de verres et de cruches devant
+            if (r() < 0.25) continue; const lat = side * (7.4 + r() * 1.2), gy = groundY(i, lat), tc = TENT[Math.floor(r() * TENT.length)];
+            for (const [a2, b2] of [[-1.45, -1.45], [1.45, -1.45], [-1.45, 1.45], [1.45, 1.45]]) putM(tlegs, lat + a2, gy, 0, 1, 2.15, 1, b2);
+            putM(troofs, lat, gy, h + Math.PI / 4, 1, 1, 1); troofC.push(tc);
+            const tl = lat - side * 1.0; putM(tables, tl, gy, h, 1, 1, 1); for (let k = 0; k < 4; k++) { putM(jugs, tl, gy + 0.79, 0, 1, 1, 1, -0.9 + k * 0.6); jugC.push(JUG[k % JUG.length]); }
+          }
+          if (eventZ && i % 3 === 1) for (const side of [-1, 1]) { // de la vie dans la clairière : bottes de paille, glacières, vélos appuyés
+            const u = r(); if (u < 0.35) { const lat = side * (10 + r() * 4), gy = groundY(i, lat); putM(bales, lat, gy, h + (r() - 0.5) * 0.6, 1, 1, 1); if (r() < 0.4) putM(bales, lat + side * 0.1, gy + 1.15, h + r(), 0.95, 1, 0.95, 0.3); }
+            else if (u < 0.6) { const lat = side * (6.0 + r() * 0.6), gy = groundY(i, lat); putM(coolers, lat, gy, h + r() * 0.6, 1, 1, 1, (r() - 0.5) * 2); coolerC.push(COOL[Math.floor(r() * COOL.length)]); }
+            else if (u < 0.8) { const lat = side * (9.6 + r() * 1.5), gy = groundY(i, lat); putM(bikes, lat, gy, h + (r() - 0.5) * 0.5, 1, 1, 1); bikeC.push(COOL[Math.floor(r() * COOL.length)]); }
+          }
+          if (eventZ && i % 7 === 3) for (const side of [-1, 1]) if (r() < 0.6) { const lat = side * (4.6 + r() * 0.5), gy = groundY(i, lat); putM(fpoles, lat, gy, 0, 1, 3.4, 1); putM(fflags, lat, gy, h + (side < 0 ? Math.PI : 0), 1, 1, 1); fflagC.push(TENT[Math.floor(r() * TENT.length)]); }
+          if ([40, 85].some(x => Math.abs(di - x) < STEP / 2 || Math.abs(di - (D - x)) < STEP / 2)) { // guirlande de fanions d'un côté à l'autre
+            for (const side of [-1, 1]) { const gy = groundY(i, side * 4.8); putM(poles, side * 4.8, gy, 0, 1.3, 4.6, 1.3); }
+            for (let k = 0; k < 15; k++) { const t = k / 14, lat = -4.6 + t * 9.2; putM(pens, lat, P.y[i] + 4.35 - 0.55 * (1 - Math.pow(2 * t - 1, 2)), h, 1, 1, 1); penC.push(PEN[k % PEN.length]); }
+          }
         }
         if (!hq) continue;
+        // bord du sentier : cailloux, racines en forêt, pierres plates sur le plateau
+        if (!road) {
+          if (r() < 0.55) { const side = r() < 0.5 ? -1 : 1, k = 0.12 + r() * 0.2; place(pebbles, i, side * (HW * 1.05 + r() * 0.6), 0.8, k, k * (0.45 + r() * 0.4)); pebC.push(pick(ROCK, r()).multiplyScalar(0.8 + r() * 0.3)); }
+          if (r() < 0.1 * zf) { const side = r() < 0.5 ? -1 : 1; place(roots, i, side * (HW * 0.75 + r() * 0.4), 0.5, 0.26 + r() * 0.1, 0.22, P.h[i] + Math.PI / 2 + (r() - 0.5) * 0.9); }
+          if (r() < 0.3 * zp) { const k = 0.35 + r() * 0.3; place(pebbles, i, (r() - 0.5) * HW * 1.3, 0.5, k, 0.12); pebC.push(pick(ROCK, r()).multiplyScalar(0.75 + r() * 0.25)); }
+        }
         // roches au bord du sentier et dans le sous-bois
-        if (r() < 0.35) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 0.8 + r() * 7), k = 0.4 + Math.pow(r(), 2) * 1.8; place(rocks, i, lat, 1.5, k, k * (0.5 + r() * 0.5)); rockC.push(pick(ROCK, r()).multiplyScalar(0.85 + r() * 0.3)); }
-        if (r() < 0.5) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 1.2 + r() * 12), k = 0.6 + r() * 1.1; place(bushes, i, lat, 2, k, k * (0.7 + r() * 0.4)); bushC.push(pick(BUSH, r()).multiplyScalar(0.85 + r() * 0.3)); }
-        if (!win) for (let g2 = 0; g2 < 4; g2++) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 0.3 + r() * 6), k = 0.8 + r() * 0.9; place(grass, i, lat, 1, k, k * (0.8 + r() * 0.8)); grassC.push(pick(GRASS, r())); }
+        if (zv < 0.5 && r() < 0.35) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 0.8 + r() * 7), k = 0.4 + Math.pow(r(), 2) * 1.8; place(rocks, i, lat, 1.5, k, k * (0.5 + r() * 0.5)); rockC.push(pick(ROCK, r()).multiplyScalar(0.85 + r() * 0.3)); }
+        if (r() < 0.25 + 0.4 * zf) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 1.2 + r() * 12), k = 0.6 + r() * 1.1; place(bushes, i, lat, 2, k, k * (0.7 + r() * 0.4)); bushC.push(pick(BUSH, r()).multiplyScalar(0.85 + r() * 0.3)); }
+        if (!win) for (let g2 = 0; g2 < 4 - 3 * zp - 2.5 * zv; g2++) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 0.3 + r() * 6), k = 0.8 + r() * 0.9; place(grass, i, lat, 1, k, k * (0.8 + r() * 0.8)); grassC.push(pick(GRASS, r())); }
         if (!win && r() < 0.45) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 0.4 + r() * 4); for (let f = 0; f < 3; f++) { place(flowers, i, lat, 1.4, 1, 1); flowC.push(pick(FLOW, r())); } }
-        if (r() < 0.025) { const side = r() < 0.5 ? -1 : 1; place(logs, i, side * (HW + 3 + r() * 10), 2, 0.8 + r() * 0.5, 1); }
+        if (r() < 0.025 + 0.03 * zf) { const side = r() < 0.5 ? -1 : 1; place(logs, i, side * (HW + 3 + r() * 10), 2, 0.8 + r() * 0.5, 1); }
       }
-      const inst = (geo, mtl, arr, cols, sway) => { if (!arr.length) return; const im = new THREE.InstancedMesh(geo, mtl, arr.length); arr.forEach((m, k) => { im.setMatrixAt(k, m); if (cols) im.setColorAt(k, cols[k]); }); im.computeBoundingSphere(); if (sway) im.userData.sway = sway; grp.add(im); };
-      inst(trunkGeo, mTrunk, firs, null, 0.25); tierGeo.forEach((g, t) => inst(g, mCone, firs, firC.map(c => c.clone().multiplyScalar(1 + t * 0.07)), 0.25)); if (win) inst(capGeo, mCap, firs, null, 0.25);
-      inst(birchGeo, mBirch, birches, null, 0.3); crownGeo.forEach((g, t) => inst(g, mLeaf, birches, leafC.map(c => c.clone().multiplyScalar(1 - t * 0.06)), 0.3));
-      inst(rockGeo, mRock, rocks, rockC); inst(bushGeo, mBush, bushes, bushC, 2.5); inst(grassGeo, mGrass, grass, grassC, 14); inst(flowerGeo, mFlower, flowers, flowC, 12); inst(logGeo, mLog, logs);
+      const inst = (geo, mtl, arr, cols, sway, lod) => { if (!arr.length) return; const im = new THREE.InstancedMesh(geo, mtl, arr.length); arr.forEach((m, k) => { im.setMatrixAt(k, m); if (cols) im.setColorAt(k, cols[k]); }); im.computeBoundingSphere(); if (sway) im.userData.sway = sway; if (lod) { im.userData.lod = lod; if (lod === 'f') im.visible = false; } grp.add(im); };
+      inst(trunkGeo, mTrunk, firs, null, 0.25, 'n'); tierGeo.forEach((g, t) => inst(g, mCone, firs, firC.map(c => c.clone().multiplyScalar(1 + t * 0.07)), 0.25, 'n')); if (win) inst(capGeo, mCap, firs, null, 0.25, 'n');
+      inst(birchGeo, mBirch, birches, null, 0.3, 'n'); crownGeo.forEach((g, t) => inst(g, mLeaf, birches, leafC.map(c => c.clone().multiplyScalar(1 - t * 0.06)), 0.3, 'n'));
+      inst(firFarGeo, mCone, firs, firC.map(c => c.clone().multiplyScalar(1.07)), 0, 'f'); inst(birchFarGeo, mBirch, birches, null, 0, 'f'); inst(crownFarGeo, mLeaf, birches, leafC, 0, 'f');
+      inst(poleGeo, mPole, poles); inst(penGeo, mTent, pens, penC, 0, 'd');
+      inst(tlegGeo, mMetal, tlegs); inst(troofGeo, mTent, troofs, troofC); inst(tableGeo, mTable, tables); inst(tskirtGeo, mSkirt, tables); inst(jugGeo, mPaint, jugs, jugC, 0, 'd'); inst(fpoleGeo, mMetal, fpoles); inst(fflagGeo, mTent, fflags, fflagC, 0.6);
+      inst(baleGeo, mBale, bales); inst(coolerGeo, mPaint, coolers, coolerC, 0, 'd'); inst(lidGeo, mLid, coolers, null, 0, 'd');
+      inst(wheelA, mDark, bikes, null, 0, 'd'); inst(wheelB, mDark, bikes, null, 0, 'd'); inst(frameGeo, mPaint, bikes, bikeC, 0, 'd'); inst(seatGeo, mDark, bikes, null, 0, 'd'); inst(barGeo, mDark, bikes, null, 0, 'd');
+      inst(rockGeo, mRock, pebbles, pebC, 0, 'd'); inst(rootGeo, mRoot, roots, null, 0, 'd');
+      inst(rockGeo, mRock, rocks, rockC); inst(bushGeo, mBush, bushes, bushC, 2.5, 'd'); inst(grassGeo, mGrass, grass, grassC, 14, 'd'); inst(flowerGeo, mFlower, flowers, flowC, 12, 'd'); inst(logGeo, mLog, logs, null, 0, 'd');
       grp.userData.d0 = a * STEP; grp.userData.d1 = b * STEP;
       W.add(grp); this.chunks.push(grp);
     }
@@ -614,7 +729,7 @@ export class World3D {
     inst(bulbG, new THREE.MeshBasicMaterial({ color: 0xffffff }), archB, archC);
     // clôtures blanches et bonshommes de neige sur les îlots
     const fp = [], fr = [], sm = [];
-    for (let k = 0; k < 40; k++) { const i = Math.floor(r() * n); if (P.y[i] > 0.1 || this.xNear[i]) continue; const sd = r() < 0.5 ? -1 : 1, h = P.h[i];
+    for (let k = 0; k < 40; k++) { const i = Math.floor(r() * n); if (P.y[i] > 0.1 || this.xNear[i]) continue; const sd = r() < 0.5 ? -1 : 1;
       for (let j = 0; j < 8; j++) { const ii = (i + j) % n; const [x, z] = sideAt(ii, sd * (HW + 4.2)); if (!far(x, z, HW + 3)) continue; put(fp, x, 0, z, P.h[ii], 1); put(fr, x, 0.55, z, P.h[ii], 1, 1, this.lstep + 0.2); } }
     const fpG = new THREE.BoxGeometry(0.12, 0.9, 0.12); fpG.translate(0, 0.45, 0); inst(fpG, railM, fp); inst(new THREE.BoxGeometry(0.06, 0.12, 1), railM, fr);
     if (win) { for (let k = 0; k < Math.min(14, n / 25); k++) { const i = Math.floor(r() * n), [x, z] = sideAt(i, (r() < 0.5 ? -1 : 1) * (HW + 5 + r() * 4)); if (far(x, z, HW + 4)) put(sm, x, 0, z, r() * 6.28, 0.9 + r() * 0.3); }
@@ -845,7 +960,7 @@ export class World3D {
       // extrapolation douce entre deux mises à jour
       const target = r.d + (r.paused ? 0 : r.v / 3.6 * Math.min(0.6, (now - (r.t || now)) / 1000));
       r.shown += (target - r.shown) * Math.min(1, dt * 6);
-      const gk = Math.max(0, 1 - Math.max(0, r.shown) / 40), d = r.shown + (r.grid || 0) * gk, p = this.at(Math.max(-12, d)), lat = r.lane + ((r.gridLane ?? r.lane) - r.lane) * gk;
+      const gk = Math.max(0, 1 - Math.max(0, r.shown) / 40), d = r.shown + (r.grid || 0) * gk, p = this.at(Math.max(-12, d)), LK = this.laneK || 1, lat = r.lane * LK + ((r.gridLane ?? r.lane) - r.lane * LK) * gk;
       r.obj.position.set(p.x + Math.cos(p.h) * lat, p.y + (this.P.loop ? 0.28 : 0), p.z - Math.sin(p.h) * lat);
       r.obj.rotation.y = p.h;
       const u = r.obj.userData, v = r.v;
@@ -896,7 +1011,12 @@ export class World3D {
       if (!slow && this.introT0 == null && d < 40) this.camera.position.y += (1 - Math.max(0, d) / 40) * 2.4;
       this.camera.lookAt(this.camLook);
       if (this.lamp) { const hp = this.at(d), ah = this.at(d + 14); this.lamp.position.set(hp.x, hp.y + 2.2, hp.z); this.lamp.target.position.set(ah.x, ah.y, ah.z); }
-      if (!this.P.loop) for (const c of this.chunks) c.visible = c.userData.d1 > d - 120 && c.userData.d0 < d + 420;
+      if (!this.P.loop) { // morceaux : seulement ceux devant la caméra et avant la fin de la brume ; détails et arbres complets seulement tout près
+        const ff = (this.scene.fog ? this.scene.fog.far : 240) + 40;
+        for (const c of this.chunks) { const u = c.userData; c.visible = u.d1 > d - 60 && u.d0 < d + ff; if (!c.visible) continue;
+          const nr = u.d1 > d - 40 && u.d0 < d + 130, dt2 = u.d1 > d - 30 && u.d0 < d + 90, key = (nr ? 1 : 0) + (dt2 ? 2 : 0);
+          if (u.lodKey === key) continue; u.lodKey = key;
+          for (const o of c.children) { const l = o.userData.lod; if (l === 'n') o.visible = nr; else if (l === 'f') o.visible = !nr; else if (l === 'd') o.visible = dt2; } } }
       const near = [...this.runners.values()].filter(r => r.label).map(r => [Math.abs(r.shown - d), r]).sort((a, b) => a[0] - b[0]);
       near.forEach(([gap, r], i) => { r.label.visible = r.def.nem ? gap < 300 : gap < 60 && i < 4 && d > 25; r.label.position.y = 2.25 + (i % 2) * 0.42; });
       { // étiquettes qui se chevauchent à l'écran : on garde la plus proche (la némésis passe toujours)
