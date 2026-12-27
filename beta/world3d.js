@@ -33,6 +33,10 @@ function speckle(g, w, h, base, dots, seed) { const r = rng(seed); g.fillStyle =
   g.globalAlpha = 1; }
 const texGrass = () => canvasTex('grass', 256, 256, (g, w, h) => speckle(g, w, h, '#e9e9e9', [[2600, ['#bdbdbd', '#d0d0d0', '#ffffff', '#a8a8a8'], 1, 2, 0.8], [300, ['#8f8f8f'], 1, 3, 0.6]], 11));
 const texSnow = () => canvasTex('snow', 256, 256, (g, w, h) => speckle(g, w, h, '#f4f6f8', [[1400, ['#dfe6ee', '#ffffff', '#e8eef5'], 1, 3, 0.9], [120, ['#c9d4df'], 2, 4, 0.5]], 12));
+const texPlanks = () => canvasTex('planks', 128, 128, (g, w, h) => { g.fillStyle = '#e8e8e8'; g.fillRect(0, 0, w, h); const r = rng(5); for (let x = 0; x < w; x += 16) { g.fillStyle = `rgba(0,0,0,${0.18 + r() * 0.12})`; g.fillRect(x, 0, 2, h); g.fillStyle = `rgba(255,255,255,${r() * 0.12})`; g.fillRect(x + 3, 0, 12, h); } for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(r() * w, r() * h, 1, 6 + r() * 14); } }, false);
+const texStucco = () => canvasTex('stucco', 128, 128, (g, w, h) => speckle(g, w, h, '#f2f2f2', [[900, ['#e2e2e2', '#ffffff', '#d6d6d6'], 1, 3, 0.6], [40, ['#c8c8c8'], 3, 8, 0.25]], 21), true);
+const texTiles = () => canvasTex('tiles', 128, 128, (g, w, h) => { g.fillStyle = '#eeeeee'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 10) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x + 4, 0, 3, h); } for (let y = 0; y < h; y += 16) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, y, w, 2); } }, true);
+const texStone = () => canvasTex('stone', 128, 64, (g, w, h) => { g.fillStyle = '#b8ab92'; g.fillRect(0, 0, w, h); const r = rng(9); for (let y = 0; y < h; y += 10) for (let x = -(y % 20); x < w; x += 14 + r() * 10) { const c = 200 + Math.floor(r() * 40); g.fillStyle = `rgb(${c},${c - 8},${c - 26})`; g.fillRect(x + 1, y + 1, 12 + r() * 8, 8); } }, true);
 const texDirt = () => canvasTex('dirt', 256, 256, (g, w, h) => speckle(g, w, h, '#dedede', [[1800, ['#b8b8b8', '#f2f2f2', '#9c9c9c'], 1, 3, 0.85], [160, ['#7d7d7d', '#ffffff'], 2, 5, 0.7]], 13));
 const texBirch = () => canvasTex('birch', 64, 256, (g, w, h) => { const r = rng(14); g.fillStyle = '#efebe2'; g.fillRect(0, 0, w, h); for (let i = 0; i < 28; i++) { g.fillStyle = r() < 0.7 ? '#2b2621' : '#8d8478'; const y = r() * h, x = r() * w * 0.8; g.fillRect(x, y, 6 + r() * 22, 2 + r() * 4); } });
 const texCloud = () => canvasTex('cloud2', 256, 128, (g, w, h) => { const r = rng(15); for (let i = 0; i < 16; i++) { const rad = 16 + r() * 22, x = rad + 6 + r() * (w - 2 * rad - 12), y = Math.max(rad + 4, Math.min(h - rad - 4, 58 + (r() - 0.5) * 30)), gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 6.29); g.fill(); } }, false);
@@ -97,6 +101,7 @@ function makeRunner(color, { ghost = false, gear = null, bike = false } = {}) {
   const hairs = [0x2a1d14, 0x14110f, 0x6b4a2b, 0xb48a4f, 0x7a3b1f], hair = mat(hairs[(Math.imul(typeof color === 'number' ? color : hash(String(color)), 2654435761) >>> 0) % hairs.length], 0.9);
   const torso = new THREE.Group(); torso.position.y = 1.22; g.add(torso);
   const chest = cap(0.17, 0.3, shirt, 1.3, 0.78); chest.position.y = 0.02; torso.add(chest);
+  for (const sx of [-1, 1]) { const dl = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8), shirt); dl.scale.set(1, 0.85, 1); dl.position.set(sx * 0.2, 0.19, 0); torso.add(dl); } // épaules arrondies
   const hips = cap(0.15, 0.08, shorts, 1.32, 0.86); hips.position.y = 0.88; g.add(hips);
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.12, 10), skin); neck.position.y = 1.55; g.add(neck);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 14), skin); head.scale.set(0.92, 1.08, 1); head.position.y = 1.7; g.add(head);
@@ -345,19 +350,35 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     const bushGeo = new THREE.IcosahedronGeometry(0.55, 1); bushGeo.translate(0, 0.3, 0);
     const grassGeo = new THREE.ConeGeometry(0.06, 0.55, 3); grassGeo.translate(0, 0.27, 0);
     const flowerGeo = new THREE.IcosahedronGeometry(0.09, 0); flowerGeo.translate(0, 0.16, 0);
-    // maisons du village : corps, toit à deux versants, bande de fenêtres, cheminée
+    // village provençal : maisons en crépi ocre et crème, toit de tuiles peu pentu, volets colorés, murets de pierre sèche, cyprès, oliviers, lavande
     const houseGeo = new THREE.BoxGeometry(1, 1, 1); houseGeo.translate(0, 0.5, 0);
-    const roofSh = new THREE.Shape(); roofSh.moveTo(-0.58, 0); roofSh.lineTo(0.58, 0); roofSh.lineTo(0, 0.5); roofSh.lineTo(-0.58, 0);
-    const roofGeo = new THREE.ExtrudeGeometry(roofSh, { depth: 1.08, bevelEnabled: false }); roofGeo.translate(0, 1, -0.54);
-    const winGeo = new THREE.BoxGeometry(1.02, 0.26, 0.15); winGeo.translate(0, 0.52, -0.22); const winGeo2 = winGeo.clone(); winGeo2.translate(0, 0, 0.44);
+    const baseGeo = new THREE.BoxGeometry(1.03, 0.1, 1.03); baseGeo.translate(0, 0.05, 0);
+    const roofSh = new THREE.Shape(); roofSh.moveTo(-0.6, -0.02); roofSh.lineTo(0.6, -0.02); roofSh.lineTo(0, 0.3); roofSh.lineTo(-0.6, -0.02);
+    const roofGeo = new THREE.ExtrudeGeometry(roofSh, { depth: 1.1, bevelEnabled: false }); roofGeo.translate(0, 1, -0.55);
+    const doorGeo = new THREE.BoxGeometry(0.05, 0.56, 0.14); doorGeo.translate(-0.5, 0.28, 0.24);
+    const winGeo = new THREE.BoxGeometry(0.05, 0.2, 0.1); winGeo.translate(-0.51, 0.62, -0.18); const winGeo2 = winGeo.clone(); winGeo2.translate(1.02, 0, 0.36);
+    const shutGeo = new THREE.BoxGeometry(0.035, 0.22, 0.06); shutGeo.translate(-0.52, 0.62, -0.26); const shutGeo2 = shutGeo.clone(); shutGeo2.translate(0, 0, 0.16);
     const chimGeo = new THREE.BoxGeometry(1, 1, 1); chimGeo.translate(0, 0.5, 0);
-    const HOUSE = [0xa8352b, 0xe8dcc2, 0xd6a03e, 0x5a7ea6, 0xf1eee6, 0x789a68, 0x8a5a3c], ROOF = win ? [0xeef3f6, 0xe2e9ee] : [0x3b3e44, 0x6a2e23, 0x4b5058, 0x2f4a3a];
-    const mHouse = new THREE.MeshLambertMaterial({ color: 0xffffff }), mRoof = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), mChim = new THREE.MeshLambertMaterial({ color: 0x6d5a4e });
-    const mWin = new THREE.MeshBasicMaterial({ color: this.night || this.dusk ? 0xffd27a : 0x2b3440 });
+    const wallGeo = new THREE.BoxGeometry(0.5, 1, 1); wallGeo.translate(0, 0.5, 0);
+    const poleGeo = new THREE.CylinderGeometry(0.05, 0.07, 1, 6); poleGeo.translate(0, 0.5, 0);
+    const lampGeo = new THREE.SphereGeometry(0.2, 10, 8);
+    const penGeo = new THREE.BufferGeometry(); penGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.17, 0, 0, 0.17, 0, 0, 0, -0.38, 0], 3)); penGeo.computeVertexNormals();
+    const cypGeo = new THREE.IcosahedronGeometry(1, 1); cypGeo.translate(0, 1, 0); // cyprès : fuseau étiré par instance
+    const oliveTrunkGeo = new THREE.CylinderGeometry(0.16, 0.28, 1.6, 6); oliveTrunkGeo.translate(0, 0.8, 0);
+    const oliveCrownGeo = new THREE.IcosahedronGeometry(1.4, 1); oliveCrownGeo.scale(1, 0.62, 1); oliveCrownGeo.translate(0, 2.2, 0);
+    const lavGeo = new THREE.IcosahedronGeometry(0.27, 0); lavGeo.scale(1, 0.9, 1); lavGeo.translate(0, 0.22, 0);
+    const HOUSE = [0xe9dcc0, 0xdcae6a, 0xe0a07a, 0xd8c3a0, 0xe3b39a, 0xefe6d6, 0xd4b48a], ROOF = win ? [0xeef3f6, 0xe4eaee] : [0xb8532e, 0xc4643a, 0xa94b2b, 0xc8714a];
+    const SHUT = [0x6b8fb3, 0x7fa38a, 0x9a88b8, 0x2f6f8f, 0x8a9a5a, 0xb0563e].map(c => new THREE.Color(c));
+    const PEN = [0xc8553d, 0xe8b54a, 0x4f8a8b, 0xe8e0cc, 0x7a9e5a].map(c => new THREE.Color(c)), LAV = [0x8a6fb5, 0x9b7fc4, 0x7d64a8].map(c => new THREE.Color(c));
+    const mHouse = new THREE.MeshLambertMaterial({ color: 0xffffff, map: texStucco() }), mRoof = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, map: texTiles() }), mChim = new THREE.MeshLambertMaterial({ color: 0xd8c3a0 });
+    const mBase = new THREE.MeshLambertMaterial({ color: 0xb9ad98 }), mDoor = new THREE.MeshLambertMaterial({ color: 0xffffff }), mRail = new THREE.MeshLambertMaterial({ color: 0xffffff, map: texStone() });
+    const lit = this.night || this.dusk, mWin = new THREE.MeshBasicMaterial({ color: lit ? 0xffcf80 : 0x2c2a28 }), mPole = new THREE.MeshLambertMaterial({ color: 0x2c2b2a }), mLamp = new THREE.MeshBasicMaterial({ color: lit ? 0xffd9a0 : 0xe9e2cf });
+    const mPen = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), mCyp = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), mOliveT = new THREE.MeshLambertMaterial({ color: 0x6b5a48, flatShading: true }), mOlive = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), mLav = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
     // version lointaine des arbres (niveau de détail) : un seul cône ou une seule boule, peu de faces
     const firFarGeo = new THREE.ConeGeometry(1.5, 4.4, 6, 1); firFarGeo.translate(0, 2.75, 0);
     const birchFarGeo = new THREE.CylinderGeometry(0.1, 0.14, 4.4, 4); birchFarGeo.translate(0, 2.2, 0);
     const crownFarGeo = new THREE.IcosahedronGeometry(1.3, 0); crownFarGeo.translate(0, 4.8, 0);
+    const rootGeo = new THREE.CylinderGeometry(0.2, 0.3, 4, 6); rootGeo.rotateZ(Math.PI / 2); rootGeo.translate(0, 0.05, 0); const mRoot = new THREE.MeshLambertMaterial({ color: 0x4a3526 });
     const logGeo = new THREE.CylinderGeometry(0.22, 0.26, 4, 8); logGeo.rotateZ(Math.PI / 2); logGeo.translate(0, 0.22, 0);
     const mTrunk = new THREE.MeshLambertMaterial({ color: 0x5a3f2a }), mCone = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const mCap = new THREE.MeshLambertMaterial({ color: 0xf4f7fa }), mBirch = new THREE.MeshLambertMaterial({ map: texBirch() }), mLeaf = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
@@ -366,12 +387,13 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     const ROCK = [0x8a8f96, 0x7a7f86, 0x9a9890, 0x6e737a], BUSH = win ? [0xe6ecf0, 0xd8e0e6] : [0x4f7f36, 0x5d8f3c, 0x416d2e], GRASS = [0x6d9a3c, 0x7fa848, 0x5a8530, 0x93b356], FLOW = [0xffe066, 0xffffff, 0xc59cff, 0xff8fb1];
     const pick = (L, x) => new THREE.Color(L[Math.floor(x * L.length) % L.length]);
     const gMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: win ? texSnow() : texGrass() }), tMat = new THREE.MeshLambertMaterial({ color: trailCol, map: texDirt() });
+    const vMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(trailCol).multiplyScalar(0.88), map: texDirt(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     const c0 = new THREE.Color(groundCol[0]), c1 = new THREE.Color(groundCol[1]);
-    const cF0 = new THREE.Color(win ? 0xe9eef2 : 0x3d6630), cF1 = new THREE.Color(win ? 0xd6dee5 : 0x31562a), cP0 = new THREE.Color(win ? 0xb9bfc4 : 0x8d8b7e), cP1 = new THREE.Color(win ? 0xd9dfe4 : 0x77786e), cV0 = new THREE.Color(win ? 0xf4f7fa : 0x6a9a48), cV1 = new THREE.Color(win ? 0xe6ecf0 : 0x5e8e40), cT = new THREE.Color();
+    const cF0 = new THREE.Color(win ? 0xe9eef2 : 0x3d6630), cF1 = new THREE.Color(win ? 0xd6dee5 : 0x31562a), cP0 = new THREE.Color(win ? 0xb9bfc4 : 0x8d8b7e), cP1 = new THREE.Color(win ? 0xd9dfe4 : 0x77786e), cV0 = new THREE.Color(win ? 0xf4f7fa : 0xa39a5c), cV1 = new THREE.Color(win ? 0xe6ecf0 : 0x968d52), cT = new THREE.Color();
     for (let a = 0; a < P.n - 1; a += CH) {
       const b = Math.min(P.n - 1, a + CH), grp = new THREE.Group();
       // sol
-      const pos = [], col = [], idx = [], tpos = [], tidx = [], uv = [], tuv = [];
+      const pos = [], col = [], idx = [], tpos = [], tidx = [], uv = [], tuv = [], vpos = [], vuv = [], vcol = [], vidx = [];
       for (let i = a; i <= b; i++) {
         const h = P.h[i], nx = Math.cos(h), nzv = -Math.sin(h);
         LAT.forEach((l, j) => {
@@ -380,7 +402,10 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
           pos.push(P.x[i] + nx * l, y, P.z[i] + nzv * l); uv.push((P.x[i] + nx * l) / 6, (P.z[i] + nzv * l) / 6);
           const alt = nz(i * 3, j) > 0, c = cT.copy(alt ? cF0 : cF1).multiplyScalar(ZF[i]).add((alt ? cP0 : cP1).clone().multiplyScalar(ZP[i])).add((alt ? cV0 : cV1).clone().multiplyScalar(ZV[i])); col.push(c.r, c.g, c.b);
         });
-        for (const l of [-HW, HW]) { tpos.push(P.x[i] + nx * l, P.y[i] + 0.02, P.z[i] + nzv * l); tuv.push(l / 3, i * STEP / 3); }
+        const ew = k => HW * (1 + (road ? 0 : 0.13 * Math.sin(i * 0.37 + k * 2.1) + 0.07 * Math.sin(i * 1.31 + k)));
+        for (const [k, sg] of [[0, -1], [1, 1]]) { const l = sg * ew(k); tpos.push(P.x[i] + nx * l, P.y[i] + 0.02, P.z[i] + nzv * l); tuv.push(l / 3, i * STEP / 3);
+          if (!road) for (const [dl, al] of [[0, 1], [0.75 + 0.35 * Math.abs(Math.sin(i * 0.61 + k)), 0]]) { const L2 = l + sg * dl; vpos.push(P.x[i] + nx * L2, P.y[i] + 0.015, P.z[i] + nzv * L2); vuv.push(L2 / 3, i * STEP / 3); vcol.push(1, 1, 1, al * 0.85); } }
+        if (!road && i < b) { const t = (i - a) * 4; for (const o of [0, 2]) vidx.push(t + o, t + 4 + o, t + 1 + o, t + 1 + o, t + 4 + o, t + 5 + o); }
         if (i < b) {
           const k = (i - a) * LAT.length, k2 = k + LAT.length;
           for (let j = 0; j < LAT.length - 1; j++) idx.push(k + j, k2 + j, k + j + 1, k + j + 1, k2 + j, k2 + j + 1);
@@ -391,8 +416,11 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       const ground = new THREE.Mesh(gg, gMat); ground.userData.ground = true; ground.material.side = THREE.DoubleSide; grp.add(ground);
       const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tpos, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(tuv, 2)); tg.setIndex(tidx); tg.computeVertexNormals();
       const trail = new THREE.Mesh(tg, tMat); trail.userData.ground = true; trail.material.side = THREE.DoubleSide; grp.add(trail);
+      if (vpos.length) { // bord du sentier fondu dans l'herbe : la terre s'efface au lieu d'une bande nette
+        const vg = new THREE.BufferGeometry(); vg.setAttribute('position', new THREE.Float32BufferAttribute(vpos, 3)); vg.setAttribute('uv', new THREE.Float32BufferAttribute(vuv, 2)); vg.setAttribute('color', new THREE.Float32BufferAttribute(vcol, 4)); vg.setIndex(vidx); vg.computeVertexNormals();
+        const verge = new THREE.Mesh(vg, vMat); verge.renderOrder = 1; grp.add(verge); }
       // arbres et petits décors
-      const firs = [], birches = [], firC = [], leafC = [], rocks = [], rockC = [], bushes = [], bushC = [], grass = [], grassC = [], flowers = [], flowC = [], logs = [], houses = [], houseC = [], roofC = [], chims = [];
+      const firs = [], birches = [], firC = [], leafC = [], rocks = [], rockC = [], bushes = [], bushC = [], grass = [], grassC = [], flowers = [], flowC = [], logs = [], houses = [], houseC = [], roofC = [], chims = [], pebbles = [], pebC = [], roots = [], posts = [], rails = [], poles = [], lamps = [], pens = [], penC = [], shutC = [], doorC = [], cyps = [], cypC = [], olives = [], oliveC = [], lavs = [], lavC = [];
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
       const groundY = (i, lat) => { const far = Math.abs(lat); const jj = LAT.findIndex(l => l >= lat); return P.y[i] - 0.1 + (far > EDGE ? (nz(i, Math.max(0, jj)) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * 0.85 * flatK(i) : 0); };
       const place = (arr, i, lat, jit, s2, sy, rot) => { const h = P.h[i]; v.set(P.x[i] + Math.cos(h) * lat + (r() - 0.5) * jit, groundY(i, lat), P.z[i] - Math.sin(h) * lat + (r() - 0.5) * jit); q.setFromAxisAngle(UP, rot == null ? r() * 6.28 : rot); sc.set(s2, sy, s2); m4.compose(v, q, sc); arr.push(m4.clone()); };
@@ -403,7 +431,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
         const tries = 3 + Math.round((hq ? 5 : 3) * zf), pT = zv > 0.5 ? 0.3 : (0.2 + 0.72 * zf) * (1 - 0.88 * zp);
         for (let s = 0; s < tries; s++) {
           if (r() > pT) continue;
-          const side = r() < 0.5 ? -1 : 1, lat = side * (zv > 0.5 ? 26 + r() * 25 : zp > 0.5 ? minLat + 6 + r() * 40 : minLat + 0.2 + Math.pow(r(), 1.8) * 38); // pas trop près du sentier : la caméra voit mieux dans les courbes
+          const side = r() < 0.5 ? -1 : 1, lat = side * (zv > 0.5 ? 30 + r() * 22 : zp > 0.5 ? minLat + 6 + r() * 40 : minLat + 0.2 + Math.pow(r(), 1.8) * 38); // pas trop près du sentier : la caméra voit mieux dans les courbes
           const s2 = zp > 0.5 ? 0.5 + r() * 0.45 : 0.7 + r() * 0.95, birch = r() >= (zf > 0.5 ? 0.84 : 0.7);
           place(birch ? birches : firs, i, lat, 3, s2, s2 * (0.85 + r() * 0.5));
           (birch ? leafC : firC).push(pick(birch ? LEAF : FIR, r()).multiplyScalar((0.85 + r() * 0.3) * (1 - 0.12 * zf)));
@@ -416,14 +444,42 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
           rockC.push(pick(ROCK, r()).multiplyScalar(0.8 + r() * 0.35));
         }
         // village : maisons de bois de chaque côté, face au sentier
-        if (zv > 0.85 && i % 5 === 0) for (const side of [-1, 1]) {
-          if (r() > 0.86) continue;
-          const lat = side * (8.5 + r() * 5), hw = 5 + r() * 2, hl = 6 + r() * 3, hh = 2.6 + r() * 1.1, h = P.h[i];
-          v.set(P.x[i] + Math.cos(h) * lat, groundY(i, lat), P.z[i] - Math.sin(h) * lat); q.setFromAxisAngle(UP, h + (r() < 0.2 ? Math.PI / 2 : 0)); sc.set(hw, hh, hl); m4.compose(v, q, sc);
-          houses.push(m4.clone()); houseC.push(pick(HOUSE, r())); roofC.push(pick(ROOF, r()));
-          if (r() < 0.45) { const cv = v.clone(); cv.y += hh * 1.18; cv.x += Math.sin(h) * hl * 0.22; cv.z += Math.cos(h) * hl * 0.22; sc.set(0.5, 1, 0.5); m4.compose(cv, q, sc); chims.push(m4.clone()); }
+        // village : maisons provençales en retrait, murets de pierre sèche, cyprès, oliviers, rangs de lavande, lampadaires, fanions
+        if (zv > 0.85) {
+          const di = i * STEP, D = this.course.D, h = P.h[i], nearArch = di < 22 || di > D - 22;
+          const putM = (arr, lat, y, rot, sx, sy, sz, dz = 0) => { v.set(P.x[i] + Math.cos(h) * lat + Math.sin(h) * dz, y, P.z[i] - Math.sin(h) * lat + Math.cos(h) * dz); q.setFromAxisAngle(UP, rot); sc.set(sx, sy, sz); m4.compose(v, q, sc); arr.push(m4.clone()); };
+          if (i % 4 === 0) for (const side of [-1, 1]) {
+            const rows = [[10.5 + r() * 4, 0.66], [20 + r() * 7, 0.42]];
+            for (const [L, pr] of rows) {
+              if (r() > pr) { // pas de maison ici : un olivier ou une paire de cyprès
+                if (L < 18) { const lat = side * (11 + r() * 6); if (r() < 0.5) { place(olives, i, lat, 2, 0.8 + r() * 0.5, 0.8 + r() * 0.4); oliveC.push(new THREE.Color(0x8c9a6c).multiplyScalar(0.9 + r() * 0.2)); } else for (const dz of [0, 2.2]) { putM(cyps, lat, groundY(i, lat), 0, 0.55 + r() * 0.15, 3 + r() * 1.4, 0.55 + r() * 0.15, dz); cypC.push(new THREE.Color(0x2f4a2c).multiplyScalar(0.85 + r() * 0.3)); } }
+                continue; }
+              const lat = side * L, hw = 4.5 + r() * 1.8, hl = 6 + r() * 3, hh = 2.8 + r() * 1.6, rot = h + (side < 0 ? Math.PI : 0) + (r() - 0.5) * 0.24, gy = groundY(i, lat) - 0.05, sh = SHUT[Math.floor(r() * SHUT.length)];
+              putM(houses, lat, gy, rot, hw, hh, hl); houseC.push(pick(HOUSE, r()).multiplyScalar(0.94 + r() * 0.1)); roofC.push(pick(ROOF, r())); shutC.push(sh, sh); doorC.push(sh.clone().multiplyScalar(0.85));
+              if (r() < 0.3) { const cv = new THREE.Vector3((r() - 0.5) * hw * 0.3, gy + hh * 1.08, hl * 0.3).applyAxisAngle(UP, rot); cv.x += P.x[i] + Math.cos(h) * lat; cv.z += P.z[i] - Math.sin(h) * lat; q.setFromAxisAngle(UP, rot); sc.set(0.5, hh * 0.35, 0.5); m4.compose(cv, q, sc); chims.push(m4.clone()); }
+              if (L < 18 && r() < 0.55) { const lat2 = side * (L - hw / 2 - 1.2), dz = (r() < 0.5 ? -1 : 1) * hl * 0.6; putM(cyps, lat2, groundY(i, lat2), 0, 0.55, 3.4 + r() * 1.2, 0.55, dz); cypC.push(new THREE.Color(0x2f4a2c).multiplyScalar(0.85 + r() * 0.3)); }
+            }
+          }
+          if (!nearArch) for (const side of [-1, 1]) { // muret de pierre sèche (quelques ouvertures)
+            if (r() < 0.1) continue; const lat = side * 6.4, gy = groundY(i, lat);
+            putM(rails, lat, gy - 0.05, h, 1, 0.65 + 0.08 * Math.sin(i * 0.9), STEP * 1.02, STEP / 2);
+          }
+          if (!nearArch && (i >> 3) % 3 === 1) for (const side of [-1, 1]) for (let row = 0; row < 3; row++) { // rangs de lavande entre le muret et les maisons
+            const lat = side * (7.6 + row * 0.9); for (const dz of [0, 1.3, 2.6]) { putM(lavs, lat, groundY(i, lat), r() * 6, 1 + r() * 0.2, 1, 1 + r() * 0.2, dz); lavC.push(LAV[Math.floor(r() * LAV.length)]); }
+          }
+          if (i % 8 === 4 && !nearArch) { const side = (i / 8) % 2 < 1 ? 1 : -1, lat = side * 5.3, gy = groundY(i, lat); putM(poles, lat, gy, 0, 1, 3.3, 1); putM(lamps, lat, gy + 3.35, 0, 1, 1, 1); }
+          if ([40, 85].some(x => Math.abs(di - x) < STEP / 2 || Math.abs(di - (D - x)) < STEP / 2)) { // guirlande de fanions d'un côté à l'autre
+            for (const side of [-1, 1]) { const gy = groundY(i, side * 4.8); putM(poles, side * 4.8, gy, 0, 1.3, 4.6, 1.3); }
+            for (let k = 0; k < 15; k++) { const t = k / 14, lat = -4.6 + t * 9.2; putM(pens, lat, P.y[i] + 4.35 - 0.55 * (1 - Math.pow(2 * t - 1, 2)), h, 1, 1, 1); penC.push(PEN[k % PEN.length]); }
+          }
         }
         if (!hq) continue;
+        // bord du sentier : cailloux, racines en forêt, pierres plates sur le plateau
+        if (!road) {
+          if (r() < 0.55) { const side = r() < 0.5 ? -1 : 1, k = 0.12 + r() * 0.2; place(pebbles, i, side * (HW * 1.05 + r() * 0.6), 0.8, k, k * (0.45 + r() * 0.4)); pebC.push(pick(ROCK, r()).multiplyScalar(0.8 + r() * 0.3)); }
+          if (r() < 0.1 * zf) { const side = r() < 0.5 ? -1 : 1; place(roots, i, side * (HW * 0.75 + r() * 0.4), 0.5, 0.26 + r() * 0.1, 0.22, P.h[i] + Math.PI / 2 + (r() - 0.5) * 0.9); }
+          if (r() < 0.3 * zp) { const k = 0.35 + r() * 0.3; place(pebbles, i, (r() - 0.5) * HW * 1.3, 0.5, k, 0.12); pebC.push(pick(ROCK, r()).multiplyScalar(0.75 + r() * 0.25)); }
+        }
         // roches au bord du sentier et dans le sous-bois
         if (zv < 0.5 && r() < 0.35) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 0.8 + r() * 7), k = 0.4 + Math.pow(r(), 2) * 1.8; place(rocks, i, lat, 1.5, k, k * (0.5 + r() * 0.5)); rockC.push(pick(ROCK, r()).multiplyScalar(0.85 + r() * 0.3)); }
         if (r() < 0.25 + 0.4 * zf) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 1.2 + r() * 12), k = 0.6 + r() * 1.1; place(bushes, i, lat, 2, k, k * (0.7 + r() * 0.4)); bushC.push(pick(BUSH, r()).multiplyScalar(0.85 + r() * 0.3)); }
@@ -435,7 +491,10 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       inst(trunkGeo, mTrunk, firs, null, 0.25, 'n'); tierGeo.forEach((g, t) => inst(g, mCone, firs, firC.map(c => c.clone().multiplyScalar(1 + t * 0.07)), 0.25, 'n')); if (win) inst(capGeo, mCap, firs, null, 0.25, 'n');
       inst(birchGeo, mBirch, birches, null, 0.3, 'n'); crownGeo.forEach((g, t) => inst(g, mLeaf, birches, leafC.map(c => c.clone().multiplyScalar(1 - t * 0.06)), 0.3, 'n'));
       inst(firFarGeo, mCone, firs, firC.map(c => c.clone().multiplyScalar(1.07)), 0, 'f'); inst(birchFarGeo, mBirch, birches, null, 0, 'f'); inst(crownFarGeo, mLeaf, birches, leafC, 0, 'f');
-      inst(houseGeo, mHouse, houses, houseC); inst(roofGeo, mRoof, houses, roofC); inst(winGeo, mWin, houses); inst(winGeo2, mWin, houses); inst(chimGeo, mChim, chims, null, 0, 'd');
+      inst(houseGeo, mHouse, houses, houseC); inst(baseGeo, mBase, houses); inst(roofGeo, mRoof, houses, roofC); inst(doorGeo, mDoor, houses, doorC); inst(winGeo, mWin, houses); inst(winGeo2, mWin, houses); inst(shutGeo, mDoor, houses, shutC.filter((_, k) => k % 2 === 0)); inst(shutGeo2, mDoor, houses, shutC.filter((_, k) => k % 2 === 1)); inst(chimGeo, mChim, chims, null, 0, 'd');
+      inst(wallGeo, mRail, rails); inst(poleGeo, mPole, poles); inst(lampGeo, mLamp, lamps); inst(penGeo, mPen, pens, penC, 0, 'd');
+      inst(cypGeo, mCyp, cyps, cypC, 0.2); inst(oliveTrunkGeo, mOliveT, olives); inst(oliveCrownGeo, mOlive, olives, oliveC, 0.25); inst(lavGeo, mLav, lavs, lavC, 0, 'd');
+      inst(rockGeo, mRock, pebbles, pebC, 0, 'd'); inst(rootGeo, mRoot, roots, null, 0, 'd');
       inst(rockGeo, mRock, rocks, rockC); inst(bushGeo, mBush, bushes, bushC, 2.5, 'd'); inst(grassGeo, mGrass, grass, grassC, 14, 'd'); inst(flowerGeo, mFlower, flowers, flowC, 12, 'd'); inst(logGeo, mLog, logs, null, 0, 'd');
       grp.userData.d0 = a * STEP; grp.userData.d1 = b * STEP;
       W.add(grp); this.chunks.push(grp);

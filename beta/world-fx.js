@@ -197,6 +197,11 @@ export function settleOnTerrain(world, W) {
 }
 
 /* ---------- Le monde qui réagit : spectateurs qui applaudissent, bénévoles qui montrent le chemin ---------- */
+function mergeGeo(list) { // assemble des géométries indexées en une seule (mêmes attributs)
+  const pos = [], nor = [], uv = [], idx = []; let off = 0;
+  for (const g of list) { pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array); for (const k of g.index.array) idx.push(k + off); off += g.attributes.position.count; }
+  const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); m.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); m.setIndex(idx); return m;
+}
 export function addCrowd(world, W) {
   const P = world.P, loop = !!P.loop, D = world.course.D, top = loop ? 0.28 : 0, HW = loop ? (world.course.cat === 'route' ? 2.2 : 1.7) : 1.6;
   const spots = [], r = (s => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)) >>> 0) / 4294967296)(Math.floor(D) || 7);
@@ -215,7 +220,7 @@ export function addCrowd(world, W) {
       spots.push({ x, y: groundY(x, z, p) + (loop && !world.hAt ? 0 : 0), z, face: p.h + (sd > 0 ? -Math.PI / 2 : Math.PI / 2), kind: 'vol', d, ph: r() * 6.28, sp: 2.2, c: 0, turn: sd }); }
   }
   if (!spots.length) return null;
-  const N = spots.length, body = new THREE.CapsuleGeometry(0.19, 0.5, 3, 8), legs = new THREE.CapsuleGeometry(0.15, 0.45, 3, 8), head = new THREE.SphereGeometry(0.13, 10, 8), arm = new THREE.CapsuleGeometry(0.045, 0.42, 2, 6);
+  const N = spots.length, body = new THREE.CapsuleGeometry(0.19, 0.5, 3, 8), legs = mergeGeo([0.085, -0.085].map(x => { const g = new THREE.CapsuleGeometry(0.075, 0.55, 3, 8); g.translate(x, -0.02, 0); return g; })), head = new THREE.SphereGeometry(0.13, 10, 8), arm = new THREE.CapsuleGeometry(0.045, 0.42, 2, 6);
   arm.translate(0, 0.25, 0); // pivot à l'épaule
   const std = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
   const mk = (g, m) => { const im = new THREE.InstancedMesh(g, m, N); im.userData.noSettle = true; im.frustumCulled = false; W.add(im); return im; };
