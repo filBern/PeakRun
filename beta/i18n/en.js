@@ -697,6 +697,8 @@ const I18N_EN = {
 // ---------- Effort et journal ----------
 "deux séances dures de suite : −# forme": "two hard workouts in a row: −# form", "bonne récup après ta séance dure : +# forme": "good recovery after your hard workout: +# form", "Deux séances dures de suite : −# forme. Glisse une case facile entre les deux.": "Two hard workouts in a row: −# form. Slip an easy square in between.",
 "Bonne récup après une séance dure : +# forme.": "Good recovery after a hard workout: +# form.", "Défi de la semaine réussi": "Weekly challenge done", "crée un fichier TCX de la séance (durée, distance, relief et pouls si la ceinture était connectée) à importer dans Strava (Téléverser une activité › Fichier) ou Garmin Connect. Le tracé détaillé est gardé pour tes # dernières séances.": "creates a TCX file of the workout (time, distance, elevation and heart rate if the strap was connected) to import into Strava (Upload an activity › File) or Garmin Connect. The detailed track is kept for your last # workouts.",
+// ---------- Style graphique ----------
+"Style graphique (essai)": "Graphics style (trial)", "Couchant peint : lumière dorée, ombres longues ; sur route, une route côtière pavée au bord de la mer.": "Painted sunset: golden light, long shadows; on road courses, a cobbled coastal road by the sea.", "Couchant peint": "Painted sunset",
 };
 /* Modèles avec nombres et motifs fréquents (le nom des séances du catalogue) */
 const I18N_EN_RX = [

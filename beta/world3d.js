@@ -3,6 +3,7 @@ import * as THREE from './three.module.min.js';
 import { setupPost, windify, setupLife, lifeFrame, loopTerrain, settleOnTerrain, addCrowd, crowdFrame } from './world-fx.js';
 import { cityKit, cityChunk, skyline, ROAD_TEX } from './world-city.js';
 import { trackPath, buildTrack, trackFrame } from './world-track.js';
+import { coastKit, coastChunk, isles, texCobble } from './world-coast.js';
 const tx = s => { try { return typeof T === 'function' ? T(s) : s; } catch (e) { return s; } }; // textes peints dans la 3D, traduits
 
 const STEP = 4; // m entre deux points du tracé
@@ -151,7 +152,9 @@ export class World3D {
     // météo et heure : wx = { sky: clear|cloudy|rain|fog|snow, tod: dawn|day|sunset|night } ; sans wx, l'heure réelle décide (comme avant)
     const wx = this.wx = opts.wx || null;
     this.winter = opts.winter != null ? opts.winter : (wx && wx.sky === 'snow') || (month <= 2 || month === 11);
-    const tod = wx ? wx.tod : ((hour >= 17 || hour < 7) ? 'sunset' : 'day');
+    let tod = wx ? wx.tod : ((hour >= 17 || hour < 7) ? 'sunset' : 'day');
+    // style « couchant peint » (test) : lumière dorée de fin de journée, ciel rose, ombres longues ; la nuit reste la nuit
+    this.peint = opts.style === 'peint' && tod !== 'night'; const PE = this.peint; if (PE) { tod = 'sunset'; this.winter = false; if (wx) this.wx = { ...wx, sky: wx.sky === 'clear' || wx.sky === 'cloudy' ? wx.sky : 'clear' }; }
     this.dusk = tod === 'sunset' || tod === 'night' || tod === 'dawn'; this.night = tod === 'night';
     this.fxLevel = opts.fx || 'moyenne';
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: !!opts.loop }); // circuit : vue de très loin, sans scintillement du sol
@@ -160,7 +163,7 @@ export class World3D {
     container.appendChild(this.renderer.domElement);
     this.scene = new THREE.Scene();
     const skyDay = this.winter ? 0xc6d8e2 : 0xa8d2d4, SKY = { dawn: 0xe8b49a, day: skyDay, sunset: 0xe58a5e, night: 0x0a1020 }; // palette façon affiche de parc national : horizon sarcelle le jour, orangé au couchant
-    let sky = new THREE.Color(SKY[tod] || skyDay);
+    let sky = new THREE.Color(PE ? 0xf3b996 : SKY[tod] || skyDay);
     const grey = new THREE.Color(this.night ? 0x10141a : 0x8d969e);
     if (wx && (wx.sky === 'cloudy' || wx.sky === 'rain' || wx.sky === 'snow')) sky.lerp(grey, wx.sky === 'cloudy' ? 0.45 : 0.6);
     if (wx && wx.sky === 'fog') sky.lerp(new THREE.Color(this.night ? 0x1a1f26 : 0xc4c9cc), 0.75);
@@ -168,7 +171,7 @@ export class World3D {
     const far = wx && wx.sky === 'fog' ? 75 : this.night ? 120 : this.dusk ? 170 : (wx && wx.sky === 'rain') ? 170 : 240;
     this.scene.fog = new THREE.Fog(sky, wx && wx.sky === 'fog' ? 6 : 18, far);
     // brume qui change de teinte avec la distance (comme dans Firewatch) : voile coloré tout près, couleur de l'horizon au loin
-    { const plain = wx && ['cloudy', 'rain', 'snow', 'fog'].includes(wx.sky), FT = { day: this.winter ? 0xaec6d4 : 0x9cc3a8, dawn: 0xe0a796, sunset: 0xd8714a, night: 0x1a2a3c }, ft = new THREE.Color(FT[tod] || FT.day).lerp(sky, plain ? 0.7 : 0);
+    { const plain = wx && ['cloudy', 'rain', 'snow', 'fog'].includes(wx.sky), FT = { day: this.winter ? 0xaec6d4 : 0x9cc3a8, dawn: 0xe0a796, sunset: 0xd8714a, night: 0x1a2a3c }, ft = new THREE.Color(PE ? 0xc98f98 : FT[tod] || FT.day).lerp(sky, plain ? 0.7 : 0);
       const v = c => c.toFixed(3), fc = `vec3(${v(ft.r)}, ${v(ft.g)}, ${v(ft.b)})`;
       THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
 #ifdef FOG_EXP2
@@ -180,14 +183,19 @@ vec3 fogTint = mix( ${fc}, fogColor, smoothstep( 0.15, 0.85, fogFactor ) );
 gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
 #endif`;
       // étalonnage final : ombres un peu froides, lumières chaudes, couleurs plus franches
-      this.grade = { day: { sh: [-0.008, 0.006, 0.022], hi: [0.03, 0.014, -0.012], sat: 1.08 }, dawn: { sh: [0.0, -0.004, 0.026], hi: [0.04, 0.016, -0.01], sat: 1.1 }, sunset: { sh: [0.0, -0.006, 0.03], hi: [0.05, 0.018, -0.02], sat: 1.12 }, night: { sh: [-0.01, 0.0, 0.02], hi: [0.0, 0.0, 0.0], sat: 1.0 } }[tod] || null; }
+      this.grade = { day: { sh: [-0.008, 0.006, 0.022], hi: [0.03, 0.014, -0.012], sat: 1.08 }, dawn: { sh: [0.0, -0.004, 0.026], hi: [0.04, 0.016, -0.01], sat: 1.1 }, sunset: { sh: [0.0, -0.006, 0.03], hi: [0.05, 0.018, -0.02], sat: 1.12 }, night: { sh: [-0.01, 0.0, 0.02], hi: [0.0, 0.0, 0.0], sat: 1.0 }, peint: { sh: [0.012, -0.012, 0.045], hi: [0.05, 0.02, -0.025], sat: 1.02 } }[PE ? 'peint' : tod] || null; }
     this.camera = new THREE.PerspectiveCamera(62, 1, opts.loop ? 0.25 : 0.1, 500);
     const dim = wx && ['cloudy', 'rain', 'snow', 'fog'].includes(wx.sky) ? 0.75 : 1;
-    const HI = { dawn: [0xf0c8b0, 1.2], day: [0xf2fbff, 1.55], sunset: [0xffb896, 1.7], night: [0x5a6a90, 0.55] }[tod] || [0xf2fbff, 1.55];
-    const hemi = new THREE.HemisphereLight(HI[0], this.winter ? 0x7d8a99 : tod === 'sunset' ? 0x7a5040 : 0x6a6a3a, HI[1] * dim * (this.winter && tod === 'day' ? 0.8 : 1)); // la nuit, on garde assez de lumière pour lire le sentier
+    const HI = PE ? [0xffd8bc, 1.25] : { dawn: [0xf0c8b0, 1.2], day: [0xf2fbff, 1.55], sunset: [0xffb896, 1.7], night: [0x5a6a90, 0.55] }[tod] || [0xf2fbff, 1.55];
+    const hemi = new THREE.HemisphereLight(HI[0], PE ? 0x6c5c8c : this.winter ? 0x7d8a99 : tod === 'sunset' ? 0x7a5040 : 0x6a6a3a, HI[1] * dim * (this.winter && tod === 'day' ? 0.8 : 1)); // la nuit, on garde assez de lumière pour lire le sentier
     this.scene.add(hemi);
-    const SI = { dawn: [0xffb98a, 1.0], day: [0xffe6bd, 1.75], sunset: [0xffa466, 1.5], night: [0x9fb0ff, 0.15] }[tod] || [0xffe6bd, 1.75];
-    const sun = new THREE.DirectionalLight(SI[0], SI[1] * dim * (this.winter && tod === 'day' ? 1.2 : 1)); sun.position.set(-40, tod === 'dawn' || tod === 'sunset' ? 22 : 70, 30); // soleil bas aux heures dorées : longues ombres this.scene.add(sun);
+    const SI = PE ? [0xffc78e, 2.3] : { dawn: [0xffb98a, 1.0], day: [0xffe6bd, 1.75], sunset: [0xffa466, 1.5], night: [0x9fb0ff, 0.15] }[tod] || [0xffe6bd, 1.75];
+    const sun = new THREE.DirectionalLight(SI[0], SI[1] * dim * (this.winter && tod === 'day' ? 1.2 : 1)); sun.position.set(-40, tod === 'dawn' || tod === 'sunset' ? 22 : 70, 30); // soleil bas aux heures dorées : longues ombres
+    if (PE) { // couchant peint : le soleil éclaire vraiment et projette des ombres longues qui suivent le coureur
+      this.scene.add(sun); this.scene.add(sun.target); sun.castShadow = true;
+      this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      const S = opts.hq === false ? 1024 : 2048, cam = sun.shadow.camera; sun.shadow.mapSize.set(S, S); cam.left = -38; cam.right = 38; cam.top = 38; cam.bottom = -38; cam.near = 5; cam.far = 320; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3;
+    }
     // la nuit : frontale du joueur (projecteur qui suit la caméra)
     if (this.night) {
       this.lamp = new THREE.SpotLight(0xfff3d6, 14, 40, 0.55, 0.6, 1.4); // frontale douce : n'éblouit pas les coureurs devant this.lamp.target = new THREE.Object3D();
@@ -206,7 +214,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     }
     // rendu plus riche : tons cinéma, ombres douces du soleil (qui suivent le coureur)
     this.hq = opts.hq !== false;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = this.night ? 1.25 : this.winter && tod === 'day' ? 0.86 : tod === 'sunset' ? 1.2 : 1.05; // la neige ne brûle pas l'image
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = PE ? 1.0 : this.night ? 1.25 : this.winter && tod === 'day' ? 0.86 : tod === 'sunset' ? 1.2 : 1.05; // la neige ne brûle pas l'image
     this.sun = sun; this.sunDir = sun.position.clone().normalize(); this.hemiL = hemi;
     this.lp0 = { c: sun.color.clone(), i: sun.intensity, dir: this.sunDir.clone(), hi: hemi.intensity }; // pour la lumière qui tourne au fil des tours
     if (this.hq) {
@@ -235,13 +243,14 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
   buildSky(hor, tod, wx) {
     const S = this.skyG = new THREE.Group(); this.scene.add(S);
     const sky = wx ? wx.sky : 'clear', over = ['cloudy', 'rain', 'snow'].includes(sky), fog = sky === 'fog';
-    const TOP = { dawn: 0x7f9fd8, day: 0x3a7fc4, sunset: 0x3b3f7c, night: 0x02050c }[tod] || 0x3a7fc4;
+    const TOP = this.peint ? 0xa9798f : { dawn: 0x7f9fd8, day: 0x3a7fc4, sunset: 0x3b3f7c, night: 0x02050c }[tod] || 0x3a7fc4;
     const top = new THREE.Color(TOP).lerp(new THREE.Color(this.night ? 0x0a0d12 : 0x8a939b), over ? 0.65 : fog ? 0.85 : 0);
-    const glowC = new THREE.Color(tod === 'sunset' ? 0xff9a5a : tod === 'dawn' ? 0xffc29a : 0xfff2d8);
+    const glowC = new THREE.Color(this.peint ? 0xffe4b8 : tod === 'sunset' ? 0xff9a5a : tod === 'dawn' ? 0xffc29a : 0xfff2d8);
     const mat = new THREE.ShaderMaterial({ uniforms: { top: { value: top }, bot: { value: hor.clone() }, glow: { value: glowC }, sd: { value: this.sunDir.clone() }, gk: { value: this.night || over || fog ? 0 : tod === 'day' ? 0.25 : 0.7 } },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform vec3 top; uniform vec3 bot; uniform vec3 glow; uniform vec3 sd; uniform float gk; varying vec3 vP; void main(){ float h = max(vP.y, 0.0); vec3 c = mix(bot, top, pow(h, 0.55)); float g = pow(max(dot(vP, normalize(sd)), 0.0), 8.0) * gk; c = mix(c, glow, g); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
       side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
+    if (this.peint) mat.uniforms.gk.value = over ? 0.5 : 1;
     this.skyU = mat.uniforms; this.sky0 = { top: top.clone(), bot: hor.clone(), gk: mat.uniforms.gk.value };
     const dome = new THREE.Mesh(new THREE.SphereGeometry(460, 32, 16), mat); dome.renderOrder = -10; dome.frustumCulled = false; S.add(dome);
     const r = rng(hash('sky' + tod + sky));
@@ -249,7 +258,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     if (!fog && sky !== 'rain') {
       const m = new THREE.SpriteMaterial({ map: texGlow(), color: this.night ? 0xdfe8ff : glowC, transparent: true, depthWrite: false, depthTest: true, fog: false, opacity: over ? 0.35 : 1 });
       const s = new THREE.Sprite(m); const dir = this.night ? new THREE.Vector3(0.4, 0.55, -0.7).normalize() : this.sunDir.clone();
-      s.position.copy(dir.multiplyScalar(420)); s.scale.setScalar(this.night ? 38 : tod === 'day' ? 70 : 110); s.renderOrder = -9; S.add(s); this.sunSpr = s;
+      s.position.copy(dir.multiplyScalar(420)); s.scale.setScalar(this.night ? 38 : this.peint ? 150 : tod === 'day' ? 70 : 110); s.renderOrder = -9; S.add(s); this.sunSpr = s;
     }
     // étoiles
     if (this.night && !over && !fog) {
@@ -260,7 +269,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     }
     // nuages
     if (!fog) {
-      const n = over ? 26 : tod === 'night' ? 6 : 12, cc = this.night ? 0x4a5466 : tod === 'sunset' ? 0xffc2a8 : tod === 'dawn' ? 0xffe0d0 : over ? 0xbfc6cc : 0xffffff;
+      const n = over ? 26 : tod === 'night' ? 6 : this.peint ? 18 : 12, cc = this.night ? 0x4a5466 : this.peint ? 0xfff0e2 : tod === 'sunset' ? 0xffc2a8 : tod === 'dawn' ? 0xffe0d0 : over ? 0xbfc6cc : 0xffffff;
       this.clouds = [];
       for (let i = 0; i < n; i++) { const m = new THREE.SpriteMaterial({ map: texCloud(), color: cc, transparent: true, depthWrite: false, depthTest: true, fog: false, opacity: (over ? 0.95 : 0.85) * (this.night ? 0.5 : 1) });
         const s = new THREE.Sprite(m), a = r() * 6.283, d = 300 + r() * 120; s.position.set(Math.cos(a) * d, 70 + r() * (over ? 60 : 110), Math.sin(a) * d); const k = 90 + r() * 90; s.scale.set(k, k * 0.45, 1); s.renderOrder = -7; s.userData.a = a; s.userData.d = d; S.add(s); this.clouds.push(s); }
@@ -288,6 +297,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
         const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, depthWrite: false, depthTest: false, fog: false })); m.renderOrder = ro; m.frustumCulled = false; S.add(m);
       };
+      if (this.peint) { const n1 = S.children.length; isles(S, hor, hash('isl' + tod)); this.isleRings = S.children.slice(n1); for (const m of this.isleRings) m.visible = false; }
       const n0 = S.children.length; pines(370, 6, 22, Math.min(0.85, tn + 0.45), hash('pn1' + tod), -4); pines(330, 2, 16, Math.min(0.75, tn + 0.3), hash('pn2' + tod), -3);
       this.pineRings = S.children.slice(n0); this.skyArgs = { S, hor, tn, tod }; // remplacées par un horizon urbain si la course est sur route (setCourse)
     }
@@ -297,8 +307,9 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
   setCourse(course) {
     this.course = course;
     if (this.skyArgs) { const city = course.cat === 'route' && !course.loop, A = this.skyArgs; // horizon : sapins en forêt, immeubles en ville
-      if (city && !this.cityRings) { const n0 = A.S.children.length; skyline(A.S, A.hor, A.tn, hash('sk' + A.tod), this.night); this.cityRings = A.S.children.slice(n0); }
-      for (const m of this.pineRings || []) m.visible = !city; for (const m of this.cityRings || []) m.visible = city; }
+      const coast = city && this.peint; // couchant peint : la route longe la mer, des îles à l'horizon
+      if (city && !coast && !this.cityRings) { const n0 = A.S.children.length; skyline(A.S, A.hor, A.tn, hash('sk' + A.tod), this.night); this.cityRings = A.S.children.slice(n0); }
+      for (const m of this.pineRings || []) m.visible = !city; for (const m of this.cityRings || []) m.visible = city && !coast; for (const m of this.isleRings || []) m.visible = coast; }
     if (course.track) return this.setTrack(course);
     if (course.loop) return this.setLoop(course);
     const n = Math.ceil(course.D / STEP) + 1, r = rng(hash(course.key || course.name || 'x'));
@@ -313,7 +324,17 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       head += (Math.sin(d * f1 + p1) * 0.7 + Math.sin(d * f2 + p2) * 0.5 + Math.sin(d * f3 + p3) * k3) * amp * STEP * 0.25;
       x += Math.sin(head) * STEP; z += Math.cos(head) * STEP;
     }
+    if (this.peint) this.aimSun();
     this.buildWorld(r);
+  }
+  // couchant peint : soleil bas devant le coureur, un peu à droite, pour le contre-jour et les ombres qui viennent vers la caméra
+  aimSun() {
+    const P = this.P, k = Math.min(P.n - 1, Math.round(800 / STEP)), az = Math.atan2(P.x[k] - P.x[0], P.z[k] - P.z[0]) - 0.35, el = 0.17;
+    this.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();
+    this.sun.position.copy(this.sunDir).multiplyScalar(100);
+    if (this.lp0) this.lp0.dir.copy(this.sunDir);
+    if (this.skyU) this.skyU.sd.value.copy(this.sunDir);
+    if (this.sunSpr) this.sunSpr.position.copy(this.sunDir).multiplyScalar(420);
   }
   at(d) { // position et direction sur le tracé
     if (this.P.loop) { // circuit : la distance fait le tour de la boucle
@@ -333,7 +354,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     const W = this.world = new THREE.Group(); this.scene.add(W); this.chunks = [];
     const P = this.P, CH = 50; // points par morceau (≈ 200 m) : les morceaux hors de l'écran ou trop loin ne sont pas dessinés
     const LAT = this.course.cat === 'route' ? [-120, -60, -30, -16, -9, -4.8, 4.8, 9, 16, 30, 60, 120] : [-120, -60, -28, -12, -5, -1.7, 1.7, 5, 12, 28, 60, 120];
-    const road = this.course.cat === 'route', trailCol = road ? 0x55585e : (this.winter ? 0xb9c3cc : 0x8a6b4a), HW = road ? 4.6 : 0.8, EDGE = road ? 9 : 2; // sentier : vrai single track en forêt, plus large dans la clairière
+    const road = this.course.cat === 'route', coast = road && this.peint, trailCol = road ? 0x55585e : (this.winter ? 0xb9c3cc : 0x8a6b4a), HW = road ? 4.6 : 0.8, EDGE = coast ? 5.4 : road ? 9 : 2; // couchant peint : la route longe la mer, la falaise de l'autre côté // sentier : vrai single track en forêt, plus large dans la clairière
     const nz = (i, j) => { const a = Math.sin(i * 0.11 + j * 1.7) + Math.sin(i * 0.037 + j * 0.53) * 1.6; return a; };
     const win = this.winter, hq = this.hq;
     // ambiances le long du parcours : clairière de ravito au départ et à l'arrivée, puis forêt dense entrecoupée de plateaux rocheux
@@ -345,7 +366,11 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       const RW = 12; // transitions douces sur une cinquantaine de mètres
       for (let i = 0; i < P.n; i++) { let f = 0, pl = 0, vl = 0, c = 0; for (let k = -RW; k <= RW; k++) { const j = Math.min(P.n - 1, Math.max(0, i + k)); const t = raw[j]; if (t === 0) f++; else if (t === 1) pl++; else vl++; c++; } ZF[i] = f / c; ZP[i] = pl / c; ZV[i] = vl / c; } }
     this.zones = { ZF, ZP, ZV }; this.laneK = road ? 1 : 0.5; this.roadHW = road ? HW : 0;
-    const K = road ? cityKit(toon, { night: this.night, dusk: this.dusk }) : null; // ville : immeubles, voitures, lampadaires
+    const K = coast ? coastKit(toon) : road ? cityKit(toon, { night: this.night, dusk: this.dusk }) : null;
+    let seaY = 0; if (coast) { let mn = 1e9; for (let i = 0; i < P.n; i++) mn = Math.min(mn, P.y[i]); seaY = mn - 16;
+      const sea = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.MeshBasicMaterial({ color: 0xedb79f })); sea.rotation.x = -Math.PI / 2; sea.position.set(P.x[P.n >> 1], seaY, P.z[P.n >> 1]); sea.userData.ground = true; W.add(sea); this.seaY = seaY; }
+    // côte : la pente descend vers la mer à gauche (+lat) et monte en falaise à droite (-lat)
+    const coastY = (i, l, j) => { const far = Math.abs(l), e = far - EDGE; if (l > 0) return Math.max(seaY + 0.6, P.y[i] - 0.05 - e * 0.95 - Math.max(0, far - 30) * 0.3); return P.y[i] - 0.05 + Math.min(48, e * (0.55 + 0.3 * (nz(i, j) * 0.25 + 0.5)) + Math.max(0, far - 25) * 0.35); }; // ville : immeubles, voitures, lampadaires
     const flatK = i => road ? 0.12 + 0.4 * ZP[i] : 1 - 0.55 * ZP[i] - 0.75 * ZV[i], HWat = i => HW * (road ? 1 : 1 + 1.6 * ZV[i] + 0.25 * ZP[i]);
     // végétation : sapins à trois étages, bouleaux à écorce rayée, roches, buissons, herbes, fleurs, troncs tombés
     const trunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1.6, 7); trunkGeo.translate(0, 0.8, 0);
@@ -388,7 +413,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     const FIR = win ? [0x2f5a3e, 0x35624a, 0x2a5040, 0x3b6a52] : [0x35784a, 0x2e6c42, 0x428a50, 0x3a7e48, 0x48904e], LEAF = win ? [0xd9dee3, 0xc9d0d6] : [0x6faa3c, 0x86bd4c, 0x5f9a38, 0x9fcc5c, 0x78b244];
     const ROCK = [0x9a9a92, 0x8a8c86, 0xa8a496, 0x7e817c], BUSH = win ? [0xe6ecf0, 0xd8e0e6] : [0x5a9a3c, 0x6aaa44, 0x4c8634], GRASS = [0x6d9a3c, 0x7fa848, 0x5a8530, 0x93b356], FLOW = [0xffe066, 0xffffff, 0xc59cff, 0xff8fb1];
     const pick = (L, x) => new THREE.Color(L[Math.floor(x * L.length) % L.length]);
-    const gMat = toon({ vertexColors: true, map: win ? texSnow() : texGrass() }), tMat = road ? toon({ color: 0x74777c, map: ROAD_TEX.asphalt() }) : toon({ color: trailCol, map: texDirt() });
+    const gMat = toon({ vertexColors: true, map: win ? texSnow() : texGrass() }), tMat = coast ? toon({ color: 0xffffff, map: texCobble() }) : road ? toon({ color: 0x74777c, map: ROAD_TEX.asphalt() }) : toon({ color: trailCol, map: texDirt() });
     const vMat = toon({ color: new THREE.Color(trailCol).multiplyScalar(0.88), map: texDirt(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     const cF0 = new THREE.Color(win ? 0xe9eef2 : 0x4e8a38), cF1 = new THREE.Color(win ? 0xd6dee5 : 0x437c31), cP0 = new THREE.Color(win ? 0xb9bfc4 : 0x8d8b7e), cP1 = new THREE.Color(win ? 0xd9dfe4 : 0x77786e), cV0 = new THREE.Color(win ? 0xf4f7fa : 0x6ea044), cV1 = new THREE.Color(win ? 0xe6ecf0 : 0x86a24e), cT = new THREE.Color();
     for (let a = 0; a < P.n - 1; a += CH) {
@@ -399,12 +424,12 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
         const HW = HWat(i), h = P.h[i], nx = Math.cos(h), nzv = -Math.sin(h);
         LAT.forEach((l, j) => {
           const far = Math.abs(l);
-          const y = P.y[i] - 0.05 + (far > EDGE ? ((nz(i, j) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * flatK(i) + (far > 30 ? Math.sin(i * 0.02 + j) * far * 0.18 * (road ? 0.25 : 1) : 0)) : 0);
+          const y = coast && far > EDGE ? coastY(i, l, j) : P.y[i] - 0.05 + (far > EDGE ? ((nz(i, j) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * flatK(i) + (far > 30 ? Math.sin(i * 0.02 + j) * far * 0.18 * (road ? 0.25 : 1) : 0)) : 0);
           pos.push(P.x[i] + nx * l, y, P.z[i] + nzv * l); uv.push((P.x[i] + nx * l) / 6, (P.z[i] + nzv * l) / 6);
-          const alt = nz(i * 3, j) > 0, c = road ? (far <= 9 ? cT.set(alt ? 0xd3cec4 : 0xcac5ba) : cT.set(alt ? 0xc9c2b4 : 0xbfb8aa).multiplyScalar(1 - ZP[i]).add((alt ? cF0 : cF1).clone().multiplyScalar(ZP[i]))) : cT.copy(alt ? cF0 : cF1).multiplyScalar(ZF[i]).add((alt ? cP0 : cP1).clone().multiplyScalar(ZP[i])).add((alt ? cV0 : cV1).clone().multiplyScalar(ZV[i])); col.push(c.r, c.g, c.b); // route : trottoirs, puis pavés ou pelouse de parc
+          const alt = nz(i * 3, j) > 0, c = coast ? (far <= HW + 0.7 ? cT.set(alt ? 0xbcae92 : 0xb3a588) : far <= EDGE ? cT.set(alt ? 0x7f9c48 : 0x759242) : l > 0 ? cT.set(alt ? 0x8aa650 : 0x7d9a46) : cT.set(nz(i * 2, j) > 0.6 ? (alt ? 0xa08e72 : 0x958468) : alt ? 0x6f9a42 : 0x628e3a)) : road ? (far <= 9 ? cT.set(alt ? 0xd3cec4 : 0xcac5ba) : cT.set(alt ? 0xc9c2b4 : 0xbfb8aa).multiplyScalar(1 - ZP[i]).add((alt ? cF0 : cF1).clone().multiplyScalar(ZP[i]))) : cT.copy(alt ? cF0 : cF1).multiplyScalar(ZF[i]).add((alt ? cP0 : cP1).clone().multiplyScalar(ZP[i])).add((alt ? cV0 : cV1).clone().multiplyScalar(ZV[i])); col.push(c.r, c.g, c.b); // route : trottoirs, puis pavés ou pelouse de parc
         });
         const ew = k => HW * (1 + (road ? 0 : 0.13 * Math.sin(i * 0.37 + k * 2.1) + 0.07 * Math.sin(i * 1.31 + k)));
-        for (const [k, sg] of [[0, -1], [1, 1]]) { const l = sg * ew(k); tpos.push(P.x[i] + nx * l, P.y[i] + 0.02, P.z[i] + nzv * l); tuv.push(l / 3, i * STEP / 3);
+        for (const [k, sg] of [[0, -1], [1, 1]]) { const l = sg * ew(k); tpos.push(P.x[i] + nx * l, P.y[i] + 0.02, P.z[i] + nzv * l); tuv.push(l / (coast ? 4 : 3), i * STEP / (coast ? 4 : 3));
           if (!road) for (const [dl, al] of [[0, 1], [0.75 + 0.35 * Math.abs(Math.sin(i * 0.61 + k)), 0]]) { const L2 = l + sg * dl; vpos.push(P.x[i] + nx * L2, P.y[i] + 0.015, P.z[i] + nzv * L2); vuv.push(L2 / 3, i * STEP / 3); vcol.push(1, 1, 1, al * 0.85); } }
         if (!road && i < b) { const t = (i - a) * 4; for (const o of [0, 2]) vidx.push(t + o, t + 4 + o, t + 1 + o, t + 1 + o, t + 4 + o, t + 5 + o); }
         if (i < b) {
@@ -414,9 +439,9 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
         }
       }
       const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); gg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); gg.setIndex(idx); gg.computeVertexNormals();
-      const ground = new THREE.Mesh(gg, gMat); ground.userData.ground = true; ground.material.side = THREE.DoubleSide; grp.add(ground);
+      const ground = new THREE.Mesh(gg, gMat); ground.userData.ground = true; ground.receiveShadow = this.peint; ground.material.side = THREE.DoubleSide; grp.add(ground);
       const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tpos, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(tuv, 2)); tg.setIndex(tidx); tg.computeVertexNormals();
-      const trail = new THREE.Mesh(tg, tMat); trail.userData.ground = true; trail.material.side = THREE.DoubleSide; grp.add(trail);
+      const trail = new THREE.Mesh(tg, tMat); trail.userData.ground = true; trail.receiveShadow = this.peint; trail.material.side = THREE.DoubleSide; grp.add(trail);
       if (vpos.length) { // bord du sentier fondu dans l'herbe : la terre s'efface au lieu d'une bande nette
         const vg = new THREE.BufferGeometry(); vg.setAttribute('position', new THREE.Float32BufferAttribute(vpos, 3)); vg.setAttribute('uv', new THREE.Float32BufferAttribute(vuv, 2)); vg.setAttribute('color', new THREE.Float32BufferAttribute(vcol, 4)); vg.setIndex(vidx); vg.computeVertexNormals();
         const verge = new THREE.Mesh(vg, vMat); verge.renderOrder = 1; grp.add(verge); }
@@ -424,7 +449,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       const firs = [], birches = [], firC = [], leafC = [], rocks = [], rockC = [], bushes = [], bushC = [], grass = [], grassC = [], flowers = [], flowC = [], logs = [], pebbles = [], pebC = [], roots = [];
       const poles = [], pens = [], penC = [], tlegs = [], troofs = [], troofC = [], tables = [], jugs = [], jugC = [], fpoles = [], fflags = [], fflagC = [], bales = [], coolers = [], coolerC = [], bikes = [], bikeC = [];
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-      const groundY = (i, lat) => { const far = Math.abs(lat); const jj = LAT.findIndex(l => l >= lat); return P.y[i] - 0.1 + (far > EDGE ? (nz(i, Math.max(0, jj)) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * 0.85 * flatK(i) : 0); };
+      const groundY = (i, lat) => { const far = Math.abs(lat); const jj = LAT.findIndex(l => l >= lat); if (coast && far > EDGE) return coastY(i, lat, Math.max(0, jj)) - 0.05; return P.y[i] - 0.1 + (far > EDGE ? (nz(i, Math.max(0, jj)) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * 0.85 * flatK(i) : 0); };
       const place = (arr, i, lat, jit, s2, sy, rot) => { const h = P.h[i]; v.set(P.x[i] + Math.cos(h) * lat + (r() - 0.5) * jit, groundY(i, lat), P.z[i] - Math.sin(h) * lat + (r() - 0.5) * jit); q.setFromAxisAngle(UP, rot == null ? r() * 6.28 : rot); sc.set(s2, sy, s2); m4.compose(v, q, sc); arr.push(m4.clone()); };
       const minLat = this.course.cat === 'route' ? 6 : 4.6;
       for (let i = a; i < b && !road; i += 1) { // forêt (la ville est posée plus bas par cityChunk)
@@ -482,8 +507,9 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
         if (!win && r() < 0.45) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 0.4 + r() * 4); for (let f = 0; f < 3; f++) { place(flowers, i, lat, 1.4, 1, 1); flowC.push(pick(FLOW, r())); } }
         if (r() < 0.025 + 0.03 * zf) { const side = r() < 0.5 ? -1 : 1; place(logs, i, side * (HW + 3 + r() * 10), 2, 0.8 + r() * 0.5, 1); }
       }
-      const inst = (geo, mtl, arr, cols, sway, lod) => { if (!arr.length) return; const im = new THREE.InstancedMesh(geo, mtl, arr.length); arr.forEach((m, k) => { im.setMatrixAt(k, m); if (cols) im.setColorAt(k, cols[k]); }); im.computeBoundingSphere(); if (sway) im.userData.sway = sway; if (lod) { im.userData.lod = lod; if (lod === 'f') im.visible = false; } grp.add(im); };
-      if (road) cityChunk(K, { P, a, b, r, ZF, ZP, ZV, HW, STEP, D: this.course.D, groundY, inst, birches, leafC, LEAF, pick, place });
+      const inst = (geo, mtl, arr, cols, sway, lod, shadow) => { if (!arr.length) return; const im = new THREE.InstancedMesh(geo, mtl, arr.length); if (this.peint) { im.castShadow = !!shadow || lod === 'n'; im.receiveShadow = true; } arr.forEach((m, k) => { im.setMatrixAt(k, m); if (cols) im.setColorAt(k, cols[k]); }); im.computeBoundingSphere(); if (sway) im.userData.sway = sway; if (lod) { im.userData.lod = lod; if (lod === 'f') im.visible = false; } grp.add(im); };
+      if (coast) coastChunk(K, { P, a, b, r, HW, STEP, D: this.course.D, groundY, inst, birches, leafC, LEAF, pick, place, grp });
+      else if (road) cityChunk(K, { P, a, b, r, ZF, ZP, ZV, HW, STEP, D: this.course.D, groundY, inst, birches, leafC, LEAF, pick, place });
       inst(trunkGeo, mTrunk, firs, null, 0.25, 'n'); tierGeo.forEach((g, t) => inst(g, mCone, firs, firC.map(c => c.clone().multiplyScalar(1 + t * 0.07)), 0.25, 'n')); if (win) inst(capGeo, mCap, firs, null, 0.25, 'n');
       inst(birchGeo, mBirch, birches, null, 0.3, 'n'); crownGeo.forEach((g, t) => inst(g, mLeaf, birches, leafC.map(c => c.clone().multiplyScalar(1 - t * 0.06)), 0.3, 'n'));
       inst(firFarGeo, mCone, firs, firC.map(c => c.clone().multiplyScalar(1.07)), 0, 'f'); inst(birchFarGeo, mBirch, birches, null, 0, 'f'); inst(crownFarGeo, mLeaf, birches, leafC, 0, 'f');
@@ -1052,6 +1078,10 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       this.camera.position.copy(this.camPos);
       if (!slow && this.introT0 == null && d < 40) this.camera.position.y += (1 - Math.max(0, d) / 40) * 2.4;
       this.camera.lookAt(this.camLook);
+      if (this.peint && !this.P.loop && this.course && !this.course.nightFall) { const p0 = this.at(d), p1 = this.at(d + 300), az = Math.atan2(p1.x - p0.x, p1.z - p0.z) - 0.3;
+        if (this.sunAz == null) this.sunAz = az; this.sunAz += Math.atan2(Math.sin(az - this.sunAz), Math.cos(az - this.sunAz)) * Math.min(1, dt * 0.08); // le soleil reste devant, un peu à droite
+        const el = 0.15; this.sunDir.set(Math.sin(this.sunAz) * Math.cos(el), Math.sin(el), Math.cos(this.sunAz) * Math.cos(el)); if (this.skyU) this.skyU.sd.value.copy(this.sunDir); if (this.sunSpr) this.sunSpr.position.copy(this.sunDir).multiplyScalar(420); }
+      if (this.sun && this.sun.castShadow) { const hp = this.at(d + 10); this.sun.target.position.set(hp.x, hp.y, hp.z); this.sun.position.set(hp.x + this.sunDir.x * 150, hp.y + this.sunDir.y * 150, hp.z + this.sunDir.z * 150); } // la carte d'ombres suit le coureur
       if (this.lamp) { const hp = this.at(d), ah = this.at(d + 14); this.lamp.position.set(hp.x, hp.y + 2.2, hp.z); this.lamp.target.position.set(ah.x, ah.y, ah.z); }
       if (!this.P.loop) { // morceaux : seulement ceux devant la caméra et avant la fin de la brume ; détails et arbres complets seulement tout près
         const ff = (this.scene.fog ? this.scene.fog.far : 240) + 40;

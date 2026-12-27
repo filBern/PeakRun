@@ -53,7 +53,7 @@ async function openArena(course, runners, focus, mode, wx) {
   try { await whenWorld(); } catch (e) { toast(e.message, 6000); return false; }
   $('arena').classList.remove('hide'); document.body.classList.add('noscroll');
   if (arena.world) arena.world.dispose();
-  arena.world = new World3D($('arenaView'), { ...(wx ? { wx } : {}), loop: !!course.loop, bike: !!course.bike, hq: gfxLevel() !== 'basse', fx: gfxLevel() });
+  arena.world = new World3D($('arenaView'), { ...(wx ? { wx } : {}), loop: !!course.loop, bike: !!course.bike, hq: gfxLevel() !== 'basse', fx: gfxLevel(), style: artStyle() });
   arena.world.camMode = settings.cam || 0;
   $('aCam').onclick = () => { settings.cam = ((settings.cam || 0) + 1) % 3; saveSettings(); if (arena.world) arena.world.camMode = settings.cam; toast(['Caméra : derrière toi', 'Caméra : vue large', 'Caméra : par-dessus l\'épaule'][settings.cam], 1500); };
   const ld = course.loop ? arenaLoader(course) : null;
@@ -481,6 +481,8 @@ function lapLine() {
 const race = { active: false };
 function safe2(f) { try { return f() || ''; } catch (e) { try { log('extra : ' + (e && e.message)); } catch (e2) {} return ''; } }
 function maxI() { return ctl.lim ? Math.min(ctl.lim.maxI, 15) : 10; }
+// style graphique de la 3D : « couchant peint » (test en cours) ou classique
+function artStyle() { return settings.artStyle === 'classique' ? 'classique' : 'peint'; }
 async function startRace(o) {
   if (!ctl.ready) return toast('Jumelle d\'abord le tapis (ou lance le mode démo).');
   if (run.w || race.active) return toast('Une séance est déjà en cours.');

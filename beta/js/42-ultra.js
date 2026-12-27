@@ -151,6 +151,12 @@ extend('renderHist', 'charge d\'entraînement par semaine', function (next) {
 });
 
 /* ---------- Réglages ---------- */
+(function () { // style graphique de la 3D
+  const amb = $('sAmb'), card = amb && amb.closest('.card'); if (!card || $('sArt')) return;
+  card.insertAdjacentHTML('beforeend', `<div style="margin-top:10px"><b>🎨 Style graphique (essai)</b><div class="stats" style="margin:2px 0 6px">Couchant peint : lumière dorée, ombres longues ; sur route, une route côtière pavée au bord de la mer.</div>
+    <select id="sArt"><option value="peint">Couchant peint</option><option value="classique">Classique</option></select></div>`);
+  $('sArt').value = artStyle(); $('sArt').onchange = e => { settings.artStyle = e.target.value; saveSettings(); };
+})();
 (function () {
   const amb = $('sAmb'), card = amb && amb.closest('.card'); if (!card || $('sFuel')) return;
   card.insertAdjacentHTML('beforeend', `<div style="margin-top:10px"><b>🍌 Longues sorties</b>
