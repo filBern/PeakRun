@@ -1,6 +1,7 @@
 // Monde 3D de course (three.js) : sentier, relief, forêt, coureurs, caméra derrière le joueur.
 import * as THREE from './three.module.min.js';
 import { setupPost, windify, setupLife, lifeFrame, loopTerrain, settleOnTerrain, addCrowd, crowdFrame } from './world-fx.js';
+import { cityKit, cityChunk, skyline, ROAD_TEX } from './world-city.js';
 const tx = s => { try { return typeof T === 'function' ? T(s) : s; } catch (e) { return s; } }; // textes peints dans la 3D, traduits
 
 const STEP = 4; // m entre deux points du tracé
@@ -285,13 +286,17 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
         const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, depthWrite: false, depthTest: false, fog: false })); m.renderOrder = ro; m.frustumCulled = false; S.add(m);
       };
-      pines(370, 6, 22, Math.min(0.85, tn + 0.45), hash('pn1' + tod), -4); pines(330, 2, 16, Math.min(0.75, tn + 0.3), hash('pn2' + tod), -3);
+      const n0 = S.children.length; pines(370, 6, 22, Math.min(0.85, tn + 0.45), hash('pn1' + tod), -4); pines(330, 2, 16, Math.min(0.75, tn + 0.3), hash('pn2' + tod), -3);
+      this.pineRings = S.children.slice(n0); this.skyArgs = { S, hor, tn, tod }; // remplacées par un horizon urbain si la course est sur route (setCourse)
     }
   }
 
   /* ---------- Tracé ---------- */
   setCourse(course) {
     this.course = course;
+    if (this.skyArgs) { const city = course.cat === 'route' && !course.loop, A = this.skyArgs; // horizon : sapins en forêt, immeubles en ville
+      if (city && !this.cityRings) { const n0 = A.S.children.length; skyline(A.S, A.hor, A.tn, hash('sk' + A.tod), this.night); this.cityRings = A.S.children.slice(n0); }
+      for (const m of this.pineRings || []) m.visible = !city; for (const m of this.cityRings || []) m.visible = city; }
     if (course.loop) return this.setLoop(course);
     const n = Math.ceil(course.D / STEP) + 1, r = rng(hash(course.key || course.name || 'x'));
     const P = this.P = { x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), h: new Float32Array(n), n };
@@ -324,8 +329,8 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     if (this.world) { this.scene.remove(this.world); this.world.traverse(o => { o.geometry && o.geometry.dispose(); }); }
     const W = this.world = new THREE.Group(); this.scene.add(W); this.chunks = [];
     const P = this.P, CH = 50; // points par morceau (≈ 200 m) : les morceaux hors de l'écran ou trop loin ne sont pas dessinés
-    const LAT = this.course.cat === 'route' ? [-120, -60, -28, -12, -6, -3.4, 3.4, 6, 12, 28, 60, 120] : [-120, -60, -28, -12, -5, -1.7, 1.7, 5, 12, 28, 60, 120];
-    const road = this.course.cat === 'route', trailCol = road ? 0x55585e : (this.winter ? 0xb9c3cc : 0x8a6b4a), HW = road ? 3.2 : 0.8, EDGE = road ? 4 : 2; // sentier : vrai single track en forêt, plus large dans la clairière
+    const LAT = this.course.cat === 'route' ? [-120, -60, -30, -16, -9, -4.8, 4.8, 9, 16, 30, 60, 120] : [-120, -60, -28, -12, -5, -1.7, 1.7, 5, 12, 28, 60, 120];
+    const road = this.course.cat === 'route', trailCol = road ? 0x55585e : (this.winter ? 0xb9c3cc : 0x8a6b4a), HW = road ? 4.6 : 0.8, EDGE = road ? 9 : 2; // sentier : vrai single track en forêt, plus large dans la clairière
     const nz = (i, j) => { const a = Math.sin(i * 0.11 + j * 1.7) + Math.sin(i * 0.037 + j * 0.53) * 1.6; return a; };
     const win = this.winter, hq = this.hq;
     // ambiances le long du parcours : clairière de ravito au départ et à l'arrivée, puis forêt dense entrecoupée de plateaux rocheux
@@ -336,8 +341,9 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       for (let i = 0; i < P.n; i++) { const di = i * STEP; if (di < vil || di > D - vil) raw[i] = 2; else { const sg = segs.find(x => di < x[1]); raw[i] = sg ? sg[2] : 0; } }
       const RW = 12; // transitions douces sur une cinquantaine de mètres
       for (let i = 0; i < P.n; i++) { let f = 0, pl = 0, vl = 0, c = 0; for (let k = -RW; k <= RW; k++) { const j = Math.min(P.n - 1, Math.max(0, i + k)); const t = raw[j]; if (t === 0) f++; else if (t === 1) pl++; else vl++; c++; } ZF[i] = f / c; ZP[i] = pl / c; ZV[i] = vl / c; } }
-    this.zones = { ZF, ZP, ZV }; this.laneK = road ? 1 : 0.5;
-    const flatK = i => 1 - 0.55 * ZP[i] - 0.75 * ZV[i], HWat = i => HW * (road ? 1 : 1 + 1.6 * ZV[i] + 0.25 * ZP[i]);
+    this.zones = { ZF, ZP, ZV }; this.laneK = road ? 1 : 0.5; this.roadHW = road ? HW : 0;
+    const K = road ? cityKit(toon, { night: this.night, dusk: this.dusk }) : null; // ville : immeubles, voitures, lampadaires
+    const flatK = i => road ? 0.12 + 0.4 * ZP[i] : 1 - 0.55 * ZP[i] - 0.75 * ZV[i], HWat = i => HW * (road ? 1 : 1 + 1.6 * ZV[i] + 0.25 * ZP[i]);
     // végétation : sapins à trois étages, bouleaux à écorce rayée, roches, buissons, herbes, fleurs, troncs tombés
     const trunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1.6, 7); trunkGeo.translate(0, 0.8, 0);
     const tierGeo = [(() => { // sapin moelleux : trois étages arrondis d'une seule pièce
@@ -379,7 +385,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     const FIR = win ? [0x2f5a3e, 0x35624a, 0x2a5040, 0x3b6a52] : [0x35784a, 0x2e6c42, 0x428a50, 0x3a7e48, 0x48904e], LEAF = win ? [0xd9dee3, 0xc9d0d6] : [0x6faa3c, 0x86bd4c, 0x5f9a38, 0x9fcc5c, 0x78b244];
     const ROCK = [0x9a9a92, 0x8a8c86, 0xa8a496, 0x7e817c], BUSH = win ? [0xe6ecf0, 0xd8e0e6] : [0x5a9a3c, 0x6aaa44, 0x4c8634], GRASS = [0x6d9a3c, 0x7fa848, 0x5a8530, 0x93b356], FLOW = [0xffe066, 0xffffff, 0xc59cff, 0xff8fb1];
     const pick = (L, x) => new THREE.Color(L[Math.floor(x * L.length) % L.length]);
-    const gMat = toon({ vertexColors: true, map: win ? texSnow() : texGrass() }), tMat = toon({ color: trailCol, map: texDirt() });
+    const gMat = toon({ vertexColors: true, map: win ? texSnow() : texGrass() }), tMat = road ? toon({ color: 0x74777c, map: ROAD_TEX.asphalt() }) : toon({ color: trailCol, map: texDirt() });
     const vMat = toon({ color: new THREE.Color(trailCol).multiplyScalar(0.88), map: texDirt(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     const cF0 = new THREE.Color(win ? 0xe9eef2 : 0x4e8a38), cF1 = new THREE.Color(win ? 0xd6dee5 : 0x437c31), cP0 = new THREE.Color(win ? 0xb9bfc4 : 0x8d8b7e), cP1 = new THREE.Color(win ? 0xd9dfe4 : 0x77786e), cV0 = new THREE.Color(win ? 0xf4f7fa : 0x6ea044), cV1 = new THREE.Color(win ? 0xe6ecf0 : 0x86a24e), cT = new THREE.Color();
     for (let a = 0; a < P.n - 1; a += CH) {
@@ -390,9 +396,9 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
         const HW = HWat(i), h = P.h[i], nx = Math.cos(h), nzv = -Math.sin(h);
         LAT.forEach((l, j) => {
           const far = Math.abs(l);
-          const y = P.y[i] - 0.05 + (far > EDGE ? ((nz(i, j) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * flatK(i) + (far > 30 ? Math.sin(i * 0.02 + j) * far * 0.18 : 0)) : 0);
+          const y = P.y[i] - 0.05 + (far > EDGE ? ((nz(i, j) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * flatK(i) + (far > 30 ? Math.sin(i * 0.02 + j) * far * 0.18 * (road ? 0.25 : 1) : 0)) : 0);
           pos.push(P.x[i] + nx * l, y, P.z[i] + nzv * l); uv.push((P.x[i] + nx * l) / 6, (P.z[i] + nzv * l) / 6);
-          const alt = nz(i * 3, j) > 0, c = cT.copy(alt ? cF0 : cF1).multiplyScalar(ZF[i]).add((alt ? cP0 : cP1).clone().multiplyScalar(ZP[i])).add((alt ? cV0 : cV1).clone().multiplyScalar(ZV[i])); col.push(c.r, c.g, c.b);
+          const alt = nz(i * 3, j) > 0, c = road ? (far <= 9 ? cT.set(alt ? 0xd3cec4 : 0xcac5ba) : cT.set(alt ? 0xc9c2b4 : 0xbfb8aa).multiplyScalar(1 - ZP[i]).add((alt ? cF0 : cF1).clone().multiplyScalar(ZP[i]))) : cT.copy(alt ? cF0 : cF1).multiplyScalar(ZF[i]).add((alt ? cP0 : cP1).clone().multiplyScalar(ZP[i])).add((alt ? cV0 : cV1).clone().multiplyScalar(ZV[i])); col.push(c.r, c.g, c.b); // route : trottoirs, puis pavés ou pelouse de parc
         });
         const ew = k => HW * (1 + (road ? 0 : 0.13 * Math.sin(i * 0.37 + k * 2.1) + 0.07 * Math.sin(i * 1.31 + k)));
         for (const [k, sg] of [[0, -1], [1, 1]]) { const l = sg * ew(k); tpos.push(P.x[i] + nx * l, P.y[i] + 0.02, P.z[i] + nzv * l); tuv.push(l / 3, i * STEP / 3);
@@ -418,7 +424,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       const groundY = (i, lat) => { const far = Math.abs(lat); const jj = LAT.findIndex(l => l >= lat); return P.y[i] - 0.1 + (far > EDGE ? (nz(i, Math.max(0, jj)) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * 0.85 * flatK(i) : 0); };
       const place = (arr, i, lat, jit, s2, sy, rot) => { const h = P.h[i]; v.set(P.x[i] + Math.cos(h) * lat + (r() - 0.5) * jit, groundY(i, lat), P.z[i] - Math.sin(h) * lat + (r() - 0.5) * jit); q.setFromAxisAngle(UP, rot == null ? r() * 6.28 : rot); sc.set(s2, sy, s2); m4.compose(v, q, sc); arr.push(m4.clone()); };
       const minLat = this.course.cat === 'route' ? 6 : 4.6;
-      for (let i = a; i < b; i += 1) {
+      for (let i = a; i < b && !road; i += 1) { // forêt (la ville est posée plus bas par cityChunk)
         const zf = ZF[i], zp = ZP[i], zv = ZV[i], HW = HWat(i);
         // forêt dense : plus d'arbres, plus près du sentier ; plateau : quelques arbres rabougris ; clairière : lisière dense autour
         const tries = 3 + Math.round((hq ? 8 : 5) * Math.max(zf, zv * 0.6)), pT = zv > 0.5 ? 0.85 : (0.2 + 0.74 * zf) * (1 - 0.88 * zp);
@@ -474,6 +480,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
         if (r() < 0.025 + 0.03 * zf) { const side = r() < 0.5 ? -1 : 1; place(logs, i, side * (HW + 3 + r() * 10), 2, 0.8 + r() * 0.5, 1); }
       }
       const inst = (geo, mtl, arr, cols, sway, lod) => { if (!arr.length) return; const im = new THREE.InstancedMesh(geo, mtl, arr.length); arr.forEach((m, k) => { im.setMatrixAt(k, m); if (cols) im.setColorAt(k, cols[k]); }); im.computeBoundingSphere(); if (sway) im.userData.sway = sway; if (lod) { im.userData.lod = lod; if (lod === 'f') im.visible = false; } grp.add(im); };
+      if (road) cityChunk(K, { P, a, b, r, ZF, ZP, ZV, HW, STEP, D: this.course.D, groundY, inst, birches, leafC, LEAF, pick, place });
       inst(trunkGeo, mTrunk, firs, null, 0.25, 'n'); tierGeo.forEach((g, t) => inst(g, mCone, firs, firC.map(c => c.clone().multiplyScalar(1 + t * 0.07)), 0.25, 'n')); if (win) inst(capGeo, mCap, firs, null, 0.25, 'n');
       inst(birchGeo, mBirch, birches, null, 0.3, 'n'); crownGeo.forEach((g, t) => inst(g, mLeaf, birches, leafC.map(c => c.clone().multiplyScalar(1 - t * 0.06)), 0.3, 'n'));
       inst(firFarGeo, mCone, firs, firC.map(c => c.clone().multiplyScalar(1.07)), 0, 'f'); inst(birchFarGeo, mBirch, birches, null, 0, 'f'); inst(crownFarGeo, mLeaf, birches, leafC, 0, 'f');
@@ -881,15 +888,15 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
   addMarkers(W, startTxt) {
     const arch = (d, txt, color) => {
       const p = this.at(d), g = new THREE.Group(); const m = new THREE.MeshLambertMaterial({ color }), y0 = this.P.loop ? 0.28 : 0;
-      for (const side of [-1, 1]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.6, 0.3), m); c.position.set(side * 2.6, 1.8, 0); g.add(c); }
-      const bar = textSprite(txt, { size: 54, bg: color, scale: 2 }); bar.position.set(0, 3.7, 0); g.add(bar);
+      const aw = this.roadHW ? this.roadHW + 0.7 : 2.6, ah = this.roadHW ? 4.6 : 3.6; for (const side of [-1, 1]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.3, ah, 0.3), m); c.position.set(side * aw, ah / 2, 0); g.add(c); }
+      const bar = textSprite(txt, { size: 54, bg: color, scale: this.roadHW ? 2.6 : 2 }); bar.position.set(0, this.roadHW ? 4.7 : 3.7, 0); g.add(bar);
       g.position.set(p.x, p.y + y0, p.z); g.rotation.y = p.h; W.add(g);
     };
     if (startTxt) arch(0, startTxt, '#c0392b'); else { arch(0, tx('DÉPART'), '#c0392b'); arch(this.course.D, tx('ARRIVÉE'), '#1e8449'); }
     const tab = new THREE.MeshLambertMaterial({ color: 0xe8e2d0 }), cup = new THREE.MeshLambertMaterial({ color: 0x3a8fd6 }), jug = new THREE.MeshLambertMaterial({ color: 0xf39c12 });
     for (const d of (this.course.ravitos || [])) {
       arch(d, tx('RAVITO'), '#1f6fb2');
-      const p = this.at(d + 6), g = new THREE.Group(), lat = this.P.loop ? 3.6 : 3.2;
+      const p = this.at(d + 6), g = new THREE.Group(), lat = this.P.loop ? 3.6 : this.roadHW ? this.roadHW + 1.2 : 3.2;
       const top = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 0.9), tab); top.position.y = 0.95; g.add(top);
       for (const sx of [-1.2, 1.2]) for (const sz of [-0.38, 0.38]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.95, 0.06), tab); l.position.set(sx, 0.47, sz); g.add(l); }
       for (let k = 0; k < 7; k++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.14, 8), cup); c.position.set(-1.05 + k * 0.35, 1.06, 0.15); g.add(c); }

@@ -616,9 +616,22 @@ const I18N_EN = {
 "Echelon Connect, Keiser M#i, Bkool, anciens Elite et anciens Domyos : possibles depuis les descriptions de QZ, pas encore programmés": "Echelon Connect, Keiser M#i, Bkool, older Elite and older Domyos: possible from QZ's descriptions, not programmed yet", "Peloton Tread, Peloton Bike, Tonal, tapis liés uniquement à leur application (iFit récent, Peloton) : aucune interface ouverte": "Peloton Tread, Peloton Bike, Tonal, treadmills tied to their own app only (recent iFit, Peloton): no open interface", "Connexion : Jumeler mon vélo": "Connection: Pair my bike",
 "base FTMS": "FTMS trainer", "capteur de puissance": "power sensor", "capteur de vitesse et cadence": "speed and cadence sensor",
 "C'est un tapis roulant : utilise le bouton « Jumeler mon tapis roulant »": "This is a treadmill: use the “Pair my treadmill” button", "Cet appareil n'envoie ni puissance ni cadence (aucun protocole vélo reconnu)": "This device sends neither power nor cadence (no bike protocol recognized)", "Tacx : caractéristiques FE-C absentes": "Tacx: FE-C characteristics missing",
+// ---------- Course sur route ----------
+"Type de course visé": "Type of race", "Route": "Road", "Trail": "Trail",
+"Programme axé sur l'allure : intervalles, tempo et allure objectif. Les courses se déroulent en ville, sur route": "Pace-focused plan: intervals, tempo and goal pace. Races take place in the city, on the road", "Programme axé sur le dénivelé : côtes, montées et longues sorties en sentier. Les courses se déroulent en forêt": "Climb-focused plan: hills, ascents and long trail runs. Races take place in the forest", "Marathon (# km)": "Marathon (# km)",
+"Allure objectif": "Goal pace", "# x # min à l'allure objectif": "# x # min at goal pace", "5 km du Vieux-Port": "Old Port 5K",
+"5 km du Grand Parc": "Grand Park 5K", "La Montée de la Rue Haute": "High Street Climb", "Le Défi des Ponts": "Bridges Challenge",
+"Nocturne des Lumières": "Night of Lights Run", "10 km des Quais": "Waterfront 10K", "15 km des Deux Rives": "Two Banks 15K",
+"Semi des Boulevards": "Boulevards Half", "30 km du Fleuve": "River 30K", "Marathon de la Baie": "Bay Marathon",
+"50 km de la Grande Avenue": "Grand Avenue 50K", "Rue en pente (# %)": "Sloping street (# %)", "Pont (# %)": "Bridge (# %)",
+"Descente du pont": "Down the bridge", "Faux plat montant": "Gentle rise", "Faux plat descendant": "Gentle descent",
+"Boulevard": "Boulevard", "Parcours fictif en ville": "Fictional city course", "parcours inventé : rues de ville au relief doux": "made-up course: city streets with gentle hills",
+// ---------- Course sur route 2 ----------
+"Sprint final": "Final sprint",
 };
 /* Modèles avec nombres et motifs fréquents (le nom des séances du catalogue) */
 const I18N_EN_RX = [
+  [/^Ravito (\d+)\/(\d+) dans (.+)$/, 'Aid station $1/$2 in $3'],
   [/^Vélo jumelé \((.+)\) : la puissance est lue, la résistance se règle à la main$/, (m, k) => 'Bike paired (' + T(k) + '): power is read, set the resistance by hand'],
   [/^Vélo jumelé \((.+)\) : en course, la base suit la pente du parcours$/, (m, k) => 'Bike paired (' + T(k) + '): in races, the trainer follows the course gradient'],
   [/^Connexion au vélo impossible : (.+)$/, (m, e) => 'Could not connect to the bike: ' + T(e)],

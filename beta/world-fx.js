@@ -203,7 +203,7 @@ function mergeGeo(list) { // assemble des géométries indexées en une seule (m
   const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); m.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); m.setIndex(idx); return m;
 }
 export function addCrowd(world, W) {
-  const P = world.P, loop = !!P.loop, D = world.course.D, HW = loop ? (world.course.cat === 'route' ? 2.2 : 1.7) : 1.6;
+  const P = world.P, loop = !!P.loop, D = world.course.D, HW = loop ? (world.course.cat === 'route' ? 2.2 : 1.7) : world.roadHW ? world.roadHW + 0.4 : 1.6;
   const spots = [], r = (s => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)) >>> 0) / 4294967296)(Math.floor(D) || 7);
   const groundY = (x, z, p) => loop ? (world.hAt ? world.hAt(x, z) : 0) : p.y;
   const ring = (d, n, kind) => { // foule de part et d'autre, en rangées
