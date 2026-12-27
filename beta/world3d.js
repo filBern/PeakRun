@@ -249,7 +249,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     const r = rng(hash('sky' + tod + sky));
     // soleil ou lune
     if (!fog && sky !== 'rain') {
-      const m = new THREE.SpriteMaterial({ map: texGlow(), color: this.night ? 0xdfe8ff : glowC, transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: over ? 0.35 : 1 });
+      const m = new THREE.SpriteMaterial({ map: texGlow(), color: this.night ? 0xdfe8ff : glowC, transparent: true, depthWrite: false, depthTest: true, fog: false, opacity: over ? 0.35 : 1 });
       const s = new THREE.Sprite(m); const dir = this.night ? new THREE.Vector3(0.4, 0.55, -0.7).normalize() : this.sunDir.clone();
       s.position.copy(dir.multiplyScalar(420)); s.scale.setScalar(this.night ? 38 : tod === 'day' ? 70 : 110); s.renderOrder = -9; S.add(s);
     }
@@ -264,7 +264,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     if (!fog) {
       const n = over ? 26 : tod === 'night' ? 6 : 12, cc = this.night ? 0x4a5466 : tod === 'sunset' ? 0xffc2a8 : tod === 'dawn' ? 0xffe0d0 : over ? 0xbfc6cc : 0xffffff;
       this.clouds = [];
-      for (let i = 0; i < n; i++) { const m = new THREE.SpriteMaterial({ map: texCloud(), color: cc, transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: (over ? 0.95 : 0.85) * (this.night ? 0.5 : 1) });
+      for (let i = 0; i < n; i++) { const m = new THREE.SpriteMaterial({ map: texCloud(), color: cc, transparent: true, depthWrite: false, depthTest: true, fog: false, opacity: (over ? 0.95 : 0.85) * (this.night ? 0.5 : 1) });
         const s = new THREE.Sprite(m), a = r() * 6.283, d = 300 + r() * 120; s.position.set(Math.cos(a) * d, 70 + r() * (over ? 60 : 110), Math.sin(a) * d); const k = 90 + r() * 90; s.scale.set(k, k * 0.45, 1); s.renderOrder = -7; s.userData.a = a; s.userData.d = d; S.add(s); this.clouds.push(s); }
     }
     // chaînes de montagnes (deux plans, plus pâles au loin)
@@ -300,14 +300,14 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     if (course.loop) return this.setLoop(course);
     const n = Math.ceil(course.D / STEP) + 1, r = rng(hash(course.key || course.name || 'x'));
     const P = this.P = { x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), h: new Float32Array(n), n };
-    const f1 = 0.002 + r() * 0.002, f2 = 0.006 + r() * 0.004, p1 = r() * 6.28, p2 = r() * 6.28, amp = 0.010 + r() * 0.006;
+    const f1 = 0.002 + r() * 0.002, f2 = 0.006 + r() * 0.004, p1 = r() * 6.28, p2 = r() * 6.28, amp = (0.010 + r() * 0.006) * (course.cat === 'route' ? 1 : 1.7), f3 = 0.018 + r() * 0.01, p3 = r() * 6.28, k3 = course.cat === 'route' ? 0 : 0.35; // sentier plus sinueux
     let x = 0, z = 0, head = 0, sec = 0; const S = course.sections;
     for (let i = 0; i < n; i++) {
       const d = i * STEP;
       while (sec < S.length - 1 && S[sec + 1].d0 <= d) sec++;
       const s = S[sec]; const y = s.y0 + (Math.min(d, course.D) - s.d0) * s.g / 100;
       P.x[i] = x; P.y[i] = y; P.z[i] = z; P.h[i] = head;
-      head += (Math.sin(d * f1 + p1) * 0.7 + Math.sin(d * f2 + p2) * 0.5) * amp * STEP * 0.25;
+      head += (Math.sin(d * f1 + p1) * 0.7 + Math.sin(d * f2 + p2) * 0.5 + Math.sin(d * f3 + p3) * k3) * amp * STEP * 0.25;
       x += Math.sin(head) * STEP; z += Math.cos(head) * STEP;
     }
     this.buildWorld(r);
@@ -331,7 +331,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     const P = this.P, CH = 50; // points par morceau (≈ 200 m) : les morceaux hors de l'écran ou trop loin ne sont pas dessinés
     const LAT = this.course.cat === 'route' ? [-120, -60, -28, -12, -6, -3.4, 3.4, 6, 12, 28, 60, 120] : [-120, -60, -28, -12, -5, -1.7, 1.7, 5, 12, 28, 60, 120];
     const groundCol = this.winter ? [0xf1f5f8, 0xdfe6ec] : [0x4f7a3a, 0x3f6a30];
-    const road = this.course.cat === 'route', trailCol = road ? 0x55585e : (this.winter ? 0xb9c3cc : 0x8a6b4a), HW = road ? 3.2 : 1.45, EDGE = road ? 4 : 2;
+    const road = this.course.cat === 'route', trailCol = road ? 0x55585e : (this.winter ? 0xb9c3cc : 0x8a6b4a), HW = road ? 3.2 : 0.8, EDGE = road ? 4 : 2; // sentier : vrai single track en forêt, plus large dans le village
     const nz = (i, j) => { const a = Math.sin(i * 0.11 + j * 1.7) + Math.sin(i * 0.037 + j * 0.53) * 1.6; return a; };
     const win = this.winter, hq = this.hq;
     // ambiances le long du parcours : petit village au départ et à l'arrivée, puis forêt dense entrecoupée de plateaux rocheux
@@ -342,8 +342,8 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       for (let i = 0; i < P.n; i++) { const di = i * STEP; if (di < vil || di > D - vil) raw[i] = 2; else { const sg = segs.find(x => di < x[1]); raw[i] = sg ? sg[2] : 0; } }
       const RW = 12; // transitions douces sur une cinquantaine de mètres
       for (let i = 0; i < P.n; i++) { let f = 0, pl = 0, vl = 0, c = 0; for (let k = -RW; k <= RW; k++) { const j = Math.min(P.n - 1, Math.max(0, i + k)); const t = raw[j]; if (t === 0) f++; else if (t === 1) pl++; else vl++; c++; } ZF[i] = f / c; ZP[i] = pl / c; ZV[i] = vl / c; } }
-    this.zones = { ZF, ZP, ZV };
-    const flatK = i => 1 - 0.55 * ZP[i] - 0.75 * ZV[i];
+    this.zones = { ZF, ZP, ZV }; this.laneK = road ? 1 : 0.5;
+    const flatK = i => 1 - 0.55 * ZP[i] - 0.75 * ZV[i], HWat = i => HW * (road ? 1 : 1 + 1.1 * ZV[i] + 0.25 * ZP[i]);
     // végétation : sapins à trois étages, bouleaux à écorce rayée, roches, buissons, herbes, fleurs, troncs tombés
     const trunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1.6, 7); trunkGeo.translate(0, 0.8, 0);
     const tierGeo = [(() => { // sapin moelleux : trois étages arrondis d'une seule pièce
@@ -401,7 +401,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       // sol
       const pos = [], col = [], idx = [], tpos = [], tidx = [], uv = [], tuv = [], vpos = [], vuv = [], vcol = [], vidx = [];
       for (let i = a; i <= b; i++) {
-        const h = P.h[i], nx = Math.cos(h), nzv = -Math.sin(h);
+        const HW = HWat(i), h = P.h[i], nx = Math.cos(h), nzv = -Math.sin(h);
         LAT.forEach((l, j) => {
           const far = Math.abs(l);
           const y = P.y[i] - 0.05 + (far > EDGE ? ((nz(i, j) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * flatK(i) + (far > 30 ? Math.sin(i * 0.02 + j) * far * 0.18 : 0)) : 0);
@@ -432,14 +432,16 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       const place = (arr, i, lat, jit, s2, sy, rot) => { const h = P.h[i]; v.set(P.x[i] + Math.cos(h) * lat + (r() - 0.5) * jit, groundY(i, lat), P.z[i] - Math.sin(h) * lat + (r() - 0.5) * jit); q.setFromAxisAngle(UP, rot == null ? r() * 6.28 : rot); sc.set(s2, sy, s2); m4.compose(v, q, sc); arr.push(m4.clone()); };
       const minLat = this.course.cat === 'route' ? 6 : 4.6;
       for (let i = a; i < b; i += 1) {
-        const zf = ZF[i], zp = ZP[i], zv = ZV[i];
+        const zf = ZF[i], zp = ZP[i], zv = ZV[i], HW = HWat(i);
         // forêt dense : plus d'arbres, plus près du sentier ; plateau : quelques arbres rabougris ; village : arbres seulement au loin
-        const tries = 3 + Math.round((hq ? 5 : 3) * zf), pT = zv > 0.5 ? 0.3 : (0.2 + 0.72 * zf) * (1 - 0.88 * zp);
+        const tries = 3 + Math.round((hq ? 8 : 5) * zf), pT = zv > 0.5 ? 0.3 : (0.2 + 0.74 * zf) * (1 - 0.88 * zp);
         for (let s = 0; s < tries; s++) {
           if (r() > pT) continue;
-          const side = r() < 0.5 ? -1 : 1, lat = side * (zv > 0.5 ? 30 + r() * 22 : zp > 0.5 ? minLat + 6 + r() * 40 : minLat + 0.2 + Math.pow(r(), 1.8) * 38); // pas trop près du sentier : la caméra voit mieux dans les courbes
-          const s2 = zp > 0.5 ? 0.5 + r() * 0.45 : 0.7 + r() * 0.95, birch = r() >= (zf > 0.5 ? 0.84 : 0.7);
-          place(birch ? birches : firs, i, lat, 3, s2, s2 * (0.85 + r() * 0.5));
+          const side = r() < 0.5 ? -1 : 1, lat = side * (zv > 0.5 ? 30 + r() * 22 : zp > 0.5 ? minLat + 6 + r() * 40 : HW + 1.2 + Math.pow(r(), 2.3) * 36); // la forêt vient jusqu'au bord du sentier
+          const near = Math.abs(lat) < HW + 4.5; let s2 = zp > 0.5 ? 0.5 + r() * 0.45 : 0.7 + r() * 0.95, birch = r() >= (near ? 0.45 : zf > 0.5 ? 0.8 : 0.7), sy = s2 * (0.85 + r() * 0.5);
+          if (!birch && near) { s2 = Math.min(s2, (Math.abs(lat) - HW - 0.35) / 1.6); if (s2 < 0.5) { birch = true; s2 = 0.75 + r() * 0.4; } else sy = s2 * (1 + r() * 0.5); }
+          if (birch && near) sy = Math.max(sy, 1.15 * s2 + 0.25); // feuillus près du sentier : tronc haut, la voûte passe au-dessus des coureurs
+          place(birch ? birches : firs, i, lat, near ? 0.5 : 3, s2, sy);
           (birch ? leafC : firC).push(pick(birch ? LEAF : FIR, r()).multiplyScalar((0.85 + r() * 0.3) * (1 - 0.12 * zf)));
         }
         // plateau rocheux : gros blocs, dalles plates et affleurements (même en qualité basse)
@@ -979,7 +981,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       // extrapolation douce entre deux mises à jour
       const target = r.d + (r.paused ? 0 : r.v / 3.6 * Math.min(0.6, (now - (r.t || now)) / 1000));
       r.shown += (target - r.shown) * Math.min(1, dt * 6);
-      const gk = Math.max(0, 1 - Math.max(0, r.shown) / 40), d = r.shown + (r.grid || 0) * gk, p = this.at(Math.max(-12, d)), lat = r.lane + ((r.gridLane ?? r.lane) - r.lane) * gk;
+      const gk = Math.max(0, 1 - Math.max(0, r.shown) / 40), d = r.shown + (r.grid || 0) * gk, p = this.at(Math.max(-12, d)), LK = this.laneK || 1, lat = r.lane * LK + ((r.gridLane ?? r.lane) - r.lane * LK) * gk;
       r.obj.position.set(p.x + Math.cos(p.h) * lat, p.y + (this.P.loop ? 0.28 : 0), p.z - Math.sin(p.h) * lat);
       r.obj.rotation.y = p.h;
       const u = r.obj.userData, v = r.v;
