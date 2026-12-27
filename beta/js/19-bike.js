@@ -45,7 +45,7 @@ class BikeSim extends DemoTransport { // vélo simulé : pédale tout seul à 85
   async write() {}
   close() {}
 }
-async function connectBike(demo) {
+async function connectBike(demo, dev) { // dev : appareil déjà choisi par « Jumeler mon vélo » (40-velos.js)
   ctl.t = null;
   Object.assign(ctl, { asm: new FitPro.Assembler(), pending: null, ready: false, failed: false, armed: true, owned: true, mode: 3, bike: true, watts: 0, cad: 0, speed: 0, actual: 0, target: 0, incline: 0 });
   ctl.lim = { minS: 0, maxS: 99, minI: -10, maxI: 20 };
@@ -55,7 +55,7 @@ async function connectBike(demo) {
     if (demo) { ctl.t = new BikeSim(); await ctl.t.open(); }
     else {
       if (!navigator.bluetooth) { toast("Ce navigateur ne gère pas le Bluetooth. Sur iPhone/iPad, ouvre cette page dans l'app Bluefy.", 8000); setStatus('Aucun appareil', 'err'); return; }
-      ctl.t = new BleTransport(); await ctl.t.open(onChunk, () => fail('Bluetooth déconnecté'));
+      ctl.t = new BleTransport(); if (dev) ctl.t.dev = dev; await ctl.t.open(onChunk, () => fail('Bluetooth déconnecté'));
       await bikeHandshake();
     }
     await pollBike();
@@ -88,7 +88,7 @@ async function bikeResume() { // reconnexion automatique du vélo (retour d'une 
   setStatus('Reconnexion…', 'busy');
   Object.assign(ctl, { failed: false, pending: null }); ctl.asm.reset();
   await ctl.t.reopen();
-  await bikeHandshake(); await pollBike();
+  if (!ctl.t.trainer) await bikeHandshake(); await pollBike();
   ctl.ready = true; setStatus('Vélo jumelé', 'ok'); log('vélo reconnecté');
   if (run.w) run.paused = false; if (race.active) race.paused = false;
   toast('Vélo reconnecté.', 3000); loop();
@@ -102,7 +102,8 @@ async function pollBike() {
     if (BK.resSet != null) BK.res += Math.sign(BK.resSet - BK.res) * Math.min(Math.abs(BK.resSet - BK.res), 4);
     ctl.cad = Math.round(cad); ctl.watts = Math.round((25 + BK.res * 3.1) * Math.pow(cad / 85, 1.5) * (1 + Math.max(0, ctl.incline) * 0.02));
     if (BK.hasIncSim !== false) ctl.incline = BK.incSet;
-  } else {
+  } else if (ctl.t && ctl.t.trainer) trainerPoll(); // bases et vélos Bluetooth standard (40-velos.js)
+  else {
     const ids = BK.hasInc ? [1, 2, 3, 5, 12] : [2, 3, 5, 12];
     const fr = await tx(FP_BIKE_DEV, 2, FitPro.readFields(ids)), v = FitPro.decodeFields(fr, ids);
     if (fr[0] === 7 || fr[0] === 8) FP_BIKE_DEV = fr[0];
@@ -117,8 +118,8 @@ async function pollBike() {
   if (ctl.mode === 2 && (run.w || race.active)) { BK.wSum += ctl.watts; BK.wN++; }
   safe(bikeAuto);
 }
-const bikeRes = pct => { pct = Math.max(1, Math.min(100, pct)); BK.resSet = pct; if (ctl.t && ctl.t.bikeSim) return; queue.push(() => tx(FP_BIKE_DEV, 2, FitPro.writeFields({ 2: Math.round(pct * 100) }), true, 'résistance ' + Math.round(pct) + ' %')); };
-const bikeInc = g => { g = Math.max(-10, Math.min(20, Math.round(g * 2) / 2)); BK.incSet = g; BK.incT = performance.now(); if (ctl.t && ctl.t.bikeSim) return; if (!BK.hasInc) return; queue.push(() => tx(FP_BIKE_DEV, 2, FitPro.writeFields({ 1: FitPro.wireHundredths(g) }), true, 'inclinaison ' + g + ' %')); };
+const bikeRes = pct => { pct = Math.max(1, Math.min(100, pct)); BK.resSet = pct; if (ctl.t && ctl.t.bikeSim) return; if (ctl.t && ctl.t.trainer) return ctl.t.setRes(pct); queue.push(() => tx(FP_BIKE_DEV, 2, FitPro.writeFields({ 2: Math.round(pct * 100) }), true, 'résistance ' + Math.round(pct) + ' %')); };
+const bikeInc = g => { g = Math.max(-10, Math.min(20, Math.round(g * 2) / 2)); BK.incSet = g; BK.incT = performance.now(); if (ctl.t && ctl.t.bikeSim) return; if (ctl.t && ctl.t.trainer) return ctl.t.setGrade(g); if (!BK.hasInc) return; queue.push(() => tx(FP_BIKE_DEV, 2, FitPro.writeFields({ 1: FitPro.wireHundredths(g) }), true, 'inclinaison ' + g + ' %')); };
 // séance : la cible arrive en watts (premier argument) ; en course, la vitesse demandée par le jeu ne sert pas
 async function bikeTarget(w, inc) {
   if (run.w && !race.active) { BK.ergW = Math.max(40, (w || 0) - (run.adjS || 0) + bkAdj()); BK.ergT = 0; if (inc != null && BK.hasInc !== false) bikeInc(inc); }
@@ -126,6 +127,7 @@ async function bikeTarget(w, inc) {
 async function bikeStop() { BK.ergW = 0; }
 // toutes les quelques secondes : séance = la résistance suit tes watts cibles ; course = la pente fait varier la résistance et l'inclinaison
 function bikeAuto() {
+  if (ctl.t && ctl.t.trainer) return trainerAuto();
   const now = performance.now();
   if (BK.resSet != null && Math.abs(BK.res - BK.resSet) > 4 && now - BK.resT > 6000 && !(ctl.t && ctl.t.bikeSim)) { BK.base += BK.res - BK.resSet; BK.resSet = BK.res; } // tu as changé de vitesse au guidon : on garde ton choix
   if (run.w && !race.active && BK.ergW && ctl.cad >= 50 && now - BK.ergT > 3000) {
@@ -192,7 +194,7 @@ function renderBike() {
   const sv = () => { settings.bikeFtp = Math.max(60, Math.min(500, +$('bkFtp').value || 180)); settings.bikeKg = Math.max(35, Math.min(160, +$('bkKg').value || 75)); store.set('settings', settings); };
   $('bkFtp').onchange = () => { sv(); renderBike(); }; $('bkKg').onchange = sv;
   el.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => bikeStart(b.dataset.bk));
-  if ($('bkConn')) $('bkConn').onclick = () => connectBike(false);
+  if ($('bkConn')) $('bkConn').onclick = () => connectBikeAny();
   if ($('bkDemo')) $('bkDemo').onclick = () => connectBike(true);
 }
 
@@ -247,7 +249,6 @@ function renderBike() {
     return r;
   });
 })();
-$('btnBike').onclick = () => connectBike(false);
 $('btnBikeDemo').onclick = e => { e && e.preventDefault && e.preventDefault(); connectBike(true); };
 
 (function () { // annonces vocales des séances vélo : watts et cadence
