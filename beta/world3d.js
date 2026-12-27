@@ -300,6 +300,16 @@ export class World3D {
     const road = this.course.cat === 'route', trailCol = road ? 0x55585e : (this.winter ? 0xb9c3cc : 0x8a6b4a), HW = road ? 3.2 : 1.45, EDGE = road ? 4 : 2;
     const nz = (i, j) => { const a = Math.sin(i * 0.11 + j * 1.7) + Math.sin(i * 0.037 + j * 0.53) * 1.6; return a; };
     const win = this.winter, hq = this.hq;
+    // ambiances le long du parcours : petit village au départ et à l'arrivée, puis forêt dense entrecoupée de plateaux rocheux
+    const ZF = new Float32Array(P.n), ZP = new Float32Array(P.n), ZV = new Float32Array(P.n);
+    { const D = this.course.D, rz = rng(hash('zones' + (this.course.key || this.course.name || 'x'))), vil = D >= 1500 ? Math.min(300, D * 0.08) : D >= 600 ? 90 : 0;
+      const raw = new Uint8Array(P.n); let d = vil, forest = true; const segs = [];
+      while (d < D - vil) { const len = forest ? 450 + rz() * 900 : 160 + rz() * 300; segs.push([d, d + len, forest ? 0 : 1]); d += len; forest = !forest; }
+      for (let i = 0; i < P.n; i++) { const di = i * STEP; if (di < vil || di > D - vil) raw[i] = 2; else { const sg = segs.find(x => di < x[1]); raw[i] = sg ? sg[2] : 0; } }
+      const RW = 12; // transitions douces sur une cinquantaine de mètres
+      for (let i = 0; i < P.n; i++) { let f = 0, pl = 0, vl = 0, c = 0; for (let k = -RW; k <= RW; k++) { const j = Math.min(P.n - 1, Math.max(0, i + k)); const t = raw[j]; if (t === 0) f++; else if (t === 1) pl++; else vl++; c++; } ZF[i] = f / c; ZP[i] = pl / c; ZV[i] = vl / c; } }
+    this.zones = { ZF, ZP, ZV };
+    const flatK = i => 1 - 0.55 * ZP[i] - 0.75 * ZV[i];
     // végétation : sapins à trois étages, bouleaux à écorce rayée, roches, buissons, herbes, fleurs, troncs tombés
     const trunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1.6, 7); trunkGeo.translate(0, 0.8, 0);
     const tierGeo = [[1.45, 2.3, 1.9], [1.1, 2.0, 3.1], [0.72, 1.7, 4.2]].map(([rad, h, y]) => { const g = new THREE.ConeGeometry(rad, h, 9, 1); g.translate(0, y, 0); return g; });
@@ -310,6 +320,15 @@ export class World3D {
     const bushGeo = new THREE.IcosahedronGeometry(0.55, 1); bushGeo.translate(0, 0.3, 0);
     const grassGeo = new THREE.ConeGeometry(0.06, 0.55, 3); grassGeo.translate(0, 0.27, 0);
     const flowerGeo = new THREE.IcosahedronGeometry(0.09, 0); flowerGeo.translate(0, 0.16, 0);
+    // maisons du village : corps, toit à deux versants, bande de fenêtres, cheminée
+    const houseGeo = new THREE.BoxGeometry(1, 1, 1); houseGeo.translate(0, 0.5, 0);
+    const roofSh = new THREE.Shape(); roofSh.moveTo(-0.58, 0); roofSh.lineTo(0.58, 0); roofSh.lineTo(0, 0.5); roofSh.lineTo(-0.58, 0);
+    const roofGeo = new THREE.ExtrudeGeometry(roofSh, { depth: 1.08, bevelEnabled: false }); roofGeo.translate(0, 1, -0.54);
+    const winGeo = new THREE.BoxGeometry(1.02, 0.2, 0.55); winGeo.translate(0, 0.55, 0);
+    const chimGeo = new THREE.BoxGeometry(1, 1, 1); chimGeo.translate(0, 0.5, 0);
+    const HOUSE = [0xa8352b, 0xe8dcc2, 0xd6a03e, 0x5a7ea6, 0xf1eee6, 0x789a68, 0x8a5a3c], ROOF = win ? [0xeef3f6, 0xe2e9ee] : [0x3b3e44, 0x6a2e23, 0x4b5058, 0x2f4a3a];
+    const mHouse = new THREE.MeshLambertMaterial({ color: 0xffffff }), mRoof = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), mChim = new THREE.MeshLambertMaterial({ color: 0x6d5a4e });
+    const mWin = new THREE.MeshBasicMaterial({ color: this.night || this.dusk ? 0xffd27a : 0x2b3440 });
     const logGeo = new THREE.CylinderGeometry(0.22, 0.26, 4, 8); logGeo.rotateZ(Math.PI / 2); logGeo.translate(0, 0.22, 0);
     const mTrunk = new THREE.MeshLambertMaterial({ color: 0x5a3f2a }), mCone = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const mCap = new THREE.MeshLambertMaterial({ color: 0xf4f7fa }), mBirch = new THREE.MeshLambertMaterial({ map: texBirch() }), mLeaf = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
@@ -319,6 +338,7 @@ export class World3D {
     const pick = (L, x) => new THREE.Color(L[Math.floor(x * L.length) % L.length]);
     const gMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: win ? texSnow() : texGrass() }), tMat = new THREE.MeshLambertMaterial({ color: trailCol, map: texDirt() });
     const c0 = new THREE.Color(groundCol[0]), c1 = new THREE.Color(groundCol[1]);
+    const cF0 = new THREE.Color(win ? 0xe9eef2 : 0x3d6630), cF1 = new THREE.Color(win ? 0xd6dee5 : 0x31562a), cP0 = new THREE.Color(win ? 0xb9bfc4 : 0x8d8b7e), cP1 = new THREE.Color(win ? 0xd9dfe4 : 0x77786e), cV0 = new THREE.Color(win ? 0xf4f7fa : 0x6a9a48), cV1 = new THREE.Color(win ? 0xe6ecf0 : 0x5e8e40), cT = new THREE.Color();
     for (let a = 0; a < P.n - 1; a += CH) {
       const b = Math.min(P.n - 1, a + CH), grp = new THREE.Group();
       // sol
@@ -327,9 +347,9 @@ export class World3D {
         const h = P.h[i], nx = Math.cos(h), nzv = -Math.sin(h);
         LAT.forEach((l, j) => {
           const far = Math.abs(l);
-          const y = P.y[i] - 0.05 + (far > EDGE ? (nz(i, j) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 + (far > 30 ? Math.sin(i * 0.02 + j) * far * 0.18 : 0) : 0);
+          const y = P.y[i] - 0.05 + (far > EDGE ? ((nz(i, j) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * flatK(i) + (far > 30 ? Math.sin(i * 0.02 + j) * far * 0.18 : 0)) : 0);
           pos.push(P.x[i] + nx * l, y, P.z[i] + nzv * l); uv.push((P.x[i] + nx * l) / 6, (P.z[i] + nzv * l) / 6);
-          const c = (nz(i * 3, j) > 0 ? c0 : c1); col.push(c.r, c.g, c.b);
+          const alt = nz(i * 3, j) > 0, c = cT.copy(alt ? cF0 : cF1).multiplyScalar(ZF[i]).add((alt ? cP0 : cP1).clone().multiplyScalar(ZP[i])).add((alt ? cV0 : cV1).clone().multiplyScalar(ZV[i])); col.push(c.r, c.g, c.b);
         });
         for (const l of [-HW, HW]) { tpos.push(P.x[i] + nx * l, P.y[i] + 0.02, P.z[i] + nzv * l); tuv.push(l / 3, i * STEP / 3); }
         if (i < b) {
@@ -343,30 +363,49 @@ export class World3D {
       const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tpos, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(tuv, 2)); tg.setIndex(tidx); tg.computeVertexNormals();
       const trail = new THREE.Mesh(tg, tMat); trail.userData.ground = true; trail.material.side = THREE.DoubleSide; grp.add(trail);
       // arbres et petits décors
-      const firs = [], birches = [], firC = [], leafC = [], rocks = [], rockC = [], bushes = [], bushC = [], grass = [], grassC = [], flowers = [], flowC = [], logs = [];
+      const firs = [], birches = [], firC = [], leafC = [], rocks = [], rockC = [], bushes = [], bushC = [], grass = [], grassC = [], flowers = [], flowC = [], logs = [], houses = [], houseC = [], roofC = [], chims = [];
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-      const groundY = (i, lat) => { const far = Math.abs(lat); const jj = LAT.findIndex(l => l >= lat); return P.y[i] - 0.1 + (far > EDGE ? (nz(i, Math.max(0, jj)) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * 0.85 : 0); };
+      const groundY = (i, lat) => { const far = Math.abs(lat); const jj = LAT.findIndex(l => l >= lat); return P.y[i] - 0.1 + (far > EDGE ? (nz(i, Math.max(0, jj)) * 0.6 + 0.8) * Math.min(far, 60) * 0.12 * 0.85 * flatK(i) : 0); };
       const place = (arr, i, lat, jit, s2, sy, rot) => { const h = P.h[i]; v.set(P.x[i] + Math.cos(h) * lat + (r() - 0.5) * jit, groundY(i, lat), P.z[i] - Math.sin(h) * lat + (r() - 0.5) * jit); q.setFromAxisAngle(UP, rot == null ? r() * 6.28 : rot); sc.set(s2, sy, s2); m4.compose(v, q, sc); arr.push(m4.clone()); };
       const minLat = this.course.cat === 'route' ? 6 : 4.6;
       for (let i = a; i < b; i += 1) {
-        for (let s = 0; s < 3; s++) {
-          if (r() > (hq ? 0.82 : 0.75)) continue;
-          const side = r() < 0.5 ? -1 : 1, lat = side * (minLat + Math.pow(r(), 1.6) * 45); // pas trop près du sentier : la caméra voit mieux dans les courbes
-          const s2 = 0.7 + r() * 0.9, birch = r() >= 0.78;
+        const zf = ZF[i], zp = ZP[i], zv = ZV[i];
+        // forêt dense : plus d'arbres, plus près du sentier ; plateau : quelques arbres rabougris ; village : arbres seulement au loin
+        const tries = 3 + Math.round((hq ? 5 : 3) * zf), pT = zv > 0.5 ? 0.3 : (0.2 + 0.72 * zf) * (1 - 0.88 * zp);
+        for (let s = 0; s < tries; s++) {
+          if (r() > pT) continue;
+          const side = r() < 0.5 ? -1 : 1, lat = side * (zv > 0.5 ? 26 + r() * 25 : zp > 0.5 ? minLat + 6 + r() * 40 : minLat + 0.2 + Math.pow(r(), 1.8) * 38); // pas trop près du sentier : la caméra voit mieux dans les courbes
+          const s2 = zp > 0.5 ? 0.5 + r() * 0.45 : 0.7 + r() * 0.95, birch = r() >= (zf > 0.5 ? 0.84 : 0.7);
           place(birch ? birches : firs, i, lat, 3, s2, s2 * (0.85 + r() * 0.5));
-          (birch ? leafC : firC).push(pick(birch ? LEAF : FIR, r()).multiplyScalar(0.85 + r() * 0.3));
+          (birch ? leafC : firC).push(pick(birch ? LEAF : FIR, r()).multiplyScalar((0.85 + r() * 0.3) * (1 - 0.12 * zf)));
+        }
+        // plateau rocheux : gros blocs, dalles plates et affleurements (même en qualité basse)
+        if (zp > 0.25) for (let k2 = 0; k2 < (hq ? 3 : 1); k2++) {
+          if (r() > 0.75 * zp) continue;
+          const side = r() < 0.5 ? -1 : 1, slab = r() < 0.3, k = slab ? 1.8 + r() * 3 : 0.5 + Math.pow(r(), 1.6) * 4.5;
+          place(rocks, i, side * (HW + 0.62 * k + 0.4 + Math.pow(r(), 1.3) * 30), 2, k, slab ? 0.22 + r() * 0.2 : k * (0.35 + r() * 0.45));
+          rockC.push(pick(ROCK, r()).multiplyScalar(0.8 + r() * 0.35));
+        }
+        // village : maisons de bois de chaque côté, face au sentier
+        if (zv > 0.85 && i % 5 === 0) for (const side of [-1, 1]) {
+          if (r() > 0.86) continue;
+          const lat = side * (8.5 + r() * 5), hw = 5 + r() * 2, hl = 6 + r() * 3, hh = 2.6 + r() * 1.1, h = P.h[i];
+          v.set(P.x[i] + Math.cos(h) * lat, groundY(i, lat), P.z[i] - Math.sin(h) * lat); q.setFromAxisAngle(UP, h + (r() < 0.2 ? Math.PI / 2 : 0)); sc.set(hw, hh, hl); m4.compose(v, q, sc);
+          houses.push(m4.clone()); houseC.push(pick(HOUSE, r())); roofC.push(pick(ROOF, r()));
+          if (r() < 0.45) { const cv = v.clone(); cv.y += hh * 1.18; cv.x += Math.sin(h) * hl * 0.22; cv.z += Math.cos(h) * hl * 0.22; sc.set(0.5, 1, 0.5); m4.compose(cv, q, sc); chims.push(m4.clone()); }
         }
         if (!hq) continue;
         // roches au bord du sentier et dans le sous-bois
-        if (r() < 0.35) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 0.8 + r() * 7), k = 0.4 + Math.pow(r(), 2) * 1.8; place(rocks, i, lat, 1.5, k, k * (0.5 + r() * 0.5)); rockC.push(pick(ROCK, r()).multiplyScalar(0.85 + r() * 0.3)); }
-        if (r() < 0.5) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 1.2 + r() * 12), k = 0.6 + r() * 1.1; place(bushes, i, lat, 2, k, k * (0.7 + r() * 0.4)); bushC.push(pick(BUSH, r()).multiplyScalar(0.85 + r() * 0.3)); }
-        if (!win) for (let g2 = 0; g2 < 4; g2++) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 0.3 + r() * 6), k = 0.8 + r() * 0.9; place(grass, i, lat, 1, k, k * (0.8 + r() * 0.8)); grassC.push(pick(GRASS, r())); }
+        if (zv < 0.5 && r() < 0.35) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 0.8 + r() * 7), k = 0.4 + Math.pow(r(), 2) * 1.8; place(rocks, i, lat, 1.5, k, k * (0.5 + r() * 0.5)); rockC.push(pick(ROCK, r()).multiplyScalar(0.85 + r() * 0.3)); }
+        if (r() < 0.25 + 0.4 * zf) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 1.2 + r() * 12), k = 0.6 + r() * 1.1; place(bushes, i, lat, 2, k, k * (0.7 + r() * 0.4)); bushC.push(pick(BUSH, r()).multiplyScalar(0.85 + r() * 0.3)); }
+        if (!win) for (let g2 = 0; g2 < 4 - 3 * zp - 2.5 * zv; g2++) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 0.3 + r() * 6), k = 0.8 + r() * 0.9; place(grass, i, lat, 1, k, k * (0.8 + r() * 0.8)); grassC.push(pick(GRASS, r())); }
         if (!win && r() < 0.45) { const side = r() < 0.5 ? -1 : 1, lat = side * (HW + 0.4 + r() * 4); for (let f = 0; f < 3; f++) { place(flowers, i, lat, 1.4, 1, 1); flowC.push(pick(FLOW, r())); } }
-        if (r() < 0.025) { const side = r() < 0.5 ? -1 : 1; place(logs, i, side * (HW + 3 + r() * 10), 2, 0.8 + r() * 0.5, 1); }
+        if (r() < 0.025 + 0.03 * zf) { const side = r() < 0.5 ? -1 : 1; place(logs, i, side * (HW + 3 + r() * 10), 2, 0.8 + r() * 0.5, 1); }
       }
       const inst = (geo, mtl, arr, cols, sway) => { if (!arr.length) return; const im = new THREE.InstancedMesh(geo, mtl, arr.length); arr.forEach((m, k) => { im.setMatrixAt(k, m); if (cols) im.setColorAt(k, cols[k]); }); im.computeBoundingSphere(); if (sway) im.userData.sway = sway; grp.add(im); };
       inst(trunkGeo, mTrunk, firs, null, 0.25); tierGeo.forEach((g, t) => inst(g, mCone, firs, firC.map(c => c.clone().multiplyScalar(1 + t * 0.07)), 0.25)); if (win) inst(capGeo, mCap, firs, null, 0.25);
       inst(birchGeo, mBirch, birches, null, 0.3); crownGeo.forEach((g, t) => inst(g, mLeaf, birches, leafC.map(c => c.clone().multiplyScalar(1 - t * 0.06)), 0.3));
+      inst(houseGeo, mHouse, houses, houseC); inst(roofGeo, mRoof, houses, roofC); inst(winGeo, mWin, houses); inst(chimGeo, mChim, chims);
       inst(rockGeo, mRock, rocks, rockC); inst(bushGeo, mBush, bushes, bushC, 2.5); inst(grassGeo, mGrass, grass, grassC, 14); inst(flowerGeo, mFlower, flowers, flowC, 12); inst(logGeo, mLog, logs);
       grp.userData.d0 = a * STEP; grp.userData.d1 = b * STEP;
       W.add(grp); this.chunks.push(grp);
