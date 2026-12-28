@@ -413,6 +413,7 @@ const LOOPC = new Map();
 function loopOn() { return settings.loop3d === true; } // par défaut : vrai sentier (clairière, forêt, plateaux) ; le circuit en tours reste au choix dans les Réglages
 // les cartes de circuit : longueur visée d'un tour, et combien de montées s'enchaînent sans redescendre
 const MAPV = {
+  foret: { nm: '🌲 Forêt profonde', lap: 3500, steps: [1, 3], blocks: [2, 3] },
   sable: { nm: '🏜 Dunes du désert', lap: 4000, steps: [1, 3], blocks: [2, 3] },
   polaire: { nm: '🌌 Nuit polaire', lap: 2500, steps: [1, 2], blocks: [1, 3] },
   phare: { nm: '🗼 Île du phare', lap: 3000, steps: [1, 3], blocks: [2, 3] },
@@ -432,8 +433,8 @@ function trackCourse(c) {
   LOOPC.set(ck, L); return L;
 }
 function lapsTxt(c) { const q = c.D / 400, w = Math.floor(q + 1e-6), f = Math.round((q - w) * 4); return (f ? (w ? w + ' ' : '') + ['', '¼', '½', '¾'][f] : w) + ' tour' + (q > 1 ? 's' : '') + ' de piste'; }
-// Sentier exact dans un des trois décors : le relief suit le profil prévu, mètre par mètre (réglage « Décor », courses et séances)
-function trailScene(c) { const v = settings.trailV; return v && MAPV[v] && !MAPV[v].track && c.D >= 400 && c.cat !== 'piste' && artStyle() === 'peint' ? v : null; }
+// Sentier exact dans un des décors ; sans choix, les parcours nature passent dans la forêt et les parcours sur route en ville : le relief suit le profil prévu, mètre par mètre (réglage « Décor », courses et séances)
+function trailScene(c) { const v = MAPV[settings.trailV] && !MAPV[settings.trailV].track ? settings.trailV : c.cat !== 'route' ? 'foret' : null; return v && c.D >= 400 && c.cat !== 'piste' && artStyle() === 'peint' ? v : null; }
 function decorOptions(sel) { return `<option value="trail">🌲 Forêt ou ville, selon le parcours</option>${Object.entries(MAPV).filter(([, v]) => !v.track).map(([k, v]) => `<option value="t:${k}"${sel === k ? ' selected' : ''}>${v.nm}</option>`).join('')}`; }
 function mapPick(c) { const v = settings.mapV; if (v && MAPV[v]) return v; const ks = Object.keys(MAPV).filter(k => !MAPV[k].track); return ks[Race.hash('mv' + (c.key || c.name)) % ks.length]; }
 function loopCourse(c, vk) {
@@ -494,7 +495,7 @@ async function startRace(o) {
   else if (loopOn() && !['session', 'pacer'].includes(o.kind)) { // chaque circuit a sa propre lumière : la météo tirée au hasard ne s'applique pas ; une épreuve de nuit va à la nuit polaire
     const nt = !!(o.wx && o.wx.tod === 'night'); o.course = loopCourse(o.course, nt && !MAPV[settings.mapV] ? 'polaire' : undefined);
     if (o.course.loop && !o.course.track) o.wx = { sky: 'clear', tod: nt || o.course.mapV === 'polaire' ? 'night' : 'day' };
-  } else if (trailScene(o.course)) o.wx = { sky: 'clear', tod: settings.trailV === 'polaire' ? 'night' : 'day' };
+  } else if (trailScene(o.course) && trailScene(o.course) !== 'foret') o.wx = { sky: 'clear', tod: settings.trailV === 'polaire' ? 'night' : 'day' };
   const ghost = o.ghostOther ? o.ghostOther : o.ghostKey && ghosts[o.ghostKey] ? ghosts[o.ghostKey] : null;
   Object.assign(race, { active: true, state: 'count', o, course: o.course, cpus: o.cpus, ghost, t: 0, d: 0, v: 0, cd: 5, track: [], lastInc: -1, lastIncT: -99, setS: o.startKmh, paused: false, dplus: 0, apMode: o.kind === 'session' ? 'easy' : 'race', goal: o.kind === 'session' ? 'auto' : (settings.raceGoal || 'auto'), goalM: 1, goalT: -99, goalTxt: '', goalWarned: false, kickSaid: false, lastAuto: 0, manual: null, lastSentS: null, lastSendT: -99, walkWas: false, learned: 0, waterSaid: 0, cdSaid: null, kmSaid: null, posSaid: null, posT: 0, lastKmSaid: false, finalRank: null, climbSaid: null, komT: {}, briefTxt: null, groupT: 0, hrWas: false, sprBestOld: null, duelAhead: undefined, duelT: 0, nem: nemOf(o), lapSaid: null, nemSaid: false, nemPassed: false, nemAhead: undefined });
   if (o.wx && !o.wxDone) { o.wxDone = true; const f = wxFactor(o.wx); if (f !== 1) o.cpus.forEach((c, k) => { if (c.id !== 'pacer') c.v0 *= f * (1 + ((Race.hash(c.id + 'wx') % 7) - 3) / 1000); }); }
