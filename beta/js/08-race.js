@@ -55,6 +55,7 @@ async function openArena(course, runners, focus, mode, wx) {
   $('arena').classList.remove('hide'); document.body.classList.add('noscroll');
   for (const k of ['aInfo', 'aPos', 'aBoard']) if ($(k)) $(k).innerHTML = ''; // rien de la séance précédente
   if (arena.world) arena.world.dispose();
+  if (!wx && mode === 'workout' && ambKey() === 'auto') wx = wxPick(); // séance « au hasard » : le tirage se fait ici
   arena.world = new World3D($('arenaView'), { ...(wx ? { wx } : {}), loop: !!course.loop, track: !!course.track, ...(course.loop && !course.track ? { scene: course.mapV } : course.scene ? { scene: course.scene } : {}), bike: !!course.bike, hq: gfxLevel() !== 'basse', fx: gfxLevel(), style: artStyle() });
   arena.world.camMode = settings.cam || 0;
   $('aCam').onclick = () => { settings.cam = ((settings.cam || 0) + 1) % 3; saveSettings(); if (arena.world) arena.world.camMode = settings.cam; toast(['Caméra : derrière toi', 'Caméra : vue large', 'Caméra : par-dessus l\'épaule'][settings.cam], 1500); };
@@ -491,10 +492,7 @@ async function startRace(o) {
   if (!ctl.ready) return toast('Jumelle d\'abord le tapis (ou lance le mode démo).');
   if (run.w || race.active) return toast('Une séance est déjà en cours.');
   if (o.course && o.course.cat === 'piste') o.course = trackCourse(o.course); // course sur piste : toujours au stade
-  else if (loopOn() && !['session', 'pacer'].includes(o.kind)) { // chaque circuit a sa propre lumière : la météo tirée au hasard ne s'applique pas ; une épreuve de nuit va à la nuit polaire
-    const nt = !!(o.wx && o.wx.tod === 'night'); o.course = loopCourse(o.course, nt && !MAPV[settings.mapV] ? 'polaire' : undefined);
-    if (o.course.loop && !o.course.track) o.wx = { sky: 'clear', tod: nt || o.course.mapV === 'polaire' ? 'night' : 'day' };
-  } else if (trailScene(o.course) && trailScene(o.course) !== 'foret') o.wx = { sky: 'clear', tod: settings.trailV === 'polaire' ? 'night' : 'day' };
+  else if (loopOn() && !['session', 'pacer'].includes(o.kind)) o.course = loopCourse(o.course); // toutes les cartes acceptent toutes les météos (world-weather.js)
   const ghost = o.ghostOther ? o.ghostOther : o.ghostKey && ghosts[o.ghostKey] ? ghosts[o.ghostKey] : null;
   Object.assign(race, { active: true, state: 'count', o, course: o.course, cpus: o.cpus, ghost, t: 0, d: 0, v: 0, cd: 5, track: [], lastInc: -1, lastIncT: -99, setS: o.startKmh, paused: false, dplus: 0, apMode: o.kind === 'session' ? 'easy' : 'race', goal: o.kind === 'session' ? 'auto' : (settings.raceGoal || 'auto'), goalM: 1, goalT: -99, goalTxt: '', goalWarned: false, kickSaid: false, lastAuto: 0, manual: null, lastSentS: null, lastSendT: -99, walkWas: false, learned: 0, waterSaid: 0, cdSaid: null, kmSaid: null, posSaid: null, posT: 0, lastKmSaid: false, finalRank: null, climbSaid: null, komT: {}, briefTxt: null, groupT: 0, hrWas: false, sprBestOld: null, duelAhead: undefined, duelT: 0, nem: nemOf(o), lapSaid: null, nemSaid: false, nemPassed: false, nemAhead: undefined });
   if (o.wx && !o.wxDone) { o.wxDone = true; const f = wxFactor(o.wx); if (f !== 1) o.cpus.forEach((c, k) => { if (c.id !== 'pacer') c.v0 *= f * (1 + ((Race.hash(c.id + 'wx') % 7) - 3) / 1000); }); }
@@ -952,7 +950,7 @@ function startFreeRace() {
   if (!cpus.length) return toast('Aucun coureur dans cette plage : choisis un autre peloton.');
   const elim = $('frFmt') && $('frFmt').value === 'elim';
   const gv = $('frGhostP') ? $('frGhostP').value : '', gp = gv === '__last' ? safe2(() => { const g = lastGhost(r.name + (cutKm ? ' (' + cutKm + ' premiers km)' : '')); return g ? { name: g.who, g } : null; }) || null : gv ? safe2(() => otherGhosts(course.key).find(x => x.id === gv)) : null;
-  const wv = $('frWx') ? $('frWx').value : 'rand', wx = wv === 'rand' ? wxPick() : wv === 'now' ? null : { sky: wv.split(':')[0], tod: wv.split(':')[1] };
+  const wv = $('frWx') ? $('frWx').value : 'rand', wx = wv === 'rand' ? wxPick() : wv === 'now' ? { sky: 'clear', tod: (h => h < 5 || h >= 21 ? 'night' : h < 8 ? 'dawn' : h < 17 ? 'day' : 'sunset')(new Date().getHours()), fix: true } : { sky: wv.split(':')[0], tod: wv.split(':')[1], fix: true };
   startRace({ kind: 'free', elim, wx, title: (elim ? 'Élimination · ' : '') + r.name + (cutKm ? ' (' + cutKm + ' premiers km)' : ''), course, cpus, ghostOther: gp ? { ...gp.g, who: gp.name } : null, ghostKey: $('frGhost').checked || gp ? course.key : null, startKmh: clampS(settings.p.race) });
 }
 /* ---------- Course de la semaine : même parcours et même peloton pour toute la semaine ---------- */

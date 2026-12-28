@@ -33,7 +33,7 @@ function hzTick(dt) {
   if (na === a) return;
   run.hzAdj = na; run.spdT = performance.now(); HZS.hiT = 0; HZS.loT = 0;
   log('pouls cible : ' + Math.round(HZS.ema) + ' bpm (zone ' + lo + '–' + hi + ') → ' + (na > 0 ? '+' : '') + na + ' km/h');
-  queue.push(() => setTarget(segSpeed(curSeg()), null));
+  queue.push(() => curSeg() && setTarget(segSpeed(curSeg()), null));
   if (Date.now() - HZS.said > 60000) { HZS.said = Date.now(); safe(() => Voice.ok() && Voice.say(step < 0 ? 'Pouls au-dessus de ta zone : on ralentit un peu.' : 'Pouls sous ta zone : on accélère un peu.')); }
 }
 function hzSheet() {
@@ -61,7 +61,7 @@ function hzStart(say) {
   if (say) { toast(`❤ Pouls cible : ${R.lo} à ${R.hi} bpm. ${HR.dev ? '' : 'Jumelle ta ceinture cardio pour qu\'il agisse.'}`, 5000); safe(() => Voice.ok() && Voice.say('Pouls cible activé.')); }
   render();
 }
-function hzStop() { const had = run.hzAdj; run.hz = null; run.hzAdj = 0; if (had && run.w) { run.spdT = performance.now(); queue.push(() => setTarget(segSpeed(curSeg()), null)); } toast('Pouls cible coupé : retour aux vitesses prévues.'); render(); }
+function hzStop() { const had = run.hzAdj; run.hz = null; run.hzAdj = 0; if (had && run.w) { run.spdT = performance.now(); queue.push(() => curSeg() && setTarget(segSpeed(curSeg()), null)); } toast('Pouls cible coupé : retour aux vitesses prévues.'); render(); }
 
 /* ---------- Fantôme en séance : ta dernière fois sur la même séance ---------- */
 function ghostFor(w) {
@@ -272,11 +272,13 @@ function atkBtn() {
 })();
 
 /* ---------- Ambiance 3D au choix ---------- */
-const AMB = { auto: ['🎲', 'Au hasard (météo de la course)'], jour: ['☀️', 'Grand soleil'], coucher: ['🌇', 'Coucher de soleil'], nuit: ['🔦', 'Nuit, lampe frontale'], pluie: ['🌧', 'Pluie'], brouillard: ['🌫', 'Brouillard'], neige: ['❄️', 'Neige'] };
-const AMB_WX = { jour: { sky: 'clear', tod: 'day' }, coucher: { sky: 'clear', tod: 'sunset' }, nuit: { sky: 'clear', tod: 'night' }, pluie: { sky: 'rain', tod: 'day' }, brouillard: { sky: 'fog', tod: 'dawn' }, neige: { sky: 'snow', tod: 'day' } };
-(function () { extend('openArena', 'ambiance 3D choisie dans les réglages', function (o0, course, runners, focus, mode, wx) { const a = settings.amb; return o0(course, runners, focus, mode, a && AMB_WX[a] ? { ...AMB_WX[a] } : wx); }); })();
-function ambSelectHTML(id) { return `<select id="${id}">${Object.entries(AMB).map(([k, [i, n]]) => `<option value="${k}" ${(settings.amb || 'auto') === k ? 'selected' : ''}>${i} ${n}</option>`).join('')}</select>`; }
-function ambBind(id) { const s = $(id); if (s) s.onchange = e => { settings.amb = e.target.value; saveSettings(); document.querySelectorAll('.ambSel').forEach(x => { if (x !== e.target) x.value = settings.amb; }); toast('Ambiance des courses et séances 3D : ' + AMB[settings.amb][1] + '.'); }; }
+// « auto » : la météo de la course ; « carte » : la lumière d'origine de la carte ; sinon ciel:heure (anciens choix encore reconnus)
+const AMB_OLD = { jour: 'clear:day', coucher: 'clear:sunset', nuit: 'clear:night', pluie: 'rain:day', brouillard: 'fog:dawn', neige: 'snow:day' };
+const ambKey = () => { const a = AMB_OLD[settings.amb] || settings.amb || 'auto', [s, t] = a.split(':'); return a === 'carte' || (WX_SKY[s] && WX_TOD[t]) ? a : 'auto'; };
+const ambName = k => k === 'auto' ? 'Au hasard (météo de la course)' : k === 'carte' ? 'La lumière de la carte' : WX_SKY[k.split(':')[0]][1] + ' · ' + WX_TOD[k.split(':')[1]][1];
+(function () { extend('openArena', 'ambiance 3D choisie dans les réglages', function (o0, course, runners, focus, mode, wx) { const a = ambKey(); return o0(course, runners, focus, mode, a === 'auto' || (wx && wx.fix) ? wx : a === 'carte' ? null : { sky: a.split(':')[0], tod: a.split(':')[1] }); }); })(); // une météo choisie pour la course passe avant
+function ambSelectHTML(id) { const c = ambKey(), op = (v, t) => `<option value="${v}" ${c === v ? 'selected' : ''}>${t}</option>`; return `<select id="${id}">${op('auto', '🎲 ' + ambName('auto'))}${op('carte', '🗺 ' + ambName('carte'))}${Object.entries(WX_SKY).map(([k, [ic, l]]) => `<optgroup label="${ic} ${l}">${Object.entries(WX_TOD).map(([t, [i2, l2]]) => op(k + ':' + t, `${ic} ${l} · ${i2} ${l2}`)).join('')}</optgroup>`).join('')}</select>`; }
+function ambBind(id) { const s = $(id); if (s) s.onchange = e => { settings.amb = e.target.value; saveSettings(); document.querySelectorAll('.ambSel').forEach(x => { if (x !== e.target) x.value = settings.amb; }); toast('Ambiance des courses et séances 3D : ' + ambName(ambKey()) + '.'); }; }
 // qualité de la 3D : choix du réglage, sinon haute sur ordinateur et moyenne sur tablette ou téléphone
 function gfxLevel() {
   const g = settings.gfx === 'simple' ? 'basse' : settings.gfx;
@@ -285,7 +287,7 @@ function gfxLevel() {
 }
 (function () {
   const lp = $('sLoop'); const card = lp && lp.closest('.card');
-  if (card && !$('sAmb')) { card.insertAdjacentHTML('afterend', `<div class="card" style="font-size:14px"><b>🌤 Ambiance 3D</b><div class="stats" style="margin:4px 0 8px">Pour les courses et les séances en 3D. « Au hasard » garde la météo propre à chaque course.</div>${ambSelectHTML('sAmb')}<div style="margin-top:10px"><b>🎬 Qualité de l'image</b><div class="stats" style="margin:2px 0 6px">Haute : halo des lumières, ombres douces dans les recoins, flou du lointain, relief. Moyenne : sans les ombres des recoins. Basse : rendu direct, sans ombres ni petits décors. L'app baisse d'elle-même si l'image saccade.</div><select id="sGfx" onchange="settings.gfx=this.value;saveSettings()">${[['auto', 'Automatique'], ['haute', 'Haute'], ['moyenne', 'Moyenne'], ['basse', 'Basse']].map(([v, l]) => `<option value="${v}" ${(settings.gfx === 'simple' ? 'basse' : settings.gfx || 'auto') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>`); $('sAmb').classList.add('ambSel'); ambBind('sAmb'); }
+  if (card && !$('sAmb')) { card.insertAdjacentHTML('afterend', `<div class="card" style="font-size:14px"><b>🌤 Ambiance 3D</b><div class="stats" style="margin:4px 0 8px">Pour les courses et les séances en 3D. Toutes les cartes acceptent toutes les météos. « Au hasard » garde la météo propre à chaque course.</div>${ambSelectHTML('sAmb')}<div style="margin-top:10px"><b>🎬 Qualité de l'image</b><div class="stats" style="margin:2px 0 6px">Haute : halo des lumières, ombres douces dans les recoins, flou du lointain, relief. Moyenne : sans les ombres des recoins. Basse : rendu direct, sans ombres ni petits décors. L'app baisse d'elle-même si l'image saccade.</div><select id="sGfx" onchange="settings.gfx=this.value;saveSettings()">${[['auto', 'Automatique'], ['haute', 'Haute'], ['moyenne', 'Moyenne'], ['basse', 'Basse']].map(([v, l]) => `<option value="${v}" ${(settings.gfx === 'simple' ? 'basse' : settings.gfx || 'auto') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>`); $('sAmb').classList.add('ambSel'); ambBind('sAmb'); }
   extend('renderRaces', "choix de l'ambiance en haut de l'onglet Courses", function (r0) {
     const r = r0();
     safe(() => { const t = $('t-race'); if (!t || $('rAmb')) return; t.insertAdjacentHTML('afterbegin', `<div class="card" style="display:flex;gap:10px;align-items:center;font-size:14px;margin-bottom:10px"><span style="flex:none">🌤 Ambiance</span>${ambSelectHTML('rAmb')}</div>`); $('rAmb').classList.add('ambSel'); ambBind('rAmb'); });

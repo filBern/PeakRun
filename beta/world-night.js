@@ -19,6 +19,8 @@ const NK = { value: 0 }; // teinte de nuit des nuages et des montagnes, dans le 
 const N = { // nuit claire : on doit toujours bien voir le chemin
   road: { top: 0x182058, bot: 0x5d5aa8, fog: 0x434a94, glow: 0xa9b8ff, sun: [0xaebfff, 1.25], hemi: [0x7480d8, 0x3a3468, 1.35] },
   mead: { top: 0x182058, bot: 0x5a5fae, fog: 0x4a56a0, glow: 0xa9b8ff, sun: [0xaebfff, 1.35], hemi: [0x7888dc, 0x34406c, 1.4] },
+  sable: { top: 0x141c54, bot: 0x6a5c9c, fog: 0x54508c, glow: 0xbcc4ff, sun: [0xb0c0ff, 1.25], hemi: [0x7480d8, 0x4c3c6c, 1.1] },
+  phare: { top: 0x12225c, bot: 0x4a78b4, fog: 0x40669c, glow: 0xbfd6ff, sun: [0xb4c8ff, 1.45], hemi: [0x7090dc, 0x34486c, 1.3] },
   wood: { top: 0x12285c, bot: 0x3f7ab2, fog: 0x2f6aa0, glow: 0xbfe0ff, sun: [0xb4d4ff, 1.7], hemi: [0x5a92d0, 0x26306c, 1.25] }
 };
 const mixPal = (a, b, t) => { const c = k => hex(a[k]).lerp(hex(b[k]), t); return { top: c('top'), bot: c('bot'), fog: c('fog'), glow: c('glow'), sunC: hex(a.sun[0]).lerp(hex(b.sun[0]), t), sunI: mix(a.sun[1], b.sun[1], t), hS: hex(a.hemi[0]).lerp(hex(b.hemi[0]), t), hG: hex(a.hemi[1]).lerp(hex(b.hemi[1]), t), hI: mix(a.hemi[2], b.hemi[2], t) }; };
@@ -41,12 +43,12 @@ export function setupNight(W, { lights = [], bulbs = [], wires = [] }) {
 }
 export function applyNight(W, dt, d) {
   const Q = W.nightKit; if (!Q) return; Q.t += dt; const k = W.nk || 0, a = W.nkA || 0, S = W.scene, U = W.skyU, wood = W.evening ? W.mist || 0 : 0;
-  if (!W.evening) { // route : on repart des valeurs du couchant ; en forêt, applyMood vient de les remettre
+  if (!W.evening && !W.scn) { // route : on repart des valeurs du couchant ; en forêt, applyMood vient de les remettre
     const B = Q.base || (Q.base = { top: U.top.value.clone(), bot: U.bot.value.clone(), glow: U.glow.value.clone(), gk: U.gk.value, fog: S.fog.color.clone(), sun: W.sun.color.clone(), si: W.sun.intensity, hs: W.hemiL.color.clone(), hg: W.hemiL.groundColor.clone(), hi: W.hemiL.intensity, el: 0.15 });
     U.top.value.copy(B.top); U.bot.value.copy(B.bot); U.glow.value.copy(B.glow); U.gk.value = B.gk; S.fog.color.copy(B.fog); W.sun.color.copy(B.sun); W.sun.intensity = B.si; W.hemiL.color.copy(B.hs); W.hemiL.groundColor.copy(B.hg); W.hemiL.intensity = B.hi; W.sunEl = B.el;
   }
   if (a > 0 && k < 1) { const t = a * (1 - k) * (1 - 0.5 * wood); U.top.value.lerp(hex(0x6a4a90), t * 0.7); U.bot.value.lerp(hex(0xe8785e), t * 0.6); S.fog.color.lerp(hex(0xc87872), t * 0.45); W.sun.color.lerp(hex(0xff9860), t * 0.6); W.hemiL.intensity *= 1 - 0.15 * t; } // crépuscule
-  const p = W.evening ? mixPal(N.mead, N.wood, wood) : mixPal(N.road, N.road, 0);
+  const p = W.evening ? mixPal(N.mead, N.wood, wood) : mixPal(N[W.scn] || N.road, N[W.scn] || N.road, 0);
   U.top.value.lerp(p.top, k); U.bot.value.lerp(p.bot, k); U.glow.value.lerp(p.glow, k); U.gk.value = mix(U.gk.value, 0.55 + 0.25 * wood, k); S.fog.color.copy(S.fog.color.lerp(p.fog, k)); if (S.background && S.background.isColor) S.background.copy(S.fog.color);
   W.sun.color.lerp(p.sunC, k); W.sun.intensity = mix(W.sun.intensity, p.sunI, k) * (1 - 0.75 * Math.exp(-Math.pow((k - 0.45) / 0.16, 2))); W.hemiL.color.lerp(p.hS, k); W.hemiL.groundColor.lerp(p.hG, k); W.hemiL.intensity = mix(W.hemiL.intensity, p.hI, k);
   const el0 = W.sunEl || 0.15; W.sunEl = k < 0.45 ? mix(el0, 0.02, smooth(0, 0.45, Math.max(k, a * 0.18))) : mix(0.02, 0.33, smooth(0.45, 1, k)); // le soleil se couche, puis la lune prend sa place
@@ -57,6 +59,6 @@ export function applyNight(W, dt, d) {
   const g = smooth(0.15, 0.7, k), fl = 0.95 + 0.05 * Math.sin(Q.t * 7) * Math.sin(Q.t * 3.1); for (const [o, i] of [[Q.halo, 0.85 * fl], [Q.pool, 0.5 * fl], [Q.bulbH, 0.6]]) if (o) { o.visible = g > 0.01; o.material.opacity = Math.min(1, i * g * (W.post ? 1 : 1.9)); } if (Q.bulb) { Q.bulb.visible = g > 0.15; Q.wire.visible = Q.bulb.visible; }
   if (W.faceMat) W.faceMat.emissiveIntensity = 1.15 * g; if (W.sprigMat) W.sprigMat.emissiveIntensity = 0.26 * smooth(0.4, 1, k);
   if (Q.fire) { const F = Q.fire, on = smooth(0.4, 0.9, k); F.o.visible = on > 0.02; if (F.o.visible) { const P = F.o.geometry.attributes.position, C = F.o.geometry.attributes.color, c = W.camera.position, y0 = W.at(d + 8).y; F.L.forEach(([x, y, z, h, s], i) => { const X = x + Math.sin(Q.t * 0.35 * s + h) * 1.6, Z = z + Math.cos(Q.t * 0.3 * s + h * 2) * 1.6, w = (u, b) => b - 22 + (((u - b + 22) % 44) + 44) % 44, px = w(X, c.x), pz = w(Z, c.z), near = smooth(2.5, 6, Math.hypot(px - c.x, pz - c.z)), b = Math.pow(Math.max(0, Math.sin(Q.t * s + h * 3)), 2) * on * near; P.setXYZ(i, px, y0 + 0.35 + y * y * 3.4 + Math.sin(Q.t * 0.8 + h) * 0.2, pz); C.setXYZ(i, 1.5 * b, 1.25 * b, 0.42 * b); }); P.needsUpdate = C.needsUpdate = true; } }
-  if (W.lamp) W.lamp.intensity = 15 * smooth(0.3, 0.8, k); S.environmentIntensity = mix(0.45, 0.13, k); W.renderer.toneMappingExposure = 1 + 0.12 * k;
+  if (W.sceneKit && W.sceneKit.seaM) W.sceneKit.seaM.color.lerp(hex(0x2c5490), k); if (W.lamp) W.lamp.intensity = (W.trackLane ? 0 : 15) * smooth(0.3, 0.8, k); S.environmentIntensity = mix(0.45, 0.13, k); W.renderer.toneMappingExposure = 1 + 0.12 * k;
   if (W.post) { const u = W.post.cine.mat.uniforms; u.uDof.value = (W.post.dof0 ??= u.uDof.value) * (1 - 0.88 * k); u.uTeal.value.copy(hex(0x2fb4c4)).lerp(hex(0x2358a0), k); u.uGold.value.copy(hex(0xffc25a)).lerp(hex(0x9cc4f4), k); W.post.bloom.strength = mix(0.32, 0.5, k); }
 }

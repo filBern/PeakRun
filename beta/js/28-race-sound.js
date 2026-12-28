@@ -22,10 +22,10 @@ function rsBurst(t, type, freq, q, dur, vol, attack = 0.004) { // un petit bruit
   const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(f); f.connect(g); g.connect(RS.master); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
 }
-function rsSurface() { const c = race.course || {}; if (c.cat === 'route' || c.track) return 'asphalt'; return arena.world && arena.world.winter ? 'snow' : 'gravel'; }
+function rsSurface() { const c = race.course || {}; if ((c.cat === 'route' || c.track) && !(arena.world && arena.world.snowy)) return 'asphalt'; return arena.world && (arena.world.winter || arena.world.snowy) ? 'snow' : 'gravel'; }
 function rsStart() {
   const C = rsCtx(); if (!C) return;
-  if (!RS.nodes) RS.nodes = { crowd: rsLoop('bandpass', 900, 0.5), wind: rsLoop('lowpass', 380, 0.5) };
+  if (!RS.nodes) RS.nodes = { crowd: rsLoop('bandpass', 900, 0.5), wind: rsLoop('lowpass', 380, 0.5), rain: rsLoop('bandpass', 3200, 0.35) };
   RS.on = true; RS.next = C.currentTime + 0.3; RS.breathNext = C.currentTime + 0.8;
   clearInterval(RS.timer); RS.timer = setInterval(rsTick, 60);
 }
@@ -57,6 +57,7 @@ function rsTick() {
   const cg = Math.max(0, 1 - near / 70) * (race.state === 'done' ? 1.3 : 1) * 0.16;
   RS.nodes.crowd.g.gain.setTargetAtTime(cg, now, 0.5);
   if (cg > 0.05 && Math.random() < 0.04) { rsBurst(now, 'bandpass', 1800 + Math.random() * 900, 3, 0.5, cg * 0.9, 0.05); } // un « allez ! » dans la foule
+  { const w = arena.world, wx = w && (w.wxR || w.wx); RS.nodes.rain.g.gain.setTargetAtTime(wx && wx.sky === 'rain' ? 0.055 + 0.012 * Math.sin(now * 0.7) : 0, now, 0.8); } // pluie
   // vent : plus fort en hauteur et avec la vitesse
   let alt = 0; safe(() => { alt = Race.elevAt(c, Math.min(d, c.D - 1)); });
   const wg = (0.012 + Math.min(0.06, Math.max(0, alt) / 900 * 0.06) + (race.v || 0) / 18 * 0.025) * (0.75 + 0.25 * Math.sin(now * 0.4));

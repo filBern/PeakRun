@@ -53,7 +53,7 @@ export function trackPath(n) {
 }
 
 export function buildTrack(world, W, { toon, textSprite }) {
-  const night = world.night, win = world.winter, r = (s => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)) >>> 0) / 4294967296)(400);
+  const night = world.night || world.nightP, win = world.winter, r = (s => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)) >>> 0) / 4294967296)(400);
   const L = TRK.L, R0 = TRK.R0, LW = TRK.LW, FEN = OUT + 1.6;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s3 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
   const put = (arr, x, y, z, rot = 0, sx = 1, sy = sx, sz = sx) => { v.set(x, y, z); q.setFromAxisAngle(up, rot); s3.set(sx, sy, sz); m4.compose(v, q, s3); arr.push(m4.clone()); };
@@ -76,7 +76,7 @@ export function buildTrack(world, W, { toon, textSprite }) {
     const g = new THREE.ShapeGeometry(sh, 4), pz = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < pz.count; i++) uv.setXY(i, pz.getX(i) / 60, pz.getY(i) / 24);
     const tt = turfTex().clone(); tt.needsUpdate = true; flat(g, toon({ color: 0xffffff, map: tt }), 0, 0.004, 0); }
   // piste en tartan, plage d'élan autour, bordure intérieure blanche, lignes de couloirs
-  const tart = tartanTex().clone(); tart.needsUpdate = true; const tartM = toon({ color: 0xffffff, map: tart, side: THREE.DoubleSide });
+  const tart = tartanTex().clone(); tart.needsUpdate = true; const tartM = world.tartM = toon({ color: 0xffffff, map: tart, side: THREE.DoubleSide });
   strip(R0, FEN, 0.01, tartM);
   strip(FEN, FEN + 3.5, 0.008, toon({ color: 0x9aa3a8, side: THREE.DoubleSide })); // allée de béton devant les gradins
   const white = toon({ color: 0xf4f6f6, side: THREE.DoubleSide });

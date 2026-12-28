@@ -122,11 +122,11 @@ function puffTexture() {
 }
 export function setupLife(world) {
   const L = { puffs: [], prints: null, pi: 0, last: new Map() };
-  if (world.winter && !world.rain) { // buée : 40 petits nuages réutilisés
+  if ((world.winter || world.snowy) && !world.rain) { // buée : 40 petits nuages réutilisés
     const mat = new THREE.SpriteMaterial({ map: puffTexture(), transparent: true, depthWrite: false, opacity: 0 });
     for (let i = 0; i < 40; i++) { const s = new THREE.Sprite(mat.clone()); s.visible = false; world.scene.add(s); L.puffs.push({ s, t: 9 }); }
   }
-  if (world.winter) { // traces de pas : 600 empreintes en anneau
+  if (world.winter || world.snowy) { // traces de pas : 600 empreintes en anneau
     const g = new THREE.CircleGeometry(0.09, 10); g.rotateX(-Math.PI / 2); g.scale(1, 1, 1.9);
     const im = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0x8796a6, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 600);
     const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < 600; i++) im.setMatrixAt(i, z); im.frustumCulled = false; world.scene.add(im); L.prints = im;
@@ -227,7 +227,7 @@ export function addCrowd(world, W) {
   for (let d = 60; d < (loop ? world.Lp : D) - 60; d += step) {
     const a = world.at(d - 15).h, b = world.at(d + 15).h, turn = Math.atan2(Math.sin(b - a), Math.cos(b - a));
     if (Math.abs(turn) > 0.7 && d - last > 150) { last = d; const p = world.at(d), sd = turn > 0 ? 1 : -1, lat = sd * (HW + 1.8), x = p.x + Math.cos(p.h) * lat, z = p.z - Math.sin(p.h) * lat;
-      spots.push({ x, y: groundY(x, z, p) + (loop && !world.hAt ? 0 : 0), z, face: p.h + (sd > 0 ? -Math.PI / 2 : Math.PI / 2), kind: 'vol', d, ph: r() * 6.28, sp: 2.2, c: 0, turn: sd }); }
+      spots.push({ x, y: groundY(x, z, p) + (loop && !world.hAt ? 0 : 0), z, face: p.h + (sd > 0 ? -Math.PI / 2 : Math.PI / 2), kind: 'vol', d, ph: r() * 6.28, sp: 2.2, c: 0, lc: r(), turn: sd }); }
   }
   if (!spots.length) return null;
   const N = spots.length, body = new THREE.CapsuleGeometry(0.19, 0.5, 3, 8), legs = mergeGeo([0.085, -0.085].map(x => { const g = new THREE.CapsuleGeometry(0.075, 0.55, 3, 8); g.translate(x, -0.02, 0); return g; })), head = new THREE.SphereGeometry(0.13, 10, 8), arm = new THREE.CapsuleGeometry(0.045, 0.42, 2, 6);

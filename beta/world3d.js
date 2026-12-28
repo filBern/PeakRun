@@ -7,6 +7,7 @@ import { coastKit, coastChunk, isles } from './world-coast.js';
 import { coastGround, village, texPaintCloud } from './world-provence.js';
 import { buildScene, setupSceneLight, sceneFrame } from './world-scenes.js';
 import { setupNight, applyNight } from './world-night.js';
+import { wxShaders, wxMark, wxNeeds, setupWeather, weatherFrame } from './world-weather.js';
 import { forestKit, forestNature, forestWind, eveningSky, applyMood, EVENING } from './world-forest.js';
 const tx = s => { try { return typeof T === 'function' ? T(s) : s; } catch (e) { return s; } }; // textes peints dans la 3D, traduits
 
@@ -92,7 +93,7 @@ const texAsphalt = () => canvasTex('asphalt', 256, 256, (g, w, h) => speckle(g, 
 const safeFx = f => { try { f(); } catch (e) { console.warn('effet 3D', e); } };
 function makeRunner(color, { ghost = false, gear = null, bike = false, peint = false, voyage = false } = {}) {
   const g = new THREE.Group();
-  const mat = (c, ro = 0.75) => ghost ? new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.33, depthWrite: false }) : peint ? toon({ color: c }) : new THREE.MeshStandardMaterial({ color: c, roughness: ro, metalness: 0 });
+  const mat = (c, ro = 0.75) => ghost ? new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.33, depthWrite: false }) : peint ? wxMark(toon({ color: c }), 'WXNO') : new THREE.MeshStandardMaterial({ color: c, roughness: ro, metalness: 0 });
   voyage = voyage && !ghost; // tenue de voyage : veste bleu pâle, pantalon sombre, sac brun ; la couleur du maillot choisi reste sur le col et le sac
   const soft = c => peint ? new THREE.Color(c).lerp(new THREE.Color(0xc9a88c), 0.3) : c;
   const shirt = mat(voyage ? 0xaad2ea : soft(color), 0.62), skin = mat(0xd9ad8c, 0.55), shorts = mat(voyage ? 0x343a58 : gear && gear.shorts || 0x24282e), legM = voyage ? shorts : skin, armM = voyage ? shirt : skin, shoe = mat(gear && gear.shoes || 0xf2f2f2);
@@ -162,15 +163,16 @@ function makeRunner(color, { ghost = false, gear = null, bike = false, peint = f
 export class World3D {
   constructor(container, opts = {}) {
     this.opts = opts;
-    this.el = container; this.scn = opts.scene || (opts.loop && !opts.track ? 'sable' : null); if (this.scn) opts = this.opts = { ...opts, scene: this.scn, style: 'peint', wx: this.scn === 'foret' && !opts.loop ? opts.wx || null : { sky: 'clear', tod: 'sunset' } }; // la forêt garde l'heure de la course (nuit comprise)
+    this.el = container; this.scn = opts.scene || (opts.loop && !opts.track ? 'sable' : null); if (this.scn) opts = this.opts = { ...opts, scene: this.scn, style: 'peint' };
     const now = opts.date || new Date(), month = now.getMonth(), hour = now.getHours();
     // météo et heure : wx = { sky: clear|cloudy|rain|fog|snow, tod: dawn|day|sunset|night } ; sans wx, l'heure réelle décide (comme avant)
-    const wx = this.wx = opts.wx || null;
+    let wx = this.wx = opts.wx || null;
     this.winter = opts.winter != null ? opts.winter : (wx && wx.sky === 'snow') || (month <= 2 || month === 11);
     let tod = wx ? wx.tod : ((hour >= 17 || hour < 7) ? 'sunset' : 'day');
     // style « couchant peint » (test) : lumière dorée de fin de journée, ciel rose, ombres longues ; la nuit reste la nuit
-    this.peint = opts.style === 'peint' && !(tod === 'night' && (opts.loop || opts.track)); const PE = this.peint; this.nightP = PE && tod === 'night'; this.nk = this.nightP ? 1 : 0; // nuit peinte : mêmes décors, lumière de world-night.js (circuits et stade : ancienne nuit)
-    if (PE) { tod = 'sunset'; this.winter = false; if (wx) this.wx = { ...wx, sky: wx.sky === 'clear' || wx.sky === 'cloudy' ? wx.sky : 'clear' }; }
+    this.peint = opts.style === 'peint'; const PE = this.peint; this.nightP = PE && tod === 'night'; this.nk = this.nightP ? 1 : 0; // nuit peinte : mêmes décors, lumière de world-night.js
+    this.wxR = PE ? wx : null; this.snowy = PE && !!(wx && wx.sky === 'snow' || this.scn === 'polaire'); // style peint : la carte se construit par temps clair, puis world-weather.js ajoute l'heure et la météo demandées
+    if (PE) { tod = 'sunset'; this.winter = false; if (wx) wx = this.wx = { sky: 'clear', tod: 'sunset' }; } wxShaders(this.wxR && this.wxR.sky);
     this.dusk = tod === 'sunset' || tod === 'night' || tod === 'dawn'; this.night = tod === 'night';
     this.fxLevel = opts.fx || 'moyenne';
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: !!opts.loop && !this.scn }); // circuit : vue de très loin, sans scintillement du sol
@@ -335,7 +337,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     if (this.sunSpr) this.sunSpr.material.color.set(E.glow); this.sunEl = 0.32; this.grade = E.grade; this.sunOff = 1.05; this.evening = true;
   }
   setCourse(course) {
-    this.course = course; const eve = this.peint && course.cat !== 'route' && !course.track && !course.loop && !this.scn || this.scn === 'foret'; this.nightOn = this.peint && !course.track && !course.loop && (!this.scn || this.scn === 'foret') && (this.nightP || !!course.nightFall); if (this.nightOn) this.fogTint(null);
+    this.course = course; const eve = this.peint && course.cat !== 'route' && !course.track && !course.loop && !this.scn || this.scn === 'foret'; this.nightOn = this.peint && this.scn !== 'polaire' && (this.nightP || !!course.nightFall); if (this.nightOn || wxNeeds(this)) this.fogTint(null);
     if (this.skyArgs) { const city = course.cat === 'route' && !course.loop && !this.scn, A = this.skyArgs; // horizon : sapins en forêt, immeubles en ville
       const coast = city && this.peint; // couchant peint : la route longe la mer, des îles à l'horizon
       if (city && !coast && !this.cityRings) { const n0 = A.S.children.length; skyline(A.S, A.hor, A.tn, hash('sk' + A.tod), this.night); this.cityRings = A.S.children.slice(n0); }
@@ -461,6 +463,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     const ROCK = [0x9a9a92, 0x8a8c86, 0xa8a496, 0x7e817c], BUSH = win ? [0xe6ecf0, 0xd8e0e6] : [0x5a9a3c, 0x6aaa44, 0x4c8634], GRASS = [0x6d9a3c, 0x7fa848, 0x5a8530, 0x93b356], FLOW = [0xffe066, 0xffffff, 0xc59cff, 0xff8fb1];
     const pick = (L, x) => new THREE.Color(L[Math.floor(x * L.length) % L.length]);
     const gMat = FK ? FK.M.ground : toon({ vertexColors: true, map: win ? texSnow() : texGrass() }), tMat = coast ? K.nature.M.pave : FK ? FK.M.trail : road ? toon({ color: 0x74777c, map: ROAD_TEX.asphalt() }) : toon({ color: trailCol, map: texDirt() });
+    if (this.peint) wxMark(tMat, 'WXPATH');
     const vMat = FK ? FK.M.verge : toon({ color: new THREE.Color(trailCol).multiplyScalar(0.88), map: texDirt(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     const cF0 = new THREE.Color(win ? 0xe9eef2 : FK ? FK.ground.m0 : 0x4e8a38), cF1 = new THREE.Color(win ? 0xd6dee5 : FK ? FK.ground.m1 : 0x437c31), cP0 = new THREE.Color(win ? 0xb9bfc4 : FK ? FK.ground.p0 : 0x8d8b7e), cP1 = new THREE.Color(win ? 0xd9dfe4 : FK ? FK.ground.p1 : 0x77786e), cV0 = new THREE.Color(win ? 0xf4f7fa : FK ? FK.ground.v0 : 0x6ea044), cV1 = new THREE.Color(win ? 0xe6ecf0 : FK ? FK.ground.v1 : 0x86a24e), cT = new THREE.Color();
     const instTo = (grp, geo, mtl, arr, cols, sway, lod, shadow) => { if (!arr.length) return; const im = new THREE.InstancedMesh(geo, mtl, arr.length); if (this.peint) { im.castShadow = !!shadow || lod === 'n'; im.receiveShadow = true; } arr.forEach((m, k) => { im.setMatrixAt(k, m); if (cols) im.setColorAt(k, cols[k]); }); im.computeBoundingSphere(); if (sway) im.userData.sway = sway; if (lod) { im.userData.lod = lod; if (lod === 'f') im.visible = false; } grp.add(im); };
@@ -597,7 +600,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     if (this.scene.fog) { this.scene.fog.near = Math.max(this.scene.fog.near, 140); this.scene.fog.far = Math.max(this.scene.fog.far, 700); }
     if (this.world) { this.scene.remove(this.world); this.world.traverse(o => { o.geometry && o.geometry.dispose(); }); }
     const W = this.world = new THREE.Group(); this.scene.add(W); this.chunks = []; W.userData.d0 = -1e12; W.userData.d1 = 1e12; this.spin = [];
-    buildTrack(this, W, { toon, textSprite });
+    buildTrack(this, W, { toon, textSprite }); if (this.nightOn) setupNight(this, {}); wxMark(this.tartM, 'WXPATH');
     this.finishWorld();
     if (this.life && this.life.prints) this.life.prints.visible = false; // pas d'empreintes dans la neige sur une piste dégagée
   }
@@ -671,7 +674,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
   buildLoopWorld(seed) { // circuits : trois scènes (world-scenes.js), chacune avec sa propre lumière
     if (this.world) { this.scene.remove(this.world); this.world.traverse(o => { o.geometry && o.geometry.dispose(); }); }
     const W = this.world = new THREE.Group(); this.scene.add(W); this.chunks = []; W.userData.d0 = -1e12; W.userData.d1 = 1e12; this.spin = [];
-    setupSceneLight(this); buildScene(this, W, seed, { toon, STEP }); if (this.nightOn) setupNight(this, { lights: this.sceneKit.nuit });
+    setupSceneLight(this); buildScene(this, W, seed, { toon, STEP }); if (this.nightOn) setupNight(this, { lights: this.sceneKit.nuit }); for (const k of ['piste', 'bord']) wxMark(this.sceneKit.mats[k], 'WXPATH');
     this.addMarkers(W, this.P.loop ? tx('DÉPART · ARRIVÉE') : null);
   }
   finishWorld() { // relief, matériaux physiques, vent, vie (buée, traces), image de cinéma, puis ombres
@@ -679,6 +682,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     if (this.world) this.world.traverse(o => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(toStd) : toStd(o.material); });
     safeFx(() => windify(this)); safeFx(() => setupLife(this));
     if (!this.post) this.post = setupPost(this, this.fxLevel);
+    safeFx(() => setupWeather(this));
     if (this.world) this.finishGroup(this.world);
   }
   finishGroup(G) { // ombres d'un groupe de décor (aussi pour les étapes construites pendant la course)
@@ -709,7 +713,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
   }
   // vue d'ensemble du circuit au départ, puis zoom jusqu'au coureur ; un toucher l'abrège
   lightProg(f) { // au fil des tours, le soleil baisse et la lumière se réchauffe (fin d'après-midi) ; la nuit ne change pas
-    if (!this.lp0 || this.night || (this.scn && this.scn !== 'foret')) return;
+    const nf = this.course && this.course.nightFall; if (!this.lp0 || this.night || (!nf && (this.wxl || this.nightOn || (this.scn && this.scn !== 'foret')))) return;
     f = Math.max(0, Math.min(1, f)); if (Math.abs(f - (this.lpF ?? -1)) < 0.004) return; this.lpF = f;
     if (this.course && this.course.nightFall) return this.nightFall(f);
     const k = f * 0.8, L = this.lp0;
@@ -719,7 +723,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
   }
   // ultra : la nuit tombe pendant la course (coucher de soleil vers 35 %, nuit noire après 75 %), la frontale s'allume
   nightFall(f) {
-    if (this.nightOn) { this.nkA = Math.max(0, Math.min(1, (f - 0.15) / 0.27)); this.nk = Math.max(0, Math.min(1, (f - 0.38) / 0.37)); return; } // style peint : world-night.js
+    if (this.nightOn || this.scn) { this.nkA = Math.max(0, Math.min(1, (f - 0.15) / 0.27)); this.nk = Math.max(0, Math.min(1, (f - 0.38) / 0.37)); return; } // style peint : world-night.js
     const L = this.lp0, a = Math.max(0, Math.min(1, (f - 0.15) / 0.3)), b = Math.max(0, Math.min(1, (f - 0.42) / 0.33));
     if (!this.nf0) this.nf0 = { bg: this.scene.background && this.scene.background.isColor ? this.scene.background.clone() : null, fog: this.scene.fog ? this.scene.fog.color.clone() : null, exp: this.renderer.toneMappingExposure };
     const N = this.nf0, dusk = new THREE.Color(0xe08a5a), night = new THREE.Color(0x0b1322);
@@ -837,7 +841,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       if (this.evening && this.zones) { // forêt ou éclaircie : l'ambiance suit le lieu, un peu en avance
         const Z = this.zones, f = x => { const k = Math.max(0, Math.min(this.P.n - 1, Math.round(x / STEP))); return Z.ZF[k] * (1 - Z.ZV[k]); }, t = Math.max(0, Math.min(1, (f(d) * 0.35 + f(d + 25) * 0.65 - 0.2) / 0.6));
         this.moodT = this.moodT == null || Math.abs(d - (this.moodD ?? d)) > 60 ? t : this.moodT + (t - this.moodT) * Math.min(1, dt * 0.7); this.moodD = d; applyMood(this, this.moodT); }
-      if (this.scn) sceneFrame(this, dt, d); if (this.nightOn) applyNight(this, dt, d);
+      if (this.scn) sceneFrame(this, dt, d); if (this.nightOn) applyNight(this, dt, d); weatherFrame(this, dt);
       // au départ : caméra plus haute et plus reculée pour voir toute la grille
       this.camera.position.copy(this.camPos);
       if (!slow && this.introT0 == null && d < 40) this.camera.position.y += (1 - Math.max(0, d) / 40) * 2.4;
@@ -879,7 +883,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     if (this.fxTime) this.fxTime.value = now / 1000;
     if (this.evening && !this.scn) forestWind(dt); lifeFrame(this, dtA); crowdFrame(this, dt);
     if (this.trackFans && focus) safeFx(() => { const p = this.at(focus.shown); trackFrame(this, now / 1000, p.x, p.z); });
-    if (this.post && this.evening) this.post.setMist(this.mist || 0, this.sunDir, this.camera);
+    if (this.post && this.evening) this.post.setMist((this.mist || 0) * (this.mistK ?? 1), this.sunDir, this.camera);
     if (this.post) this.post.render(); else this.renderer.render(this.scene, this.camera);
     if (this.onFrame) try { this.onFrame(this.renderer.domElement); } catch (e) {} // diffusion vers le projecteur : l'image vient d'être dessinée
   }

@@ -11,7 +11,7 @@ async function startWorkout(w) {
   Voice.unlock(); partial = null; showPartial(); recStart();
   wake(true); render(); renderAll();
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  queue.push(async () => { toast('Démarrage du tapis… tiens-toi prêt.'); await startBelt(); const s = curSeg(); await setTarget(segSpeed(s), segInc(s)); lastT = performance.now(); run.wasRunning = true; safe(() => Voice.ok() && Voice.say(segSpeech(s, true))); });
+  queue.push(async () => { toast('Démarrage du tapis… tiens-toi prêt.'); await startBelt(); const s = curSeg(); if (!s) return; await setTarget(segSpeed(s), segInc(s)); lastT = performance.now(); run.wasRunning = true; safe(() => Voice.ok() && Voice.say(segSpeech(s, true))); });
 }
 /* ---------- Séance faite sans tapis jumelé (dehors, autre tapis…) ----------
    À la fin, on demande si elle doit compter. Si oui : historique, séance cochée au programme, XP et bourse de carrière.
@@ -247,7 +247,7 @@ $('btnStop').onclick = () => { try { partial = run.w && run.total >= 120 && !isD
 $('btnPause').onclick = () => {
   if (!run.w) return;
   if (!run.paused) { run.paused = true; queue.push(() => stopBelt(true)); }
-  else { run.paused = false; run.wasRunning = false; queue.push(async () => { if (!await waitBeltStill(() => run.w && !run.paused)) return; await startBelt(); const s = curSeg(); await setTarget(segSpeed(s), segInc(s)); lastT = performance.now(); run.wasRunning = true; }); }
+  else { run.paused = false; run.wasRunning = false; queue.push(async () => { if (!await waitBeltStill(() => run.w && !run.paused)) return; await startBelt(); const s = curSeg(); if (!s) return; await setTarget(segSpeed(s), segInc(s)); lastT = performance.now(); run.wasRunning = true; }); }
   render();
 };
 $('btnFocus').onclick = () => { run.unfocus = !run.unfocus; render(); if (!run.unfocus) window.scrollTo({ top: 0, behavior: 'smooth' }); };
