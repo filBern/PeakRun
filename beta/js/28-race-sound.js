@@ -57,7 +57,7 @@ function rsTick() {
   const cg = Math.max(0, 1 - near / 70) * (race.state === 'done' ? 1.3 : 1) * 0.16;
   RS.nodes.crowd.g.gain.setTargetAtTime(cg, now, 0.5);
   if (cg > 0.05 && Math.random() < 0.04) { rsBurst(now, 'bandpass', 1800 + Math.random() * 900, 3, 0.5, cg * 0.9, 0.05); } // un « allez ! » dans la foule
-  { const w = arena.world, wx = w && (w.wxR || w.wx); RS.nodes.rain.g.gain.setTargetAtTime(wx && wx.sky === 'rain' ? 0.055 + 0.012 * Math.sin(now * 0.7) : 0, now, 0.8); } // pluie
+  { const w = arena.world, wx = w && (w.wxR || w.wx); RS.nodes.rain.g.gain.setTargetAtTime(wx && wx.sky === 'rain' ? (0.055 + 0.012 * Math.sin(now * 0.7)) * (1 - (w.wxl && w.wxl.clear || 0)) : 0, now, 0.8); } // pluie
   // vent : plus fort en hauteur et avec la vitesse
   let alt = 0; safe(() => { alt = Race.elevAt(c, Math.min(d, c.D - 1)); });
   const wg = (0.012 + Math.min(0.06, Math.max(0, alt) / 900 * 0.06) + (race.v || 0) / 18 * 0.025) * (0.75 + 0.25 * Math.sin(now * 0.4));

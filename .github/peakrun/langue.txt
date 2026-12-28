@@ -236,6 +236,10 @@ légende repliée
 m : avec un tapis limité à
 m D+ prévus
 min avant les 5 dernières sont plus rapides.
+mise en scène : caméra et écran
+mise en scène : fin du plan d'arrivée
+mise en scène : l'écran s'efface en course stable
+mise en scène : la caméra suit les dépassements
 moments forts : dépassements, rival qui revient, dernier kilomètre, arrivée
 moments forts : remise à zéro
 mètres

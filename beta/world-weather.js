@@ -42,18 +42,30 @@ const SNOW = `float ws = smoothstep( 0.22, 0.62, wy + wn * 0.16 );
   float wl = dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.8, 0.86, 0.96 ) * ( 0.9 + 0.2 * min( wl, 0.5 ) ), clamp( ws, 0.0, 1.0 ) * 0.93 ); }
 #endif
 `;
+const RIM = `
+#ifdef WXNO
+{ float rv = pow( 1.0 - abs( dot( normalize( vViewPosition ), normal ) ), 2.6 ); // liseré de lumière sur les coureurs, pour les détacher du décor
+#if NUM_DIR_LIGHTS > 0
+  totalEmissiveRadiance += directionalLights[ 0 ].color * rv * ( 0.05 + 0.3 * smoothstep( -0.35, 0.6, dot( normal, directionalLights[ 0 ].direction ) ) );
+#endif
+#ifdef USE_FOG
+  totalEmissiveRadiance += fogColor * rv * 0.3;
+#endif
+}
+#endif
+`;
 const WET = `float wu = smoothstep( 0.2, 0.85, wy ); diffuseColor.rgb *= mix( 0.86, 0.68, wu );
 #ifdef WXPATH
   float wq = smoothstep( 0.24, 0.42, wn ) * wu; diffuseColor.rgb *= 1.0 - 0.62 * wq;
 #ifdef USE_FOG
-  totalEmissiveRadiance += fogColor * ( wv * 0.25 + wq * ( 0.05 + 0.5 * wv ) );
+  totalEmissiveRadiance += fogColor * ( wv * 0.25 + wq * ( 0.09 + 0.5 * wv ) );
 #endif
 #endif
   }
 #endif
 `;
 export function wxShaders(sky) { // avant de construire la carte : les morceaux de shader sont communs à la page
-  for (const k of LIT) { CH0[k] ??= THREE.ShaderChunk[k]; THREE.ShaderChunk[k] = (sky === 'snow' ? HEAD + SNOW : sky === 'rain' ? HEAD + WET : '') + CH0[k]; }
+  for (const k of LIT) { CH0[k] ??= THREE.ShaderChunk[k]; THREE.ShaderChunk[k] = (k === LIT[0] ? RIM : '') + (sky === 'snow' ? HEAD + SNOW : sky === 'rain' ? HEAD + WET : '') + CH0[k]; }
 }
 export const wxNeeds = W => !!W.wxR && (W.wxR.sky !== 'clear' || (W.wxR.tod !== 'night' && W.wxR.tod !== (W.scn ? OWN_TOD[W.scn] : 'sunset'))); // la couche change-t-elle quelque chose ?
 export const wxMark = (m, k) => { if (m) m.defines = { ...m.defines, [k]: '' }; return m; }; // WXPATH : chemin ; WXNO : jamais mouillé ni enneigé
@@ -94,6 +106,12 @@ export function setupWeather(W) {
   if (S) { for (const c of W.clouds || []) c.visible = false;
     if (S.veil) { const g = new THREE.SphereGeometry(452, 32, 14, 0, Math.PI * 2, 0, Math.PI * 0.51), o = X.veil = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: texVeil(), transparent: true, depthWrite: false, depthTest: false, fog: false, side: THREE.BackSide, opacity: S.veil })); o.renderOrder = -7.5; o.frustumCulled = false; W.skyG.add(o); } }
   if (R.sky === 'rain' || R.sky === 'snow') { X.pr = precip(R.sky === 'snow', R.sky === 'snow' ? 1500 : 1700); X.fall = R.sky === 'snow' ? 1.5 : 15; W.scene.add(X.pr); }
+  if (R.sky === 'rain' && W.tartM && W.floods && W.nightP) { const m = W.tartM, b0 = m.onBeforeCompile; // stade mouillé : traînées des projecteurs dans l'eau
+    m.onBeforeCompile = (sh, r) => { b0.call(m, sh, r); sh.uniforms.uFl = { value: W.floods }; sh.fragmentShader = 'uniform vec3 uFl[ 4 ];\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 wP = cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz, wV = normalize( wP - cameraPosition );
+      float wn = sin( wP.x * 1.3 + sin( wP.z * 0.9 ) * 1.4 ) * sin( wP.z * 1.1 + sin( wP.x * 0.7 ) * 1.7 ) * 0.6 + sin( wP.x * 3.7 + wP.z * 2.9 ) * 0.2 + sin( wP.z * 0.31 + wP.x * 0.23 ) * 0.3, wq = smoothstep( 0.1, 0.42, wn ), gl = 0.0;
+      vec3 wR = reflect( wV, normalize( vec3( 0.035 * sin( wP.z * 9.0 + wP.x * 4.0 ), 1.0, 0.035 * sin( wP.x * 8.0 - wP.z * 5.0 ) ) ) ); for ( int i = 0; i < 4; i ++ ) { vec3 wD = normalize( uFl[ i ] - wP ); float hh = dot( normalize( wR.xz ), normalize( wD.xz ) ), dv = wR.y - wD.y; gl += smoothstep( 0.988, 1.0, hh ) * exp( - dv * dv * 9.0 ); }
+      outgoingLight += vec3( 1.0, 0.92, 0.72 ) * gl * ( 0.05 + 0.42 * wq ); }
+#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'tartanMouille'; m.needsUpdate = true; }
   if (P && !dynamic(W)) { const D = W.sunDir, h = Math.atan2(D.x, D.z); aim(W, h, P.sun[2]); }
 }
 const dynamic = W => !W.P.loop && (!W.scn || W.scn === 'foret'); // cartes où le soleil suit le sentier
@@ -101,8 +119,9 @@ function aim(W, az, el) { W.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el)
 
 /* ---------- À chaque image, après l'ambiance de la carte et la nuit ---------- */
 const g0 = new THREE.Color();
+const thin = (S, c) => ({ de: S.de * (1 - 0.8 * c), lu: mix(S.lu, 1.02, c), sun: mix(S.sun, 0.85, c), hemi: S.hemi, near: mix(S.near, 0.9, c), far: mix(S.far, 0.95, c), max: mix(S.max, 600, c), veil: S.veil, mt: S.mt * (1 - 0.8 * c) }); // éclaircie
 export function weatherFrame(W, dt) {
-  const X = W.wxl; if (!X) return; X.t += dt; if (!W.scene.fog && !W.fogSave) return; const { P, S } = X, U = W.skyU, F = W.scene.fog || (W.fogSave ? W.fogSave.clone() : null), K = W.sceneKit, nk = W.nk || 0, pol = W.scn === 'polaire', Q = W.nightKit;
+  const X = W.wxl; if (!X) return; X.t += dt; if (!W.scene.fog && !W.fogSave) return; const { P } = X, c0 = X.S ? X.clear || 0 : 0, S = c0 ? thin(X.S, c0) : X.S, U = W.skyU, F = W.scene.fog || (W.fogSave ? W.fogSave.clone() : null), K = W.sceneKit, nk = W.nk || 0, pol = W.scn === 'polaire', Q = W.nightKit;
   if (!W.evening && !W.scn && !W.nightOn) { // route et stade : la carte ne remet pas ses valeurs à chaque image, on repart donc de l'origine
     const B = X.b || (X.b = { top: U.top.value.clone(), bot: U.bot.value.clone(), glow: U.glow.value.clone(), gk: U.gk.value, fog: F.color.clone(), near: F.near, far: F.far, sun: W.sun.color.clone(), si: W.sun.intensity, hs: W.hemiL.color.clone(), hg: W.hemiL.groundColor.clone(), hi: W.hemiL.intensity });
     U.top.value.copy(B.top); U.bot.value.copy(B.bot); U.glow.value.copy(B.glow); U.gk.value = B.gk; F.color.copy(B.fog); W.sun.color.copy(B.sun); W.sun.intensity = B.si; W.hemiL.color.copy(B.hs); W.hemiL.groundColor.copy(B.hg); W.hemiL.intensity = B.hi; if (W.seaMat) W.seaMat.color.copy(X.sea || (X.sea = W.seaMat.color.clone())); if (W.poolMat) W.poolMat.color.copy(X.pool || (X.pool = W.poolMat.color.clone()));
@@ -115,16 +134,16 @@ export function weatherFrame(W, dt) {
     W.sun.color.lerp(hex(P.sun[0]), a); W.sun.intensity = mix(W.sun.intensity, P.sun[1] * (1 - 0.6 * alt), a); W.hemiL.color.lerp(hex(P.hemi[0]), a); W.hemiL.groundColor.lerp(hex(P.hemi[1]), a); W.hemiL.intensity = mix(W.hemiL.intensity, P.hemi[2] * (1 - 0.12 * wood), a);
     if (dynamic(W)) W.sunEl = mix(W.sunEl || 0.15, P.sun[2], a); if (W.sunSpr) { W.sunSpr.material.color.set(P.sky[2]); if (pol) W.sunSpr.material.opacity = a; if (P.sun[2] > 0.5) W.sunSpr.scale.setScalar(95); }
     const u = X.u; u.uC0.value.set(P.cloud[0]); u.uC1.value.set(P.cloud[1]); u.uM0.value.set(P.mount[0]); u.uM1.value.set(P.mount[1]); u.uTk.value = a * 0.86; if (pol) W.renderer.toneMappingExposure = 1; }
-  if (pol) { if (W.lamp) W.lamp.intensity = 13 * night; W.scene.environmentIntensity = mix(0.4, 0.14, night); for (const m of K.astres || []) m.opacity = night * (S ? 0 : 1); if (K.aur) K.aur.uK.value *= night * (S ? 0 : 1); }
+  if (pol) { if (W.lamp) W.lamp.intensity = 13 * night; W.scene.environmentIntensity = mix(0.4, 0.14, night); for (const m of K.astres || []) m.opacity = night * (S ? c0 : 1); if (K.aur) K.aur.uK.value *= night * (S ? c0 : 1); }
   const water = [W.seaMat, W.poolMat, K && K.seaM, K && K.VK === 'foret' && K.mats.mare].filter(Boolean); for (const m of water) if (a > 0) m.color.lerp(hex(P.w), a * 0.85);
   if (S) { const de = S.de, grey = c => { const l = c.r * 0.3 + c.g * 0.55 + c.b * 0.15; return c.lerp(g0.setRGB(l * 0.95, l, l * 1.08), de).multiplyScalar(S.lu); };
     grey(U.top.value); grey(U.bot.value); grey(U.glow.value); grey(F.color); for (const m of water) grey(m.color); U.top.value.lerp(U.bot.value, S.veil ? 0.35 : 0.9); U.gk.value *= 0.25; const sn = W.wxR.sky === 'snow' || W.wxR.sky === 'fog'; if (sn) { F.color.lerp(hex(0xdfe7f0).multiplyScalar(mix(0.9, 0.16, night)), 0.45); U.bot.value.lerp(F.color, 0.8); } if (W.wxR.sky === 'fog') U.top.value.lerp(F.color, 0.75); else U.bot.value.lerp(F.color, 0.5);
     F.near *= S.near; F.far = Math.min(S.max, F.far * S.far + (W.wxR.sky === 'fog' ? 14 : 20)); if (W.trackLane) F.far = Math.max(F.far, W.wxR.sky === 'fog' ? 90 : 260);
     const l = W.sun.color; g0.setRGB(0.95, 1, 1.06); l.lerp(g0, de * 0.7 * (1 - night)); W.sun.intensity *= S.sun; W.hemiL.intensity *= S.hemi; W.hemiL.color.lerp(g0.setRGB(0.9, 0.97, 1.08), de * 0.6 * (1 - night)); if (W.wxR.sky === 'snow') W.hemiL.groundColor.lerp(hex(0xb8c4da).multiplyScalar(mix(1, 0.4, night)), 0.6);
-    if (W.sunSpr) W.sunSpr.material.opacity = 0; if (Q) { Q.moon.material.opacity *= 0; Q.stars.material.opacity = 0; if (Q.fire) Q.fire.o.visible = false; }
-    X.u.uHz.value.copy(F.color); X.u.uHk.value = S.mt; if (X.veil) { X.veil.material.color.copy(U.bot.value).lerp(U.top.value, 0.4).multiplyScalar(1.22); X.veil.material.map.offset.x = X.t * 0.0012; }
+    if (W.sunSpr) W.sunSpr.material.opacity = c0 * 0.85 * (1 - night); if (Q) { Q.moon.material.opacity *= c0; Q.stars.material.opacity *= c0; if (Q.fire) Q.fire.o.visible = false; }
+    X.u.uHz.value.copy(F.color); X.u.uHk.value = S.mt; X.u.uDe.value = S.de; X.u.uLu.value = S.lu; if (X.veil) { X.veil.material.opacity = S.veil * (1 - 0.7 * c0); X.veil.material.color.copy(U.bot.value).lerp(U.top.value, 0.4).multiplyScalar(1.22); X.veil.material.map.offset.x = X.t * 0.0012; }
     W.mistK = 0.35; }
   if (W.scene.background && W.scene.background.isColor) W.scene.background.copy(F.color);
   if (W.post && (W.evening || a > 0)) { const u = W.post.cine.mat.uniforms; if (a > 0 || S) { u.uTeal.value.copy(U.bot.value); u.uGold.value.copy(U.glow.value); } }
-  if (X.pr) { const u = X.pr.material.uniforms; u.uT.value = X.t; u.uF.value = (u.uF.value + dt * X.fall) % (X.pr.material.uniforms.uB.value.y * X.pr.material.uniforms.uB.value.x * 10); u.uC.value.copy(F.color).lerp(hex(0xffffff), 0.55).multiplyScalar(mix(1.1, 0.6, night)); u.uO.value = X.fall > 5 ? 0.62 : 0.92; X.pr.geometry.setDrawRange(0, X.pr.userData.n * (W.lowQ ? 3 : 6)); }
+  if (X.pr) { const u = X.pr.material.uniforms; u.uT.value = X.t; u.uF.value = (u.uF.value + dt * X.fall) % (X.pr.material.uniforms.uB.value.y * X.pr.material.uniforms.uB.value.x * 10); u.uC.value.copy(F.color).lerp(hex(0xffffff), 0.55).multiplyScalar(mix(1.1, 0.6, night)); u.uO.value = (X.fall > 5 ? 0.62 : 0.92) * (1 - c0); X.pr.geometry.setDrawRange(0, X.pr.userData.n * (W.lowQ ? 3 : 6)); }
 }

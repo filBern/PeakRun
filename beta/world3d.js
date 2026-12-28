@@ -7,6 +7,7 @@ import { coastKit, coastChunk, isles } from './world-coast.js';
 import { coastGround, village, texPaintCloud } from './world-provence.js';
 import { buildScene, setupSceneLight, sceneFrame } from './world-scenes.js';
 import { setupNight, applyNight } from './world-night.js';
+import { setupCine, cineCue, cineCamera, cineFinish, cineFrame } from './world-cine.js';
 import { wxShaders, wxMark, wxNeeds, setupWeather, weatherFrame } from './world-weather.js';
 import { forestKit, forestNature, forestWind, eveningSky, applyMood, EVENING } from './world-forest.js';
 const tx = s => { try { return typeof T === 'function' ? T(s) : s; } catch (e) { return s; } }; // textes peints dans la 3D, traduits
@@ -684,6 +685,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     safeFx(() => windify(this)); safeFx(() => setupLife(this));
     if (!this.post) this.post = setupPost(this, this.fxLevel);
     safeFx(() => setupWeather(this));
+    safeFx(() => setupCine(this));
     if (this.world) this.finishGroup(this.world);
   }
   finishGroup(G) { // ombres d'un groupe de décor (aussi pour les étapes construites pendant la course)
@@ -740,6 +742,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     if (b > 0.25 && !this.lamp) { this.lamp = new THREE.SpotLight(0xfff3d6, 0, 40, 0.55, 0.6, 1.4); this.lamp.target = new THREE.Object3D(); this.scene.add(this.lamp); this.scene.add(this.lamp.target); }
     if (this.lamp) this.lamp.intensity = 14 * Math.max(0, (b - 0.25) / 0.75);
   }
+  cue(kind) { cineCue(this, kind); } // attaque, dépassement… : la mise en scène réagit
   finishCam(ms = 5000) { this.finT0 = performance.now(); this.finDur = ms; }
   intro(ms = 4500) {
     if (!this.box) return;
@@ -762,7 +765,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       if ((this.night || this.nightP) && !def.ghost && !(def.gear && def.gear.lamp)) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.05), new THREE.MeshBasicMaterial({ color: 0xb9ae7c })); l.position.set(0, 1.72, 0.15); obj.add(l); } // frontale (teinte retenue : pas de halo aveuglant)
       const LANES = [-0.7, 0.7, -1.15, 1.15, -0.4, 0.4]; const lane = def.lane != null ? def.lane : (def.player ? 0 : LANES[(k - 1 + LANES.length) % LANES.length]);
       let label = null;
-      if (!def.player) { label = def.nem ? textSprite(def.name, { size: 46, scale: 0.9, color: '#ffd0d0', bg: 'rgba(120,16,24,.85)' }) : textSprite(def.name, { size: 44, scale: 0.75, color: def.ghost ? '#ddd' : '#fff' }); label.position.y = 2.25; obj.add(label); }
+      if (!def.player) { label = def.nem ? textSprite(def.name, { size: 46, scale: 0.9, color: '#ffd0d0', bg: 'rgba(120,16,24,.85)' }) : textSprite(def.name, { size: 44, scale: 0.75, color: def.ghost ? '#ddd' : '#fff' }); label.position.y = 2.25; if (this.peint) label.material.fog = false; obj.add(label); }
       if (def.nem) { const ar = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 4), new THREE.MeshBasicMaterial({ color: 0xff4d5e })); ar.rotation.x = Math.PI; ar.position.y = 2.95; ar.userData.bob = true; obj.add(ar); obj.userData.nemArrow = ar; } // flèche rouge au-dessus de ta némésis
       if (this.hq && !def.ghost) obj.traverse(o => { if (o.isMesh) o.castShadow = true; });
       this.scene.add(obj);
@@ -822,6 +825,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       const d = focus.shown, back = this.at(d - CM[0]), ahead = this.at(d + CM[2]);
       const tp = new THREE.Vector3(back.x, Math.max(back.y, this.at(d).y) + CM[1], back.z), tl = new THREE.Vector3(ahead.x, ahead.y + CM[3], ahead.z);
       tp.y += this.lift; tl.y += this.lift;
+      if (this.cine) { if (this.cineCam) try { cineCamera(this, dt, d, tp, tl, slow); } catch (e) { console.warn('caméra cinéma arrêtée', e); this.cineCam = false; } else { this.cine.t += dt; this.cine.plan = 'start'; this.cine.planT = 0; if (!slow && this.camera.fov !== 62) { this.camera.fov = 62; this.camera.updateProjectionMatrix(); } } }
       if (!this.camInit) { this.camPos.copy(tp); this.camLook.copy(tl); this.camInit = true; }
       this.camPos.lerp(tp, Math.min(1, dt * 3)); this.camLook.lerp(tl, Math.min(1, dt * 3));
       if (this.introT0 != null) {
@@ -835,14 +839,15 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
           if (e > 0.7 && this.fogSave) this.scene.fog = this.fogSave;
         }
       }
-      if (slow) { // vue de côté, comme à la télé, qui tourne doucement autour de l'arrivée
+      if (slow && this.cine && this.cine.on && this.cineCam) cineFinish(this, (now - this.finT0) / this.finDur, focus);
+      else if (slow) { // vue de côté, comme à la télé, qui tourne doucement autour de l'arrivée
         const p0 = this.at(d), k = (now - this.finT0) / this.finDur, a = p0.h + 0.15 - k * 0.85, rr = 6.5; // de côté, puis vers l'avant
         this.camPos.set(p0.x + Math.cos(a) * rr, p0.y + 1.7 + this.lift, p0.z - Math.sin(a) * rr); this.camLook.set(p0.x, p0.y + 1.1 + this.lift, p0.z);
       } else if (this.finT0 != null) this.finT0 = null;
       if (this.evening && this.zones) { // forêt ou éclaircie : l'ambiance suit le lieu, un peu en avance
         const Z = this.zones, f = x => { const k = Math.max(0, Math.min(this.P.n - 1, Math.round(x / STEP))); return Z.ZF[k] * (1 - Z.ZV[k]); }, t = Math.max(0, Math.min(1, (f(d) * 0.35 + f(d + 25) * 0.65 - 0.2) / 0.6));
         this.moodT = this.moodT == null || Math.abs(d - (this.moodD ?? d)) > 60 ? t : this.moodT + (t - this.moodT) * Math.min(1, dt * 0.7); this.moodD = d; applyMood(this, this.moodT); }
-      if (this.scn) sceneFrame(this, dt, d); if (this.nightOn) applyNight(this, dt, d); weatherFrame(this, dt);
+      if (this.scn) sceneFrame(this, dt, d); if (this.nightOn) applyNight(this, dt, d); weatherFrame(this, dt); if (this.cine) try { cineFrame(this, dt, d); } catch (e) { console.warn('mise en scène arrêtée', e); this.cine.full = false; }
       // au départ : caméra plus haute et plus reculée pour voir toute la grille
       this.camera.position.copy(this.camPos);
       if (!slow && this.introT0 == null && d < 40) this.camera.position.y += (1 - Math.max(0, d) / 40) * 2.4;

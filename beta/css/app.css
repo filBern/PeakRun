@@ -948,3 +948,15 @@ body.noscroll .toast{bottom:auto!important;top:calc(100px + env(safe-area-inset-
 .ldBar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:10px;color:var(--mut)}
 .ldBar i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:#78aaa4}.ldBar.cur i{background:#ff8a3d}
 .ldWarn{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:rgba(230,110,96,.14);color:#b8432f;font-size:13px}
+/* Mise en scène : l'écran s'efface en course stable (js/43-cinema.js) */
+#aBoard,#aMap,#aAuto,#aTitle,#aStrip,#aNext,.aTop .glass{transition:opacity .7s ease}
+#arena.calm #aBoard,#arena.calm #aMap,#arena.calm #aAuto,#arena.calm #aTitle,#arena.calm #aStrip,#arena.calm #aNext{opacity:0;pointer-events:none}
+#arena.calm.cBoard #aBoard,#arena.calm.cHill #aStrip,#arena.calm.cHill #aNext{opacity:1}
+#arena.calm #aInfo>:nth-child(n+3){display:none}
+#arena.calm #aCam,#arena.calm #aFull{opacity:.45}
+#arena.calm .glass,#arena.calm .aCtl .sp,#arena.calm .aCtl #aMinus,#arena.calm .aCtl #aPlus{background:rgba(12,14,16,.42)}
+#arena::before,#arena::after{content:"";position:absolute;left:0;right:0;height:0;background:#000;z-index:1;pointer-events:none;transition:height .8s ease}
+#arena::before{top:0}#arena::after{bottom:0}
+#arena.cFin::before,#arena.cFin::after{height:8vh}
+#arena.cFin .aTop,#arena.cFin .aSide,#arena.cFin .aBottom,#arena.cFin #aMap{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#aBoard,#aMap,#aAuto,#aTitle,#aStrip,#aNext,.aTop .glass,#arena::before,#arena::after{transition:none}}

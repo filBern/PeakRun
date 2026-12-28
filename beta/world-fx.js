@@ -16,10 +16,10 @@ class CinePass extends Pass {
     this.camera = camera;
     this.mat = new THREE.ShaderMaterial({
       defines: { LOGDEPTH: opts.logDepth ? 1 : 0, AO: opts.ao ? 1 : 0 },
-      uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uNear: { value: camera.near }, uFar: { value: camera.far }, uRes: { value: new THREE.Vector2(1, 1) }, uDof: { value: opts.dof || 0 }, uDofNear: { value: opts.dofNear || 70 }, uDofFar: { value: opts.dofFar || 260 }, uMist: { value: 0 }, uSun: { value: new THREE.Vector2(0.5, 0.6) }, uAsp: { value: 1.7 }, uTeal: { value: new THREE.Color(0x2fb4c4) }, uGold: { value: new THREE.Color(0xffc25a) }, uAo: { value: opts.aoStrength || 0.55 } },
+      uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uNear: { value: camera.near }, uFar: { value: camera.far }, uRes: { value: new THREE.Vector2(1, 1) }, uDof: { value: opts.dof || 0 }, uDofNear: { value: opts.dofNear || 70 }, uDofFar: { value: opts.dofFar || 260 }, uMist: { value: 0 }, uSun: { value: new THREE.Vector2(0.5, 0.6) }, uAsp: { value: 1.7 }, uTeal: { value: new THREE.Color(0x2fb4c4) }, uGold: { value: new THREE.Color(0xffc25a) }, uAo: { value: opts.aoStrength || 0.55 }, uFg: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `
-        uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float uNear, uFar, uDof, uDofNear, uDofFar, uAo; uniform vec2 uRes; uniform float uMist, uAsp; uniform vec2 uSun; uniform vec3 uTeal, uGold; varying vec2 vUv;
+        uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float uNear, uFar, uDof, uDofNear, uDofFar, uAo, uFg; uniform vec2 uRes; uniform float uMist, uAsp; uniform vec2 uSun; uniform vec3 uTeal, uGold; varying vec2 vUv;
         float dist(vec2 uv) { float d = texture2D(tDepth, uv).x;
         #if LOGDEPTH
           return exp2(d * log2(uFar + 1.0)) - 1.0;
@@ -30,7 +30,7 @@ class CinePass extends Pass {
         void main() {
           vec4 c = texture2D(tDiffuse, vUv); float w = dist(vUv); vec2 px = 1.0 / uRes;
           // flou du lointain : un disque de 8 échantillons dont la taille grandit avec la distance
-          float b = uDof * smoothstep(uDofNear, uDofFar, w);
+          float b = max(uDof * smoothstep(uDofNear, uDofFar, w), uFg * 2.6 * (1.0 - smoothstep(1.4, 3.6, w)));
           if (b > 0.05) { vec3 acc = c.rgb; float n = 1.0;
             for (int i = 0; i < 8; i++) { float a = float(i) * 0.785398 + 0.39; vec2 o = vec2(cos(a), sin(a)) * px * b * 3.0; acc += texture2D(tDiffuse, vUv + o).rgb; n += 1.0; }
             c.rgb = acc / n; }
@@ -46,7 +46,7 @@ class CinePass extends Pass {
             c.rgb = mix(c.rgb, mix(uTeal, uGold * 1.25, g), f * (0.26 + 0.6 * g));
         #if AO
             float jt = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453), ray = 0.0; for (int i = 0; i < 10; i++) { vec2 q = mix(vUv, uSun, (float(i) + jt) * 0.075); ray += smoothstep(45.0, 110.0, dist(clamp(q, 0.002, 0.998))); }
-            c.rgb += uGold * (ray / 10.0) * exp(-dot(p, p) * 1.5) * 0.24 * uMist * smoothstep(14.0, 60.0, w);
+            c.rgb += uGold * (ray / 10.0) * exp(-dot(p, p) * 1.5) * 0.34 * uMist * smoothstep(14.0, 60.0, w);
         #endif
           }
           gl_FragColor = c;

@@ -155,7 +155,7 @@ export function buildTrack(world, W, { toon, textSprite }) {
   // projecteurs aux quatre coins (allumés le soir)
   { const glow = new THREE.MeshBasicMaterial({ color: night || world.dusk ? 0xfff6d8 : 0xdfe3e2 });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * (FEN + 16), z = sz * (L / 2 + 34), h = 34;
-      box(0.9, h, 0.9, 0x7d858b, x, h / 2, z); const hd = new THREE.Group(); hd.position.set(x, h + 1.5, z); hd.lookAt(0, 0, 0);
+      (world.floods ??= []).push(new THREE.Vector3(x, h, z)); box(0.9, h, 0.9, 0x7d858b, x, h / 2, z); const hd = new THREE.Group(); hd.position.set(x, h + 1.5, z); hd.lookAt(0, 0, 0);
       const fr = new THREE.Mesh(new THREE.BoxGeometry(7, 3.4, 0.5), toon({ color: 0x4a5258 })); hd.add(fr);
       for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 0.1), glow); l.position.set(-2.55 + i * 1.7, -0.75 + j * 1.5, 0.3); hd.add(l); }
       W.add(hd); } }
