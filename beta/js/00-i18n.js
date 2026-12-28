@@ -13,7 +13,7 @@ const T = (() => {
   const fixNum = n => /^\d{1,3}(,\d)$/.test(n) || /^\d+,\d{1,2}$/.test(n) ? n.replace(',', '.') : n.replace(/[\u202f\u00a0]/g, ',');
   const cache = new Map();
   function core(s) { // texte sans espaces, symboles et ponctuation de début et de fin
-    const m = s.match(/^([\s\p{Extended_Pictographic}\uFE0F\u200d•·▸▾▶⚠✓✗★▲▼●○◆⛶✕←→↩↔⇪!?:,.\-–—−+*]*)([\s\S]*?)([\s\p{Extended_Pictographic}\uFE0F\u200d•·:,.!?…▾▸]*)$/u);
+    const m = s.match(/^([\s\p{Extended_Pictographic}\uFE0F\u200d•·▸▾▶⚠✓✗★▲▼▬●○◆⛶✕←→↩↔⇪!?:,.\-–—−+*]*)([\s\S]*?)([\s\p{Extended_Pictographic}\uFE0F\u200d•·:,.!?…▾▸]*)$/u);
     return m ? [m[1], m[2], m[3]] : ['', s, ''];
   }
   function one(c) {

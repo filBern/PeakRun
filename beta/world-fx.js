@@ -83,7 +83,7 @@ export function setupPost(world, level) {
     comp.addPass(cine);
     comp.addPass(new OutputPass());
     const vig = new VignettePass(0.34), G = world.grade; if (G) { vig.mat.uniforms.uSh.value.set(...G.sh); vig.mat.uniforms.uHi.value.set(...G.hi); vig.mat.uniforms.uSat.value = G.sat; } comp.addPass(vig); const V = new THREE.Vector3(); // étalonnage façon affiche : ombres froides, lumières chaudes
-    const post = { comp, cine, bloom, level,
+    const post = { comp, cine, bloom, level, vig,
       setMist: (t, dir, cam) => { const u = cine.mat.uniforms; u.uMist.value = t; u.uAsp.value = cam.aspect; V.copy(cam.position).addScaledVector(dir, 300).project(cam); u.uSun.value.set(V.z < 1 ? V.x / 2 + 0.5 : -3, V.y / 2 + 0.5); vig.mat.uniforms.uV.value = 0.34 + 0.3 * t; vig.mat.uniforms.uSat.value = (G ? G.sat : 1) + 0.08 * t; },
       setSize: (w, h) => { comp.setPixelRatio(r.getPixelRatio()); comp.setSize(w, h); cine.setSize(w * r.getPixelRatio(), h * r.getPixelRatio()); },
       render: () => comp.render() };

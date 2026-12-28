@@ -8,10 +8,10 @@ import { cards, puff } from './world-forest.js';
 const TX = {}, hex = c => new THREE.Color(c), mix = (a, b, t) => a + (b - a) * t, cl = x => Math.max(0, Math.min(1, x)), smooth = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const tex = (key, w, h, draw) => { if (TX[key]) return TX[key]; const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return (TX[key] = t); };
 const radial = (g, r, S) => { const q = g.createRadialGradient(r, r, 0, r, r, r); for (const [a, c] of S) q.addColorStop(a, c); g.fillStyle = q; g.fillRect(0, 0, r * 2, r * 2); };
-const texHalo = () => tex('halo', 128, 128, g => radial(g, 64, [[0, 'rgba(255,255,255,1)'], [0.12, 'rgba(255,255,255,.62)'], [0.4, 'rgba(255,255,255,.17)'], [1, 'rgba(255,255,255,0)']]));
-const texPool = () => tex('pool', 128, 128, g => radial(g, 64, [[0, 'rgba(255,255,255,.95)'], [0.35, 'rgba(255,255,255,.55)'], [0.7, 'rgba(255,255,255,.16)'], [1, 'rgba(255,255,255,0)']]));
-const texStar = () => tex('star', 32, 32, g => radial(g, 16, [[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]));
-const texMoon = () => tex('moon', 512, 512, g => { // disque crème, mers bleutées peintes, halo doux
+export const texHalo = () => tex('halo', 128, 128, g => radial(g, 64, [[0, 'rgba(255,255,255,1)'], [0.12, 'rgba(255,255,255,.62)'], [0.4, 'rgba(255,255,255,.17)'], [1, 'rgba(255,255,255,0)']]));
+export const texPool = () => tex('pool', 128, 128, g => radial(g, 64, [[0, 'rgba(255,255,255,.95)'], [0.35, 'rgba(255,255,255,.55)'], [0.7, 'rgba(255,255,255,.16)'], [1, 'rgba(255,255,255,0)']]));
+export const texStar = () => tex('star', 32, 32, g => radial(g, 16, [[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]));
+export const texMoon = () => tex('moon', 512, 512, g => { // disque crème, mers bleutées peintes, halo doux
   radial(g, 256, [[0, 'rgba(190,205,255,.75)'], [0.36, 'rgba(180,196,255,.5)'], [0.55, 'rgba(160,178,255,.18)'], [1, 'rgba(150,170,255,0)']]); g.fillStyle = '#fff4dc'; g.beginPath(); g.arc(256, 256, 88, 0, 6.3); g.fill(); g.save(); g.clip(); const r = rnd(14); g.fillStyle = 'rgba(176,180,214,.55)'; for (const [x, y, a, b] of [[228, 226, 34, 26], [282, 214, 22, 18], [246, 276, 28, 20], [296, 270, 26, 30], [214, 288, 14, 12]]) { g.beginPath(); for (let k = 0; k <= 24; k++) { const t = k / 24 * 6.283, q = 0.86 + 0.2 * Math.sin(t * 3 + x) + r() * 0.08; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(t) * a * q, y + Math.sin(t) * b * q); } g.fill(); } g.restore();
 });
 

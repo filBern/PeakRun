@@ -341,7 +341,7 @@ const Voice = {
     if (!this.speakOk()) return;
     try {
       if (urgent) speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(typeof T === 'function' ? T(txt) : txt); u.lang = typeof LANG !== 'undefined' && LANG === 'en' ? 'en-CA' : 'fr-CA'; const v = this.pick(); if (v) u.voice = v; u.rate = 0.98;
+      const u = new SpeechSynthesisUtterance(typeof T === 'function' ? (T(txt) !== txt ? T(txt) : String(txt).split(/(?<=[.!?])\s+/).map(T).join(' ')) : txt); u.lang = typeof LANG !== 'undefined' && LANG === 'en' ? 'en-CA' : 'fr-CA'; const v = this.pick(); if (v) u.voice = v; u.rate = 0.98;
       speechSynthesis.speak(u); this.last = performance.now();
     } catch (e) {}
   }

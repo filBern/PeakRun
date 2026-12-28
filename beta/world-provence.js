@@ -51,7 +51,7 @@ const texLeaf = () => tex('leaf', 256, 256, (g, w, h) => {
   for (let i = 0; i < 520; i++) { const a = r() * 6.283, lob = 1 + 0.16 * Math.sin(a * 5 + 1) + 0.1 * Math.sin(a * 9), d = Math.sqrt(r()) * 92 * lob, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d; leaf(x, y, a + (r() - 0.5) * 1.6, 9 + r() * 9, Math.round(150 + 90 * r() * (1 - (y - 40) / 330) + (i > 380 ? 18 : 0))); }
 }, false);
 // grès : fines couches horizontales irrégulières et coups de pinceau
-const texStrata = () => tex('strata', 256, 512, (g, w, h) => {
+export const texStrata = () => tex('strata', 256, 512, (g, w, h) => {
   const r = rnd(63); g.fillStyle = '#e9e1da'; g.fillRect(0, 0, w, h);
   for (let y = 0; y < h;) { const t = 4 + r() * 22, k = r(); g.fillStyle = k < 0.45 ? `rgba(96,72,78,${0.1 + r() * 0.25})` : k < 0.7 ? 'rgba(255,240,214,.35)' : 'rgba(170,130,110,.16)'; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x / w * 6.283 + y) * 3); for (let x = w; x >= 0; x -= 32) g.lineTo(x, y + t + Math.sin(x / w * 12.566 + y * 2) * 3); g.fill(); y += t; }
   for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(70,52,62,${0.08 + r() * 0.14})`; g.fillRect(r() * w, r() * h, 2 + r() * 3, 12 + r() * 46); }
@@ -110,14 +110,14 @@ export const texPaintCloud = v => tex('pcloud' + v, 512, 256, (g, w, h) => {
 
 /* ---------- Formes ---------- */
 // fusion avec une couleur par morceau : [[géométrie, couleur], …]
-function fuse(L) {
+export function fuse(L) {
   const G = L.map(([g, c]) => [g.index ? g.toNonIndexed() : g, hex(c)]), n = G.reduce((a, [g]) => a + g.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
   for (const [g, c] of G) { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); for (let k = 0; k < g.attributes.position.count; k++) C.set([c.r, c.g, c.b], (o + k) * 3); o += g.attributes.position.count; }
   const out = new THREE.BufferGeometry(); for (const [k, a] of [['position', P], ['normal', N], ['color', C]]) out.setAttribute(k, new THREE.BufferAttribute(a, 3)); return out;
 }
-const box = (w, h, d, x = 0, y = 0, z = 0) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
-const cyl = (a, b, h, s, x = 0, y = 0, z = 0) => { const g = new THREE.CylinderGeometry(a, b, h, s); g.translate(x, y, z); return g; };
-function raw(pos, nor, uv, col) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (col) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); if (nor) g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); else g.computeVertexNormals(); return g; }
+export const box = (w, h, d, x = 0, y = 0, z = 0) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
+export const cyl = (a, b, h, s, x = 0, y = 0, z = 0) => { const g = new THREE.CylinderGeometry(a, b, h, s); g.translate(x, y, z); return g; };
+export function raw(pos, nor, uv, col) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (col) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); if (nor) g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); else g.computeVertexNormals(); return g; }
 // masse de feuillage (rayon 1) : cartes de feuilles autour d'un cœur sombre ; normales en boule pour une lumière douce
 function leafGeo(seed, n = 15) {
   const r = rnd(seed), pos = [], nor = [], uv = [], col = [], v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
@@ -130,9 +130,9 @@ function leafGeo(seed, n = 15) {
   return raw(pos, nor, uv, col);
 }
 // pilier de grès (rayon 1, hauteur 1) : couches horizontales en ressaut, sommet moussu
-function mesaGeo(seed) {
+export function mesaGeo(seed, rocks = [0xa09284, 0x8b7f78, 0xb3a28c, 0x7d7274, 0x978a7e], moss = 0x9cb450, dark = 0x645a66) {
   const r = rnd(seed), N = 11, L = 9, pos = [], uv = [], col = [], ang = [], ar = []; for (let k = 0; k < N; k++) { ang.push((k + (r() - 0.5) * 0.7) / N * 6.283); ar.push(0.8 + r() * 0.36); }
-  const ROCK = [0xa09284, 0x8b7f78, 0xb3a28c, 0x7d7274, 0x978a7e].map(hex), MOSS = hex(0x9cb450), DARK = hex(0x645a66);
+  const ROCK = rocks.map(hex), MOSS = hex(moss), DARK = hex(dark);
   const ys = [0]; for (let k = 0; k < L; k++) ys.push(ys[k] + 0.5 + r()); const H = ys[L]; const pt = (k, f, y) => [Math.cos(ang[k % N]) * ar[k % N] * f, y, Math.sin(ang[k % N]) * ar[k % N] * f];
   const tri = (a, b, c, ca, cb, cc, u) => { pos.push(...a, ...b, ...c); uv.push(...u); for (const q of [ca, cb, cc]) col.push(q.r, q.g, q.b); }, quad = (a, b, c, d, lo, hi, k, y0, y1) => { const u0 = k * 0.42, u1 = u0 + 0.42; tri(a, c, b, lo, hi, lo, [u0, y0 * 2.2, u1, y1 * 2.2, u1, y0 * 2.2]); tri(a, d, c, lo, hi, hi, [u0, y0 * 2.2, u0, y1 * 2.2, u1, y1 * 2.2]); };
   let f = 1.04; for (let l = 0; l < L; l++) { const y0 = ys[l] / H, y1 = ys[l + 1] / H, c = ROCK[Math.floor(r() * 5)], lo = c.clone().lerp(DARK, 0.55), f1 = f * (0.965 + r() * 0.03), nf = l === L - 1 ? 0 : Math.max(0.62, f1 * (0.88 + r() * 0.17));

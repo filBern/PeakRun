@@ -41,7 +41,7 @@ function wxFactor(wx) { // ralentissement des CPU (pas du joueur)
 }
 const wxTxt = wx => wx ? WX_SKY[wx.sky][0] + ' ' + WX_SKY[wx.sky][1] + ' · ' + WX_TOD[wx.tod][0] + ' ' + WX_TOD[wx.tod][1] : '';
 function arenaLoader(c) { // écran de chargement pendant la construction de la carte
-  const V = MAPV[c.mapV] || MAPV.fete, el = document.createElement('div'); el.id = 'aLoad';
+  const V = MAPV[c.mapV] || MAPV.sable, el = document.createElement('div'); el.id = 'aLoad';
   const tips = c.track ? ['Le couloir 1 mesure exactement 400 m : c\'est le tien.', 'Pars un peu plus lentement que ton allure cible : le premier tour trompe toujours.', 'Le bouton STOP du tapis marche toujours, même si l\'app décroche.'] : ['Les descentes restent à 0 % sur le tapis : profites-en pour relâcher.', 'Le bouton STOP du tapis marche toujours, même si l\'app décroche.', 'Dans les rampes enchaînées, garde de la marge pour la dernière.'];
   el.innerHTML = `<div class="ldIn"><svg viewBox="0 0 64 64" width="56" height="56"><path d="M32 5 61 58H3Z" fill="#d6f36b"/><path d="M12 58 28 30l6 9 7-12 15 31Z" fill="#13251c"/><path d="M28 30l-4 7 4-2 3 3Z" fill="#f1efe4"/></svg>
     <div class="ldK">${c.track ? 'Préparation du stade' : 'Préparation du circuit'}</div><div class="ldT">${esc(V.nm.replace(/^\S+\s/, ''))}<span>.</span></div>
@@ -53,7 +53,7 @@ async function openArena(course, runners, focus, mode, wx) {
   try { await whenWorld(); } catch (e) { toast(e.message, 6000); return false; }
   $('arena').classList.remove('hide'); document.body.classList.add('noscroll');
   if (arena.world) arena.world.dispose();
-  arena.world = new World3D($('arenaView'), { ...(wx ? { wx } : {}), loop: !!course.loop, track: !!course.track, bike: !!course.bike, hq: gfxLevel() !== 'basse', fx: gfxLevel(), style: artStyle() });
+  arena.world = new World3D($('arenaView'), { ...(wx ? { wx } : {}), loop: !!course.loop, track: !!course.track, ...(course.loop && !course.track ? { scene: course.mapV } : {}), bike: !!course.bike, hq: gfxLevel() !== 'basse', fx: gfxLevel(), style: artStyle() });
   arena.world.camMode = settings.cam || 0;
   $('aCam').onclick = () => { settings.cam = ((settings.cam || 0) + 1) % 3; saveSettings(); if (arena.world) arena.world.camMode = settings.cam; toast(['Caméra : derrière toi', 'Caméra : vue large', 'Caméra : par-dessus l\'épaule'][settings.cam], 1500); };
   const ld = course.loop ? arenaLoader(course) : null;
@@ -411,10 +411,9 @@ const LOOPC = new Map();
 function loopOn() { return settings.loop3d === true; } // par défaut : vrai sentier (clairière, forêt, plateaux) ; le circuit en tours reste au choix dans les Réglages
 // les cartes de circuit : longueur visée d'un tour, et combien de montées s'enchaînent sans redescendre
 const MAPV = {
-  fete: { nm: '🎡 Fête foraine', lap: 1500, steps: [1, 2], blocks: [1, 2] },
-  foret: { nm: '🌲 Grande forêt', lap: 2500, steps: [2, 3], blocks: [2, 3] },
-  cote: { nm: '⛵ Côte du phare', lap: 5000, steps: [2, 3], blocks: [1, 3] },
-  sommets: { nm: '🏔 Vallée des sommets', lap: 10000, steps: [3, 5], blocks: [1, 2] },
+  sable: { nm: '🏜 Mer de sable', lap: 4000, steps: [1, 3], blocks: [2, 3] },
+  polaire: { nm: '🌌 Nuit polaire', lap: 2500, steps: [1, 2], blocks: [1, 3] },
+  phare: { nm: '🗼 Île du phare', lap: 3000, steps: [1, 3], blocks: [2, 3] },
   piste: { nm: '🏟 Piste d\'athlétisme 400 m', lap: 400, track: true }
 };
 /* Piste d'athlétisme : tours de 400 m à plat (virages et lignes droites mesurés au couloir 1).
@@ -487,7 +486,10 @@ async function startRace(o) {
   if (!ctl.ready) return toast('Jumelle d\'abord le tapis (ou lance le mode démo).');
   if (run.w || race.active) return toast('Une séance est déjà en cours.');
   if (o.course && o.course.cat === 'piste') o.course = trackCourse(o.course); // course sur piste : toujours au stade
-  else if (loopOn() && !['session', 'pacer'].includes(o.kind)) o.course = loopCourse(o.course);
+  else if (loopOn() && !['session', 'pacer'].includes(o.kind)) { // chaque circuit a sa propre lumière : la météo tirée au hasard ne s'applique pas ; une épreuve de nuit va à la nuit polaire
+    const nt = !!(o.wx && o.wx.tod === 'night'); o.course = loopCourse(o.course, nt && !MAPV[settings.mapV] ? 'polaire' : undefined);
+    if (o.course.loop && !o.course.track) o.wx = { sky: 'clear', tod: nt || o.course.mapV === 'polaire' ? 'night' : 'day' };
+  }
   const ghost = o.ghostOther ? o.ghostOther : o.ghostKey && ghosts[o.ghostKey] ? ghosts[o.ghostKey] : null;
   Object.assign(race, { active: true, state: 'count', o, course: o.course, cpus: o.cpus, ghost, t: 0, d: 0, v: 0, cd: 5, track: [], lastInc: -1, lastIncT: -99, setS: o.startKmh, paused: false, dplus: 0, apMode: o.kind === 'session' ? 'easy' : 'race', goal: o.kind === 'session' ? 'auto' : (settings.raceGoal || 'auto'), goalM: 1, goalT: -99, goalTxt: '', goalWarned: false, kickSaid: false, lastAuto: 0, manual: null, lastSentS: null, lastSendT: -99, walkWas: false, learned: 0, waterSaid: 0, cdSaid: null, kmSaid: null, posSaid: null, posT: 0, lastKmSaid: false, finalRank: null, climbSaid: null, komT: {}, briefTxt: null, groupT: 0, hrWas: false, sprBestOld: null, duelAhead: undefined, duelT: 0, nem: nemOf(o), lapSaid: null, nemSaid: false, nemPassed: false, nemAhead: undefined });
   if (o.wx && !o.wxDone) { o.wxDone = true; const f = wxFactor(o.wx); if (f !== 1) o.cpus.forEach((c, k) => { if (c.id !== 'pacer') c.v0 *= f * (1 + ((Race.hash(c.id + 'wx') % 7) - 3) / 1000); }); }
