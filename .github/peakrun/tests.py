@@ -214,7 +214,7 @@ def anglais(b):
     t('Anglais : alertes et annonces de course traduites', not rate, '; '.join(rate[:6]))
     pg.evaluate("run.giant = true; render()"); pg.wait_for_timeout(800); snap('vue géante')
     pg.evaluate("run.giant = false; document.getElementById('btnStop').click()"); pg.wait_for_timeout(1200); pg.evaluate(cacher)
-    pg.evaluate("goTab('race')"); pg.wait_for_timeout(300); pg.click('#btnFree'); pg.wait_for_timeout(7000); snap('course 3D')
+    pg.evaluate("goTab('race')"); pg.wait_for_timeout(300); pg.click('#btnFree'); pg.wait_for_function('race && race.course', timeout=90000); pg.wait_for_timeout(3000); snap('course 3D') # machine lente : la 3D peut mettre plus de 7 s
     pg.evaluate("race.state = 'run'; race.t = 1500; race.d = race.course.D; finishRace()"); pg.wait_for_timeout(1500); snap('arrivée'); pg.wait_for_timeout(4500); snap('bilan de course')
     pg.evaluate("typeof raceQuit === 'function' && raceQuit()")
     t('Anglais : aucun texte resté en français (onglets, fenêtres, exercices, séance, course, bilan)', not trouve, '; '.join(f'[{v}] {k}' for k, v in list(trouve.items())[:6]))
