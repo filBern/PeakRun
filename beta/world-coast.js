@@ -3,6 +3,35 @@
 // Formes simples, ombrage peint en aplats, lumière dorée de fin de journée et ombres longues.
 import * as THREE from './three.module.min.js';
 
+// Parapet modélisé (GLB, mur et couronnement d'un seul tenant). Chargé une seule fois ; tant qu'il n'est pas là,
+// ou s'il est introuvable ou invalide, le décor garde les formes simples de coastKit().
+const PARAPET_URL = './models/parapet.glb', PARAPET_W = 0.72, PARAPET_H = 1.02, PARAPET_MAX_TRI = 400;
+let _parapet = null, _parapetGeo = null;
+function loadParapet() {
+  return _parapet || (_parapet = import('./fx/loaders/GLTFLoader.js')
+    .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL(PARAPET_URL, import.meta.url).href))
+    .then(g => (_parapetGeo = fitParapet(g.scene)))
+    .catch(e => { console.warn('parapet: simple shape kept', e && e.message); return null; }));
+}
+// met le modèle au gabarit du mur : longueur 1 selon z (étirée ensuite à la longueur du segment), pied à y = 0, centré
+function fitParapet(root) {
+  root.updateMatrixWorld(true); const gs = [];
+  root.traverse(o => { if (!o.isMesh) return; const g = new THREE.BufferGeometry(), src = o.geometry; g.setAttribute('position', src.attributes.position.clone()); if (src.attributes.color) g.setAttribute('color', src.attributes.color.clone()); if (src.index) g.setIndex(src.index.clone()); g.applyMatrix4(o.matrixWorld); const f = g.index ? g.toNonIndexed() : g; f.computeVertexNormals(); gs.push(f); }); // facettes franches
+  if (!gs.length) throw new Error('empty model');
+  const geo = mergeGeo(gs), size = new THREE.Vector3(), mid = new THREE.Vector3(), tri = geo.attributes.position.count / 3;
+  if (gs.every(g => g.attributes.color)) { const c = new Float32Array(tri * 9); let o = 0; for (const g of gs) { const a = g.attributes.color; for (let k = 0; k < a.count; k++) { c[o++] = a.getX(k); c[o++] = a.getY(k); c[o++] = a.getZ(k); } } geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+  if (tri > PARAPET_MAX_TRI) throw new Error('too many triangles: ' + tri);
+  geo.computeBoundingBox(); geo.boundingBox.getSize(size);
+  if (size.x > size.z) { geo.rotateY(Math.PI / 2); geo.computeBoundingBox(); geo.boundingBox.getSize(size); }
+  if (!(size.x > 0 && size.y > 0 && size.z > 0)) throw new Error('flat model');
+  geo.boundingBox.getCenter(mid); geo.translate(-mid.x, -geo.boundingBox.min.y, -mid.z); geo.scale(PARAPET_W / size.x, PARAPET_H / size.y, 1 / size.z);
+  // pas de texture dans le modèle : la pierre (ou, s'il a ses propres couleurs, un simple grain de pinceau) peinte est projetée selon l'orientation de chaque facette
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = new Float32Array(p.count * 2);
+  for (let k = 0; k < p.count; k++) { const nx = Math.abs(n.getX(k)), ny = Math.abs(n.getY(k)), nz = Math.abs(n.getZ(k));
+    uv[k * 2] = nz > nx && nz > ny ? p.getX(k) / 2.6 : p.getZ(k) * 1.6; uv[k * 2 + 1] = ny > nx && ny > nz ? p.getX(k) / 0.78 : p.getY(k) / 0.78; }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.computeBoundingBox(); geo.computeBoundingSphere(); return geo;
+}
+
 const TEX = {};
 function tex(key, w, h, draw) {
   if (TEX[key]) return TEX[key];
@@ -36,6 +65,12 @@ export const texStone = () => tex('stone', 256, 128, (g, w, h) => {
     g.fillStyle = 'rgba(255,240,215,.18)'; g.fillRect(x + 1.5, y * rh + 1.5, bw - 3, 4); x += bw; } }
   for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(96,120,62,.35)'; g.beginPath(); g.arc(r() * w, h - r() * 30, 3 + r() * 7, 0, 6.3); g.fill(); } // mousse au pied
 });
+// grain de pinceau presque blanc, pour les modèles qui portent leurs propres couleurs
+const texGrain = () => tex('grain', 256, 256, (g, w, h) => {
+  const r = rnd(29); g.fillStyle = '#f4f1ec'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) { const x = r() * w, y = r() * h, l = 4 + r() * 13, a = r() * 3.14; g.fillStyle = r() < 0.5 ? `rgba(122,100,104,${0.04 + r() * 0.08})` : `rgba(255,255,250,${0.15 + r() * 0.3})`; // petites touches en tous sens (en long, la pierre ressemble à du bois)
+    for (const ox of [0, -w, w]) for (const oy of [0, -h, h]) { g.beginPath(); g.ellipse(x + ox, y + oy, l, l * (0.45 + r() * 0.4), a, 0, 6.3); g.fill(); } }
+});
 
 export function coastKit(toon) {
   const box = (w, h, d, x = 0, y = 0, z = 0) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
@@ -51,13 +86,16 @@ export function coastKit(toon) {
   const blob = (() => { const g = new THREE.IcosahedronGeometry(0.6, 1); g.translate(0, 0.35, 0); return g; })();
   const crag = (() => { const g = new THREE.DodecahedronGeometry(1, 0); g.scale(1.4, 1, 1.1); return g; })();
   const mats = {
-    wall: toon({ color: 0xffffff, map: stone }), cap: toon({ color: 0xffffff }), pole: toon({ color: 0x5961ad }), arm: toon({ color: 0x4b5296 }), insul: toon({ color: 0xd8d3c6 }),
+    wall: toon({ color: 0xffffff, map: stone }), parapet: toon({ color: 0xffffff, vertexColors: true, map: texGrain() }), cap: toon({ color: 0xffffff }), pole: toon({ color: 0x5961ad }), arm: toon({ color: 0x4b5296 }), insul: toon({ color: 0xd8d3c6 }),
     tuft: toon({ color: 0xffffff }), ivy: toon({ color: 0xffffff }), crag: toon({ color: 0xffffff }),
     wire: new THREE.LineBasicMaterial({ color: 0x2b2230, transparent: true, opacity: 0.85 })
   };
   const C = L => L.map(c => new THREE.Color(c));
-  return { geo: { wall, cap, pole, arm, arm2, insul, tuft, blob, crag }, mat: mats,
-    col: { cap: C([0xc9bfa6, 0xc0b599, 0xd2c8ae, 0xb8ad93]), tuft: C([0x7fa645, 0x8fb24e, 0x6e9a3c, 0x9cbc58, 0x5f8c36]), ivy: C([0x5d8f35, 0x6fa03e, 0x4f8030, 0x86ad4a]), crag: C([0x8f8a74, 0x857f6c, 0x99927c, 0x7c7866]) } };
+  const kit = { geo: { wall, cap, pole, arm, arm2, insul, tuft, blob, crag }, mat: mats,
+    col: { cap: C([0xc9bfa6, 0xc0b599, 0xd2c8ae, 0xb8ad93]), tuft: C([0x7fa645, 0x8fb24e, 0x6e9a3c, 0x9cbc58, 0x5f8c36]), ivy: C([0x5d8f35, 0x6fa03e, 0x4f8030, 0x86ad4a]), crag: C([0x8f8a74, 0x857f6c, 0x99927c, 0x7c7866]) }, model: _parapetGeo, simple: [] };
+  // modèle prêt plus tard : on remplace les murs déjà posés et on retire les pierres de couronnement séparées
+  if (!kit.model) loadParapet().then(geo => { if (!geo) return; kit.model = geo; for (const [k, im] of kit.simple) { if (k === 'cap') { im.removeFromParent(); im.dispose(); } else { im.geometry = geo; if (geo.attributes.color) im.material = mats.parapet; im.computeBoundingSphere(); } } kit.simple.length = 0; });
+  return kit;
 }
 function mergeGeo(gs) { // fusion simple de géométries non indexées
   const parts = gs.map(g => g.index ? g.toNonIndexed() : g), n = parts.reduce((a, g) => a + g.attributes.position.count, 0);
@@ -74,13 +112,13 @@ export function coastChunk(K, c) {
   const put = (k, i, lat, dz, y, rot, sx, sy, sz, col) => { const h = P.h[i]; v.set(P.x[i] + Math.cos(h) * lat + Math.sin(h) * dz, y, P.z[i] - Math.sin(h) * lat + Math.cos(h) * dz); q.setFromAxisAngle(UP, h + rot); sc.set(sx, sy, sz); m4.compose(v, q, sc); add(k, m4, col); };
   const pickC = L => L[Math.floor(r() * L.length)];
   const WL = HW + 0.32; // axe des parapets
-  const wire = [];
+  const wire = [], tints = [0xffffff, 0xfff4e6, 0xf1ecec, 0xf8f3e2].map(c => new THREE.Color(c)), r2 = (i, s) => { const t = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return t - Math.floor(t); };
   for (let i = a; i < b; i++) {
     const d = i * STEP, y0 = P.y[i] - 0.05, gate = d < 220 || d > D - 220;
     // parapets et pierres de couronnement (ouverts au départ et à l'arrivée, où se tient le public)
     if (!gate) for (const s of [-1, 1]) {
       const dh = i < P.n - 1 ? Math.atan2(Math.sin(P.h[i + 1] - P.h[i]), Math.cos(P.h[i + 1] - P.h[i])) : 0;
-      put('wall', i, s * WL, STEP / 2, y0, dh / 2, 1, 1, STEP + 0.12);
+      put('wall', i, s * WL, STEP / 2, y0, dh / 2 + (r2(i, s) < 0.5 ? Math.PI : 0), 1, 1, STEP + 0.12, tints[Math.floor(r2(i + 7, s) * 4)]); // retourné une fois sur deux, teinte légèrement variée : la répétition se voit moins
       for (let k = 0; k < 4; k++) put('cap', i, s * WL, k * STEP / 4 + 0.45, y0 + 0.78, (r() - 0.5) * 0.08, 1, 0.9 + r() * 0.25, 0.92 + r() * 0.12, pickC(K.col.cap));
       if (r() < 0.16) put('ivy', i, s * (WL + 0.05), r() * STEP, y0 + 0.72, r() * 6, 0.9 + r() * 0.8, 0.7 + r() * 0.5, 0.8 + r() * 0.6, pickC(K.col.ivy)); // herbes folles sur le mur
       if (r() < 0.22) put('ivy', i, s * (WL + 0.45), r() * STEP, y0 - 0.35, r() * 6, 0.8, 1.4 + r(), 0.5, pickC(K.col.ivy)); // lierre qui pend à l'extérieur
@@ -111,7 +149,11 @@ export function coastChunk(K, c) {
   const geoOf = { wall: G.wall, cap: G.cap, pole: G.pole, arm: G.arm, arm2: G.arm2, insul: G.insul, tuft: G.tuft, ivy: G.blob, crag: G.crag };
   const matOf = { wall: M.wall, cap: M.cap, pole: M.pole, arm: M.arm, arm2: M.arm, insul: M.insul, tuft: M.tuft, ivy: M.ivy, crag: M.crag };
   const tag = { cap: 'n', tuft: 'd', insul: 'd' };
-  for (const k in A) inst(geoOf[k], matOf[k], A[k].m, A[k].c.length ? A[k].c : null, 0, tag[k], true);
+  for (const k in A) {
+    if (k === 'cap' && K.model) continue; // déjà compris dans le modèle
+    const n0 = grp.children.length; inst(k === 'wall' && K.model ? K.model : geoOf[k], k === 'wall' && K.model && K.model.attributes.color ? M.parapet : matOf[k], A[k].m, A[k].c.length ? A[k].c : null, 0, tag[k], true);
+    if (!K.model && (k === 'wall' || k === 'cap') && grp.children[n0]) K.simple.push([k, grp.children[n0]]);
+  }
   if (wire.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); const L = new THREE.LineSegments(g, M.wire); grp.add(L); }
 }
 
