@@ -2,6 +2,7 @@
 // poteaux électriques et fils, falaise couverte de lierre d'un côté, la mer et des îles dans la brume de l'autre.
 // Formes simples, ombrage peint en aplats, lumière dorée de fin de journée et ombres longues.
 import * as THREE from './three.module.min.js';
+import { provenceKit, coastNature } from './world-provence.js';
 
 // Parapet modélisé (GLB, mur et couronnement d'un seul tenant). Chargé une seule fois ; tant qu'il n'est pas là,
 // ou s'il est introuvable ou invalide, le décor garde les formes simples de coastKit().
@@ -40,22 +41,6 @@ function tex(key, w, h, draw) {
   return (TEX[key] = t);
 }
 const rnd = seed => { let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)) >>> 0) / 4294967296; };
-// pavés ronds, joints sombres, mousse et herbe entre les pierres
-export const texCobble = () => tex('cobble', 512, 512, (g, w, h) => {
-  const r = rnd(11); g.fillStyle = '#7f8462'; g.fillRect(0, 0, w, h); // joints : terre et mousse
-  for (let i = 0; i < 260; i++) { g.fillStyle = r() < 0.5 ? 'rgba(92,120,60,.55)' : 'rgba(70,74,58,.5)'; g.beginPath(); g.arc(r() * w, r() * h, 3 + r() * 9, 0, 6.3); g.fill(); }
-  const rows = 14, rh = h / rows;
-  for (let y = 0; y < rows; y++) { let x = (y % 2) * 14 - 10; while (x < w + 20) {
-    const sw = 26 + r() * 20, cx = x + sw / 2, cy = y * rh + rh / 2 + (r() - 0.5) * 4, rx = sw / 2 - 2.2, ry = rh / 2 - 2.4, base = 172 + r() * 22, tint = r();
-    const col = (k, a = 1) => `rgba(${Math.round(base * k + 14 * tint)},${Math.round(base * k * 0.96)},${Math.round(base * k * 0.86)},${a})`;
-    for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) {
-      g.fillStyle = col(0.84); g.beginPath(); g.ellipse(cx + ox + 1.2, cy + oy + 1.6, rx, ry, 0, 0, 6.3); g.fill(); // ombre portée de la pierre
-      g.fillStyle = col(1); g.beginPath(); g.ellipse(cx + ox, cy + oy, rx, ry, (r() - 0.5) * 0.3, 0, 6.3); g.fill();
-      g.fillStyle = col(1.07, 0.4); g.beginPath(); g.ellipse(cx + ox - rx * 0.25, cy + oy - ry * 0.3, rx * 0.5, ry * 0.4, 0, 0, 6.3); g.fill(); // reflet de lumière
-    }
-    x += sw + 1.5 + r() * 2.5; } }
-  for (let i = 0; i < 90; i++) { const x = r() * w, y = r() * h; g.fillStyle = `rgba(${90 + r() * 30},${125 + r() * 30},${55 + r() * 20},.75)`; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(x + (r() - 0.5) * 16, y + (r() - 0.5) * 8, 2 + r() * 4, 0, 6.3); g.fill(); } } // touffes d'herbe dans les joints
-});
 // pierre des parapets : blocs irréguliers, chauds et un peu délavés
 export const texStone = () => tex('stone', 256, 128, (g, w, h) => {
   const r = rnd(5); g.fillStyle = '#8f846f'; g.fillRect(0, 0, w, h);
@@ -82,17 +67,13 @@ export function coastKit(toon) {
   const pole = (() => { const g = new THREE.CylinderGeometry(0.11, 0.15, 11, 7); g.translate(0, 5.5, 0); return g; })();
   const arm = box(2.3, 0.14, 0.14, 0, 10.2, 0), arm2 = box(1.5, 0.12, 0.12, 0, 9.4, 0);
   const insul = (() => { const gs = [-1, -0.35, 0.35, 1].map(x => { const g = new THREE.CylinderGeometry(0.05, 0.07, 0.22, 6); g.translate(x, 10.38, 0); return g; }); return mergeGeo(gs); })();
-  const tuft = (() => { const gs = [[0, 0, 0.34], [0.1, 0.06, 0.26], [-0.09, -0.05, 0.28], [0.03, -0.1, 0.22]].map(([x, z, hh]) => { const g = new THREE.ConeGeometry(0.09, hh, 4); g.translate(x, hh / 2, z); return g; }); return mergeGeo(gs); })();
-  const blob = (() => { const g = new THREE.IcosahedronGeometry(0.6, 1); g.translate(0, 0.35, 0); return g; })();
-  const crag = (() => { const g = new THREE.DodecahedronGeometry(1, 0); g.scale(1.4, 1, 1.1); return g; })();
   const mats = {
     wall: toon({ color: 0xffffff, map: stone }), parapet: toon({ color: 0xffffff, vertexColors: true, map: texGrain() }), cap: toon({ color: 0xffffff }), pole: toon({ color: 0x5961ad }), arm: toon({ color: 0x4b5296 }), insul: toon({ color: 0xd8d3c6 }),
-    tuft: toon({ color: 0xffffff }), ivy: toon({ color: 0xffffff }), crag: toon({ color: 0xffffff }),
     wire: new THREE.LineBasicMaterial({ color: 0x2b2230, transparent: true, opacity: 0.85 })
   };
   const C = L => L.map(c => new THREE.Color(c));
-  const kit = { geo: { wall, cap, pole, arm, arm2, insul, tuft, blob, crag }, mat: mats,
-    col: { cap: C([0xc9bfa6, 0xc0b599, 0xd2c8ae, 0xb8ad93]), tuft: C([0x7fa645, 0x8fb24e, 0x6e9a3c, 0x9cbc58, 0x5f8c36]), ivy: C([0x5d8f35, 0x6fa03e, 0x4f8030, 0x86ad4a]), crag: C([0x8f8a74, 0x857f6c, 0x99927c, 0x7c7866]) }, model: _parapetGeo, simple: [] };
+  const kit = { nature: provenceKit(toon, stone), geo: { wall, cap, pole, arm, arm2, insul }, mat: mats,
+    col: { cap: C([0xc9bfa6, 0xc0b599, 0xd2c8ae, 0xb8ad93]) }, model: _parapetGeo, simple: [] };
   // modèle prêt plus tard : on remplace les murs déjà posés et on retire les pierres de couronnement séparées
   if (!kit.model) loadParapet().then(geo => { if (!geo) return; kit.model = geo; for (const [k, im] of kit.simple) { if (k === 'cap') { im.removeFromParent(); im.dispose(); } else { im.geometry = geo; if (geo.attributes.color) im.material = mats.parapet; im.computeBoundingSphere(); } } kit.simple.length = 0; });
   return kit;
@@ -106,33 +87,28 @@ function mergeGeo(gs) { // fusion simple de géométries non indexées
 
 // côté mer : +lat (à gauche de l'écran, le sens de la course), côté falaise : -lat
 export function coastChunk(K, c) {
-  const { P, a, b, r, HW, STEP, D, groundY, inst, birches, leafC, LEAF, pick, place, grp } = c, G = K.geo, M = K.mat;
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  const { P, a, b, r, HW, STEP, D, inst, grp, ground } = c, G = K.geo, M = K.mat;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), XA = new THREE.Vector3(1, 0, 0), qp = new THREE.Quaternion();
   const A = {}; const add = (k, m, col) => { (A[k] = A[k] || { m: [], c: [] }).m.push(m.clone()); if (col) A[k].c.push(col); };
-  const put = (k, i, lat, dz, y, rot, sx, sy, sz, col) => { const h = P.h[i]; v.set(P.x[i] + Math.cos(h) * lat + Math.sin(h) * dz, y, P.z[i] - Math.sin(h) * lat + Math.cos(h) * dz); q.setFromAxisAngle(UP, h + rot); sc.set(sx, sy, sz); m4.compose(v, q, sc); add(k, m4, col); };
+  const put = (k, i, lat, dz, y, rot, sx, sy, sz, col, pitch = 0) => { const h = P.h[i]; v.set(P.x[i] + Math.cos(h) * lat + Math.sin(h) * dz, y, P.z[i] - Math.sin(h) * lat + Math.cos(h) * dz); q.setFromAxisAngle(UP, h + rot); if (pitch) q.multiply(qp.setFromAxisAngle(XA, pitch)); sc.set(sx, sy, sz); m4.compose(v, q, sc); add(k, m4, col); };
   const pickC = L => L[Math.floor(r() * L.length)];
   const WL = HW + 0.32; // axe des parapets
+  const wet = i => ground.over(i) > 0; // pas de poteau au-dessus du vide
   const wire = [], tints = [0xffffff, 0xfff4e6, 0xf1ecec, 0xf8f3e2].map(c => new THREE.Color(c)), r2 = (i, s) => { const t = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return t - Math.floor(t); };
   for (let i = a; i < b; i++) {
-    const d = i * STEP, y0 = P.y[i] - 0.05, gate = d < 220 || d > D - 220;
+    const d = i * STEP, y0 = P.y[i] - 0.05, gate = d < ground.VL - 12 || d > D - ground.VL + 8;
     // parapets et pierres de couronnement (ouverts au départ et à l'arrivée, où se tient le public)
     if (!gate) for (const s of [-1, 1]) {
       const dh = i < P.n - 1 ? Math.atan2(Math.sin(P.h[i + 1] - P.h[i]), Math.cos(P.h[i + 1] - P.h[i])) : 0;
-      put('wall', i, s * WL, STEP / 2, y0, dh / 2 + (r2(i, s) < 0.5 ? Math.PI : 0), 1, 1, STEP + 0.12, tints[Math.floor(r2(i + 7, s) * 4)]); // retourné une fois sur deux, teinte légèrement variée : la répétition se voit moins
-      for (let k = 0; k < 4; k++) put('cap', i, s * WL, k * STEP / 4 + 0.45, y0 + 0.78, (r() - 0.5) * 0.08, 1, 0.9 + r() * 0.25, 0.92 + r() * 0.12, pickC(K.col.cap));
-      if (r() < 0.16) put('ivy', i, s * (WL + 0.05), r() * STEP, y0 + 0.72, r() * 6, 0.9 + r() * 0.8, 0.7 + r() * 0.5, 0.8 + r() * 0.6, pickC(K.col.ivy)); // herbes folles sur le mur
-      if (r() < 0.22) put('ivy', i, s * (WL + 0.45), r() * STEP, y0 - 0.35, r() * 6, 0.8, 1.4 + r(), 0.5, pickC(K.col.ivy)); // lierre qui pend à l'extérieur
+      const flip = r2(i, s) < 0.5, dy = P.y[Math.min(P.n - 1, i + 1)] - P.y[i], sl = Math.atan2(dy, STEP); // le mur suit la pente
+      put('wall', i, s * WL, STEP / 2, y0 + dy / 2, dh / 2 + (flip ? Math.PI : 0), 1, 1, (STEP + 0.12) / Math.cos(sl), tints[Math.floor(r2(i + 7, s) * 4)], flip ? sl : -sl); // retourné une fois sur deux, teinte légèrement variée : la répétition se voit moins
+      for (let k = 0; k < 4; k++) put('cap', i, s * WL, k * STEP / 4 + 0.45, y0 + 0.78 + dy * (k + 0.45) / 4, (r() - 0.5) * 0.08, 1, 0.9 + r() * 0.25, 0.92 + r() * 0.12, pickC(K.col.cap));
     }
-    // herbe : bandes le long des parapets, touffes au milieu, plaques au hasard
-    for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const sz = 0.9 + r() * 1.1; put('tuft', i, s * (HW - 0.05 - r() * 0.55), r() * STEP, y0 + 0.06, r() * 6, sz, sz * (0.8 + r() * 0.6), sz, pickC(K.col.tuft)); }
-    for (let k = 0; k < 3; k++) { const sz = 0.7 + r() * 0.9; put('tuft', i, (r() < 0.5 ? -1 : 1) * (0.35 + r() * 0.5), r() * STEP, y0 + 0.06, r() * 6, sz, sz * 0.8, sz, pickC(K.col.tuft)); }
-    if (r() < 0.35) { const lat = (r() - 0.5) * 2 * (HW - 1), dz = r() * STEP; for (let k = 0; k < 6; k++) { const sz = 0.6 + r() * 0.8; put('tuft', i, lat + (r() - 0.5) * 1.4, dz + (r() - 0.5) * 1.4, y0 + 0.06, r() * 6, sz, sz * 0.7, sz, pickC(K.col.tuft)); } }
     // poteaux électriques côté mer, tous les 36 m, et leurs fils jusqu'au poteau suivant
-    if (i % 9 === 0 && !gate) {
+    if (i % 9 === 0 && !gate && !wet(i)) {
       const lat = WL + 1.1, base = y0 - 2.4;
       put('pole', i, lat, 0, base, 0, 1, 1, 1); put('arm', i, lat, 0, base, 0, 1, 1, 1); put('arm2', i, lat, 0, base, 0, 1, 1, 1); put('insul', i, lat, 0, base, 0, 1, 1, 1);
-      if (r() < 0.45) for (let k = 0; k < 3; k++) put('ivy', i, lat, (r() - 0.5) * 0.3, base + 3 + k * 1.3 + r(), r() * 6, 0.55, 0.9, 0.55, pickC(K.col.ivy)); // lierre qui grimpe au poteau
-      const j = i + 9; if (j < P.n && j * STEP < D - 220) {
+      const j = i + 9; if (j < P.n && j * STEP < D - ground.VL + 8 && !wet(j)) {
         for (const off of [-1, -0.35, 0.35, 1]) {
           const end = (ii, o) => { const h = P.h[ii], L = lat + o; return new THREE.Vector3(P.x[ii] + Math.cos(h) * L, P.y[ii] - 0.05 - 2.4 + 10.5, P.z[ii] - Math.sin(h) * L); }; // fil accroché à l'isolateur (le bras est en travers de la route)
           const p0 = end(i, off), p1 = end(j, off), N = 12;
@@ -140,21 +116,17 @@ export function coastChunk(K, c) {
         }
       }
     }
-    // falaise couverte de verdure côté terre ; quelques arbres et buissons en contrebas côté mer
-    if (r() < 0.8) { const lat = -(WL + 1.2 + Math.pow(r(), 1.5) * 28), s2 = 0.9 + r() * 0.9; put('ivy', i, lat, r() * STEP, groundY(i, lat) - 0.2, r() * 6, s2 * 2.2, s2 * 1.6, s2 * 2.2, pickC(K.col.ivy)); }
-    if (r() < 0.12) { const lat = -(WL + 6 + r() * 24); put('crag', i, lat, r() * STEP, groundY(i, lat) + 0.6, r() * 6, 1.5 + r() * 2.5, 1.2 + r() * 2.5, 1.5 + r() * 2, pickC(K.col.crag)); }
-    if (r() < 0.35) { const lat = -(WL + 4 + r() * 30), s2 = 0.8 + r() * 0.6; place(birches, i, lat, 2, s2, s2 * (0.9 + r() * 0.3)); leafC.push(pick(LEAF, r())); }
-    if (r() < 0.18) { const lat = WL + 4 + r() * 20, s2 = 0.7 + r() * 0.5; place(birches, i, lat, 2, s2, s2); leafC.push(pick(LEAF, r())); }
   }
-  const geoOf = { wall: G.wall, cap: G.cap, pole: G.pole, arm: G.arm, arm2: G.arm2, insul: G.insul, tuft: G.tuft, ivy: G.blob, crag: G.crag };
-  const matOf = { wall: M.wall, cap: M.cap, pole: M.pole, arm: M.arm, arm2: M.arm, insul: M.insul, tuft: M.tuft, ivy: M.ivy, crag: M.crag };
-  const tag = { cap: 'n', tuft: 'd', insul: 'd' };
+  const geoOf = { wall: G.wall, cap: G.cap, pole: G.pole, arm: G.arm, arm2: G.arm2, insul: G.insul };
+  const matOf = { wall: M.wall, cap: M.cap, pole: M.pole, arm: M.arm, arm2: M.arm, insul: M.insul };
+  const tag = { cap: 'n', insul: 'd' };
   for (const k in A) {
     if (k === 'cap' && K.model) continue; // déjà compris dans le modèle
     const n0 = grp.children.length; inst(k === 'wall' && K.model ? K.model : geoOf[k], k === 'wall' && K.model && K.model.attributes.color ? M.parapet : matOf[k], A[k].m, A[k].c.length ? A[k].c : null, 0, tag[k], true);
     if (!K.model && (k === 'wall' || k === 'cap') && grp.children[n0]) K.simple.push([k, grp.children[n0]]);
   }
   if (wire.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); const L = new THREE.LineSegments(g, M.wire); grp.add(L); }
+  coastNature(K.nature, c);
 }
 
 // horizon de mer : îles et caps en couches de plus en plus pâles dans la brume dorée
