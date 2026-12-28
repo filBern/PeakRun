@@ -350,7 +350,7 @@ function apSpeed(mode, g, withLearn = true, D = 10000, frac = 0) {
   const base = mode === 'race' ? vForDist(D) * fadeAt(D, frac) : settings.p.facile;
   let v = base * gradeFactor(g) * (withLearn ? pr.f * pr.m[b] : 1);
   v = Math.max(v, (mode === 'race' ? settings.p.hike : settings.p.hike - 0.3) * (withLearn ? pr.m[b] : 1));
-  const cl = ctl.lim ? clampS(v) : Math.min(settings.maxKmh, Math.max(1, v));
+  const cl = ctl.lim ? clampS(v) : Math.min(tmLim().maxS, Math.max(1, v));
   return Math.round(cl * 10) / 10;
 }
 // temps prévu (s) pour finir depuis d à effort 1
@@ -485,7 +485,6 @@ function lapLine() {
 /* ---------- État de la course ---------- */
 const race = { active: false };
 function safe2(f) { try { return f() || ''; } catch (e) { try { log('extra : ' + (e && e.message)); } catch (e2) {} return ''; } }
-function maxI() { return ctl.lim ? Math.min(ctl.lim.maxI, 15) : 10; }
 // style graphique de la 3D : « couchant peint » (test en cours) ou classique
 function artStyle() { return settings.artStyle === 'classique' ? 'classique' : 'peint'; }
 async function startRace(o) {
@@ -562,7 +561,7 @@ function raceTick(dt) {
       while (race.track.length < Math.floor(race.t / 5) + 1) { const tk = race.track.length * 5; race.track.push(Math.round(d0 + (race.d - d0) * Math.max(0, Math.min(1, (tk - t0) / Math.max(1e-6, race.t - t0))))); }
       // anticipation : le tapis met du temps à changer d'inclinaison (~0,5 %/s + latence)
       const gNow = Race.gradeAt(race.course, Math.min(race.d, race.course.D - 1)), probe = Race.gradeAt(race.course, Math.min(race.d + 25, race.course.D - 1));
-      const la = Math.max(6, Math.min(30, (Math.max(0.5, v) / 3.6) * (1 + Math.abs(Math.min(probe, maxI()) - Math.min(Math.max(0, ctl.incline), maxI())) / 0.5)));
+      const la = Math.max(6, Math.min(30, (Math.max(0.5, v) / 3.6) * (1 + Math.abs(Math.max(minI(), Math.min(probe, maxI())) - Math.max(minI(), Math.min(ctl.incline, maxI()))) / 0.5)));
       const inc = incAt(race.d + la), gLook = Race.gradeAt(race.course, Math.min(race.d + la, race.course.D - 1));
       const gAhead = gLook > gNow ? gLook : gNow, bNow = apBucket(gAhead); // on ralentit avant une côte, on n'accélère qu'une fois en haut
       safe(strategyTick);
@@ -620,7 +619,7 @@ function raceCues(dt) {
     race.posSaid = pos; race.posT = now;
   }
 }
-const incAt = d => Math.round(Math.max(0, Math.min(maxI(), Race.gradeAt(race.course, Math.min(d, race.course.D - 1)))) * 2) / 2;
+const incAt = d => Math.round(Math.max(minI(), Math.min(maxI(), Race.gradeAt(race.course, Math.min(d, race.course.D - 1)))) * 2) / 2;
 function raceHUD() {
   if (!arena.open || arena.mode !== 'race') return;
   const me = { id: 'me', name: 'Toi', d: race.d, color: '#ff8a3d', me: true };
@@ -668,7 +667,7 @@ function arenaTip() {
   if (gstore.get('arenaTip', false)) return;
   const d = document.createElement('div'); d.className = 'glass'; d.id = 'aTip';
   d.style.cssText = 'position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 200px);transform:translateX(-50%);width:min(420px,92vw);z-index:3;font-size:15px;line-height:1.45;padding:14px 16px';
-  d.innerHTML = `<b style="font-size:17px">Comment ça marche</b><div style="margin-top:6px">⛰ L'inclinaison suit le relief toute seule (0 à ${maxI()} %).<br>🤖 Le pilote auto règle la vitesse selon la pente ; − et + pour corriger, il retient ta préférence.<br>📈 En bas : le profil du parcours, ta position et ce qui s'en vient.<br>🎥 Change la caméra en haut à gauche.<br>🛑 Le bouton STOP du tapis marche toujours.</div><button style="margin-top:10px;width:100%;background:rgba(255,255,255,.16);color:#fff;font-weight:700">Compris !</button>`;
+  d.innerHTML = `<b style="font-size:17px">Comment ça marche</b><div style="margin-top:6px">⛰ L'inclinaison suit le relief toute seule (${minI()} à ${maxI()} %).<br>🤖 Le pilote auto règle la vitesse selon la pente ; − et + pour corriger, il retient ta préférence.<br>📈 En bas : le profil du parcours, ta position et ce qui s'en vient.<br>🎥 Change la caméra en haut à gauche.<br>🛑 Le bouton STOP du tapis marche toujours.</div><button style="margin-top:10px;width:100%;background:rgba(255,255,255,.16);color:#fff;font-weight:700">Compris !</button>`;
   d.querySelector('button').onclick = () => { gstore.set('arenaTip', true); d.remove(); };
   $('arena').append(d); setTimeout(() => { if (d.isConnected) { gstore.set('arenaTip', true); d.remove(); } }, 20000);
 }
@@ -1078,7 +1077,7 @@ function renderRaces() {
   </div>
   <h2>Ta progression</h2>
   <div class="card">${levelCard()}</div>
-  <p class="hint">En course, l'inclinaison suit le relief automatiquement (0 à ${maxI()} %) : c'est toi qui choisis la vitesse avec les boutons − et +, ou sur la console.</p>`;
+  <p class="hint">En course, l'inclinaison suit le relief automatiquement (${minI()} à ${maxI()} %) : c'est toi qui choisis la vitesse avec les boutons − et +, ou sur la console.</p>`;
   safe(renderGameCard);
   safe(() => { // raccourcis vers les sections (la page est longue)
     const hs = [...box.querySelectorAll(':scope > h2, #gx > h2')].filter(h => !h.closest('.card'));
@@ -1209,7 +1208,7 @@ function renderAutoCard() {
   el.innerHTML = `<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="apOn" style="width:auto" ${AP.on ? 'checked' : ''}> Pilote automatique de la vitesse en course</label>
     <p class="stats" style="margin:8px 0">La vitesse suit la pente à partir de tes allures. Quand tu la corriges (boutons − / + ou console) et que tu la gardes 6 secondes, le pilote retient ta préférence pour ce type de pente. ${AP.n} correction${AP.n > 1 ? 's' : ''} apprise${AP.n > 1 ? 's' : ''} jusqu'ici.</p>
     <table class="stand"><tr><td style="color:var(--mut)">Pente</td><td style="color:var(--mut)">Course</td><td style="color:var(--mut)">Groupe facile</td><td style="color:var(--mut)">Appris</td></tr>${rows}</table>
-    <div class="stats">Vitesses en ${uS()} pour une course de 10 km. Le tapis est à plat dans les descentes.</div>
+    <div class="stats">Vitesses en ${uS()} pour une course de 10 km. ${minI() < 0 ? 'Le tapis suit les descentes jusqu\'à ' + fmt1(minI()) + ' %.' : 'Le tapis est à plat dans les descentes.'}</div>
     <p class="stats" style="margin:8px 0">Ta forme : <b>${fmt1(toDisp(v10()))} ${uS()}</b> à plat sur 10 km (${realRaces() ? 'mesurée sur tes courses' : 'd\'après ton allure de course réglée'}). Le pilote part plus vite sur 3 km (${fmt1(toDisp(vForDist(3000)))}) et plus prudemment sur un demi (${fmt1(toDisp(vForDist(21100)))}). En course, il ralentit un peu avant les côtes, garde une petite réserve, vise ton objectif (choisi avant le départ) et accélère dans les 600 derniers mètres si ton pouls le permet.</p>
     <div class="row" style="margin-top:10px"><button id="apReset">Oublier ce que le pilote a appris</button></div>`;
   $('apOn').onchange = e => { AP.on = e.target.checked; apSave(); };

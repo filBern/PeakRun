@@ -140,7 +140,6 @@
   <div class="card" style="font-size:14px"><b>📴 Hors ligne</b><div class="stats" id="offlineSt" style="margin-top:4px">Vérification…</div></div>
   <div class="card set">
     <div><label>Unités</label><select id="sUnit"><option value="kmh">km/h et km</option><option value="mph">mi/h et milles</option></select></div>
-    <div><label>Vitesse max permise (<span class="unitS">km/h</span>)</label><input id="sMax" type="number" step="0.5" inputmode="decimal"></div>
     <div class="full" style="font-size:14px;margin-top:4px"><b>Tes allures</b> <span style="color:var(--mut)">(<span class="unitS">km/h</span>) : tout le programme s'ajuste dessus</span></div>
     <div><label>Facile / sortie longue</label><input data-p="facile" type="number" step="0.1" inputmode="decimal"></div>
     <div><label>Marche rapide en côte</label><input data-p="hike" type="number" step="0.1" inputmode="decimal"></div>
@@ -149,7 +148,7 @@
     <div><label>Intervalles 400–1000 m</label><input data-p="inter" type="number" step="0.1" inputmode="decimal"></div>
     <div><label>Sprint / accélérations</label><input data-p="sprint" type="number" step="0.1" inputmode="decimal"></div>
     <div><label>Pas des boutons ± vitesse</label><input id="sStep" type="number" step="0.1" inputmode="decimal"></div>
-    <div><label>Machine</label><div id="sLimits" style="font-size:13px;padding-top:8px;color:var(--mut)">–</div></div>
+    <div class="full"><label>Limites du tapis (automatique)</label><div id="sLimits" style="font-size:13px;padding-top:8px;color:var(--mut)">–</div></div>
     <div><label>Capteur de foulée : correction (%)</label><input id="sFootCal" type="number" step="1" inputmode="decimal" placeholder="100"></div>
     <div><label>Tapis compatibles</label><button id="btnCompat3" style="width:100%">Voir la liste</button></div>
   </div>

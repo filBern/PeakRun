@@ -21,6 +21,20 @@ const T = (() => {
     if (D.has(c)) return D.get(c);
     const nums = c.match(NUM); if (nums) { const k = c.replace(NUM, '#'); if (D.has(k)) { let i = 0; return D.get(k).replace(/#/g, () => fixNum(nums[i++] || '')); } }
     if (typeof I18N_EN_RX !== 'undefined') for (const [rx, to] of I18N_EN_RX) if (rx.test(c)) return c.replace(rx, to);
+    return tpl(c);
+  }
+  // modèles « Duel gagné face à {} » : du plus précis au plus général ; ce qui est capté est traduit à son tour
+  const FRW = /(^|[\s(«'’])(le|la|les|de|des|du|une|et|à|avec|pour|sans|sur|dans|ton|ta|tes|toi|tu|est|pas|encore|que|qui|au|aux|séances?|cette)(?=$|[\s),.;:!?»])|[dljqnst]['’][a-zàéèêî]/i; // texte capté encore en français : ce modèle ne convient pas
+  const TPL = [];
+  for (const [k0, v] of typeof I18N_EN_TPL !== 'undefined' ? I18N_EN_TPL : []) {
+    const k = core(k0.replace(/\s+/g, ' '))[1].trim(), e = core(v)[1].trim() || v; if (!/\{\}|\(s\)/.test(k)) { if (!D.has(k)) D.set(k, e); continue; }
+    const lit = k.split(/\{\}|\(s\)/).map(x => x.trim()).sort((a, b) => b.length - a.length)[0];
+    TPL.push({ lit, n: k.replace(/\{\}|\(s\)/g, '').length, rx: new RegExp('^' + k.split(/(\{\}|\(s\))/).map(x => x === '{}' ? '(.+?)' : x === '(s)' ? 's?' : x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('') + '$'), to: e });
+  }
+  TPL.sort((a, b) => b.n - a.n);
+  function tpl(c) {
+    for (const t of TPL) { if (!c.includes(t.lit)) continue; const m = c.match(t.rx); if (!m || m.slice(1).some(x => x && FRW.test(tr(x)))) continue; let i = 1; const one1 = m.slice(1).find(x => /^[+\-−]?\d+$/.test(x)) === '1';
+      return t.to.replace(/\{(\d?)\}/g, (_, q) => { const x = m[q ? +q : i++] || '', y = tr(x); return y === x && /^[+\-−×]?\d/.test(x) ? x.replace(NUM, fixNum) : y; }).replace(/y\(s\)/g, one1 ? 'y' : 'ies').replace(/\(s\)/g, one1 ? '' : 's'); }
     return null;
   }
   function tr(s) {
@@ -30,6 +44,10 @@ const T = (() => {
     if (r == null) { // « 3. Côte 2/4 » ou « A · B · C »
       const n = c.match(/^(\d+\.\s+)([\s\S]+)$/); if (n) { const x = one(n[2].trim()); if (x != null) r = n[1] + x; }
       if (r == null && / · /.test(c)) { const parts = c.split(' · '); const tp = parts.map(p => { const [pa, pc, pb] = core(p); const x = one(pc.trim()); return x == null ? p : pa + x + pb; }); if (tp.some((p, i) => p !== parts[i])) r = tp.join(' · '); }
+    }
+    if (r == null) { // plusieurs phrases, ou « Étiquette : valeur »
+      const P = c.split(/(?<=[.!?…])\s+/); if (P.length > 1) { const q = P.map(tr); if (q.some((x, i) => x !== P[i])) r = q.join(' '); }
+      if (r == null) { const m = c.match(/^([^:]{3,60}?) : (.+)$/); if (m) { const x = one(core(m[1])[1].trim()); const y = tr(m[2]); if (x != null && !FRW.test(y)) r = x + ': ' + y; } }
     }
     if (r != null) { const lead = s.match(/^\s*/)[0], tail = s.match(/\s*$/)[0]; out = (lead ? (lead.includes('\u00a0') ? '\u00a0' : ' ') : '') + a.trim() + (a.trim() && /\s$/.test(a) ? ' ' : '') + r + b.trim() + (tail ? ' ' : ''); }
     if (cache.size > 5000) cache.clear(); cache.set(s, out); return out;

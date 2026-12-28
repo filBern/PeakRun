@@ -186,7 +186,8 @@ async function connect(demo) {
     ctl.lim = { minS: L[31] / 100, maxS: L[30] / 100, minI: FitPro.signedHundredths(L[28]), maxI: FitPro.signedHundredths(L[27]) };
     log('limites : vitesse ' + ctl.lim.minS + '–' + ctl.lim.maxS + ' km/h, inclinaison ' + ctl.lim.minI + '–' + ctl.lim.maxI + ' %');
     if (!(ctl.lim.maxS > 0) || ctl.lim.minS > ctl.lim.maxS) throw new Error('limites invalides');
-    if (settings.maxKmh > ctl.lim.maxS) { settings.maxKmh = ctl.lim.maxS; store.set('settings', settings); }
+    ctl.lim.maxS = Math.min(ctl.lim.maxS, 30); ctl.lim.minI = Math.max(-10, ctl.lim.minI); ctl.lim.maxI = Math.min(40, Math.max(ctl.lim.minI, 0, ctl.lim.maxI)); // valeurs aberrantes écartées
+    if (demo !== true && demo !== 'foot') gstore.set('tmLim', { ...ctl.lim });
     try { await tx(2, 0x95, [], false, 'numéro de série'); } catch (e) { log('n° de série ignoré : ' + e.message); ctl.failed = false; }
     await poll();
     ctl.ready = true;
@@ -253,8 +254,8 @@ async function loop() {
     await sleep(250);
   }
 }
-const clampS = kmh => Math.min(settings.maxKmh, ctl.lim.maxS, Math.max(ctl.lim.minS, kmh));
-const clampI = i => Math.min(ctl.lim.maxI, 15, Math.max(ctl.lim.minI, 0, i));
+const clampS = kmh => Math.min(ctl.lim.maxS, Math.max(ctl.lim.minS, kmh));
+const clampI = i => Math.min(ctl.lim.maxI, Math.max(ctl.lim.minI, ctl.bike ? 0 : -10, i)); // un tapis qui descend sous 0 % descend vraiment
 async function startBelt() {
   if (ctl.bike) { ctl.armed = ctl.owned = true; return; } // vélo : rien à démarrer
   if (!ctl.armed) {

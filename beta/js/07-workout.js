@@ -200,7 +200,7 @@ function render() {
   $('btnFocus').classList.toggle('hide', !run.w); $('btnFocus').textContent = run.unfocus ? 'Agrandir l\'affichage' : 'Afficher le programme et les onglets';
   $('btnPause').disabled = !run.w || !ctl.ready; $('btnSkip').disabled = !run.w || !ctl.ready || run.paused;
   for (const id of ['spDown', 'spUp', 'inDown', 'inUp']) $(id).disabled = !run.w || run.paused || !ctl.ready;
-  if (ctl.lim) $('sLimits').textContent = fmt1(toDisp(ctl.lim.minS)) + '–' + fmt1(toDisp(ctl.lim.maxS)) + ' ' + uS() + ', ' + ctl.lim.minI + '–' + ctl.lim.maxI + ' %';
+  renderLimits();
 }
 $('btnConnect').onclick = () => { if (!navigator.bluetooth) { toast("Ce navigateur ne gère pas le Bluetooth. Sur iPhone/iPad, ouvre cette page dans l'app Bluefy.", 8000); return; } connect(false); };
 $('btnDemo').onclick = e => { e && e.preventDefault && e.preventDefault(); connect(true); };

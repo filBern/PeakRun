@@ -6,7 +6,7 @@
 try { localStorage.removeItem('peakrun.claudeKey'); } catch (e) {} // ancienne clé API, plus utilisée
 const AI_TYPES = ['facile', 'longue', 'interval', 'dplus', 'course', 'velo', 'muscu', 'autre', 'repos'];
 TAGS.autre = 'Autre'; TAGS.course = TAGS.course || 'Course';
-const aiMaxS = () => Math.min(settings.maxKmh, ctl.lim ? ctl.lim.maxS : 22, 22);
+const aiMaxS = () => Math.min(tmLim().maxS, 22);
 const aiMaxI = () => Math.max(0, machineMaxI());
 const aiGoalDate = () => { const R = store.get('aiReq', {}) || {}; if (R.date !== undefined) return R.date || null; const q = store.get('quest', null) || {}; return q.goal && !q.keepTQ && q.goalDate || null; }; // TrailQuest n'entre pas dans les plans de Claude
 const aiDayISO = d => new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10);

@@ -31,7 +31,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 
 /* ---------------- Réglages ---------------- */
 const DEF_P = { facile: 8.5, hike: 5.5, race: 9, tempo: 10.5, inter: 12, sprint: 13.5 };
-const settings = Object.assign({ unit: 'kmh', maxKmh: 16, stepKmh: 0.5, voice: false, water: true }, store.get('settings', {}));
+const settings = Object.assign({ unit: 'kmh', stepKmh: 0.5, voice: false, water: true }, store.get('settings', {}));
 settings.p = Object.assign({}, DEF_P, settings.p || {});
 const isMph = () => settings.unit === 'mph';
 const toDisp = kmh => isMph() ? kmh / MI : kmh;
@@ -43,7 +43,10 @@ function fmtDur(s) { const m = Math.round(s / 60); return m >= 60 ? Math.floor(m
 function parseDur(t) { t = String(t).trim(); if (!t) return 0; if (t.includes(':')) { const [m, s] = t.split(':'); return (+m || 0) * 60 + (+s || 0); } return Math.round(parseFloat(t.replace(',', '.')) * 60) || 0; }
 const num = v => parseFloat(String(v).replace(',', '.'));
 function saveSettings() { store.set('settings', settings); }
-function machineMaxI() { return ctl.lim ? Math.min(ctl.lim.maxI, 15) : 10; }
+// Limites du tapis : lues sur la machine à la connexion, puis gardées sur l'appareil pour préparer le programme avant de jumeler
+const tmLim = () => (ctl.lim && !ctl.bike ? ctl.lim : gstore.get('tmLim', null)) || { minS: 1, maxS: 16, minI: 0, maxI: 10 };
+const maxI = () => tmLim().maxI, minI = () => Math.min(0, tmLim().minI);
+function machineMaxI() { return Math.min(maxI(), 15); } // séances du programme : jamais plus de 15 %, même sur un tapis qui monte à 40 %
 let PLAN = null, todayWK = { w: 1, k: 0 };
 const NO_PLAN = (() => { // aucun plan : que du repos, le temps de créer un plan (Claude ou questionnaire)
   const t = new Date(), u = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()), start = u - ((new Date(u).getUTCDay() + 6) % 7) * 86400000;
@@ -53,7 +56,7 @@ const NO_PLAN = (() => { // aucun plan : que du repos, le temps de créer un pla
     weekOfDate: d => { const n = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - start) / 86400000); return { w: Math.floor(n / 7) + 1, k: ((n % 7) + 7) % 7 }; } };
 })();
 function rebuildProgram() {
-  Program.setup(settings.p, machineMaxI(), Math.min(settings.maxKmh, ctl.lim ? ctl.lim.maxS : 16));
+  Program.setup(settings.p, machineMaxI(), tmLim().maxS);
   const q = store.get('quest', null);
   const ai = store.get('aiPlan', null);
   PLAN = ai && typeof aiMakePlan === 'function' ? aiMakePlan(ai) : q && q.goal && !q.keepTQ ? Coach.makePlan(q, Program) : NO_PLAN;
@@ -84,7 +87,7 @@ function applyUnits() {
   document.querySelectorAll('.unitS').forEach(e => e.textContent = uS());
   document.querySelectorAll('.unitD').forEach(e => e.textContent = uD());
   $('sVoice').checked = !!settings.voice; $('sWater').checked = !!settings.water; $('sCue').value = settings.cueMode || 'sons';
-  $('sLoop').checked = settings.loop3d === true; if ($('sLoopRev')) $('sLoopRev').checked = settings.loopRev !== false; $('sUnit').value = settings.unit; $('sMax').value = fmt1(toDisp(settings.maxKmh)); $('sStep').value = fmt1(toDisp(settings.stepKmh));
+  $('sLoop').checked = settings.loop3d === true; if ($('sLoopRev')) $('sLoopRev').checked = settings.loopRev !== false; $('sUnit').value = settings.unit; renderLimits(); $('sStep').value = fmt1(toDisp(settings.stepKmh));
   document.querySelectorAll('[data-p]').forEach(e => e.value = fmt1(toDisp(settings.p[e.dataset.p])));
   renderAll(); render();
 }
@@ -92,7 +95,10 @@ $('sUnit').onchange = e => { settings.unit = e.target.value; saveSettings(); app
 $('sFootCal').value = Math.round((settings.footCal || 1) * 100);
 $('sFootCal').onchange = e => { const v = num(e.target.value) / 100; settings.footCal = v >= 0.8 && v <= 1.2 ? v : 1; e.target.value = Math.round(settings.footCal * 100); saveSettings(); toast('Vitesse du capteur × ' + Math.round(settings.footCal * 100) + ' % (si le tapis affiche 10 et le capteur 9,5, mets 105).', 6000); };
 $('btnCompat3').onclick = () => showTmCompat();
-$('sMax').onchange = e => { const v = fromDisp(num(e.target.value)); if (v > 0) settings.maxKmh = v; saveSettings(); rebuildProgram(); applyUnits(); };
+function renderLimits() {
+  const L = ctl.lim && !ctl.bike ? ctl.lim : gstore.get('tmLim', null), t = L && fmt1(toDisp(L.minS)) + ' à ' + fmt1(toDisp(L.maxS)) + ' ' + uS() + ', inclinaison ' + fmt1(L.minI) + ' à ' + fmt1(L.maxI) + ' %';
+  $('sLimits').textContent = !L ? 'Lues sur le tapis dès qu\'il est connecté' : ctl.lim && !ctl.bike ? t : t + ' (dernier tapis connecté)';
+}
 $('sStep').onchange = e => { const v = fromDisp(num(e.target.value)); if (v > 0 && v <= 3) settings.stepKmh = v; else toast('Pas invalide : entre 0,1 et ' + fmt1(toDisp(3)) + ' ' + uS() + '.'); saveSettings(); applyUnits(); };
 document.querySelectorAll('[data-p]').forEach(inp => inp.onchange = () => { const v = fromDisp(num(inp.value)); if (!(v >= 2 && v <= 22)) { applyUnits(); return toast('Allure invalide : entre ' + fmt1(toDisp(2)) + ' et ' + fmt1(toDisp(22)) + ' ' + uS() + '.'); } settings.p[inp.dataset.p] = v; saveSettings(); rebuildProgram(); applyUnits(); toast('Programme recalculé avec tes allures.'); });
 
@@ -277,7 +283,7 @@ function drawRows() {
     b.onchange = () => { s.s = Math.max(0.5, fromDisp(num(b.value) || 0)); b.value = fmt1(toDisp(s.s)); };
     c.onchange = () => { s.i = Math.min(15, Math.max(0, num(c.value) || 0)); c.value = s.i; };
     tr.querySelector('button').onclick = () => { edW.segs.splice(k, 1); drawRows(); };
-    const mx = settings.maxKmh; if (s.s > mx) b.style.borderColor = 'var(--inc)';
+    const mx = tmLim().maxS; if (s.s > mx) b.style.borderColor = 'var(--inc)';
     tb.append(tr, tr2);
   });
 }

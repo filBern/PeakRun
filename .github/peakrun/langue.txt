@@ -1,0 +1,393 @@
+" data-light="1">Version légère (une série de moins)
+" target="_blank" rel="noopener">Dis-le-nous
+"PR Sans",
+$('aFull').onclick = () => { const on = document.fullscreenElement || document.webkitFullscreenElement; try { on ? exit.call(document) : req.call($('arena')); } catch (e) { toast('Plein écran non disponible ici.'); } }; })();
+$('aWStop').onclick = () => { if (run.w && !confirm('Arrêter la séance ?')) return; $('btnStop').click(); endWorkout3D(false); };
+$('apReset').onclick = () => { if (confirm('Effacer les préférences apprises par le pilote automatique ?')) { const on = AP.on; AP = apDefault(); AP.on = on; apSave(); renderAutoCard(); } };
+% (si le tapis affiche 10 et le capteur 9,5, mets 105).
+% : la vitesse est un peu augmentée pour compenser.
+% du seuil) → répétitions
+% du temps
+%/s mesurés
+(12 prime12 de la montagne)
+(dernier tapis connecté)
+(fenêtre
+(onglet Courses › Équipement)
+({ date: String(x.date).slice(0, 10), seance: x.name, min: Math.round((x.sec || 0) / 60), km: x.bike ? undefined : x.km, dplus: x.dplus || undefined, fcMoy: x.hr, watts: x.w, ressenti: x.feel != null ? FEEL[x.feel] : undefined, velo: x.bike ? true : undefined, sansTapis: x.est ? true : undefined }));
+) : en course, la base suit la pente du parcours.
+) : la puissance est lue, la résistance se règle à la main.
+) et ta séance va au journal.
++ (typeof LANG !== 'undefined' && LANG === 'en' ? 'n- IMPORTANT : la personne utilise l'app en anglais. Écris tous les textes destinés à la personne (summary, title, why, notes, noms de segments n) en anglais simple, phrases courtes.' : '');
++12 · 12 séance12
+, chronométré
+, série
+. Argent doublé et un atout pour la saison.12
+. Points +5 et argent ×1,25, puis place à l'étape suivante.12
+/* ---------- Boutons de l'arène ---------- */
+// plein écran (iPad et ordinateur ; l'iPhone ne le permet pas pour une page web)
+// saison en cours : on passe aux épreuves fixes si tu n'en as encore couru aucune
+12 12px 12 system-ui, sans-serif
+12 Seules les activités faites après la connexion sont envoyées.
+12 faite12 : 1212, +12 et +12 forme.12
+12 séance1212
+12 équivalent à plat.121212
+2 à 4 phrases : la logique du plan pour cette personne
+600 12px "PR Sans", system-ui, sans-serif
+600 24px "PR Sans", system-ui
+600 28px "PR Sans", system-ui
+600 30px "PR Sans", system-ui
+600 34px "PR Sans", system-ui
+700 18px "PR Sans", system-ui
+700 40px "PR Sans", system-ui
+: arrêt détecté sur le tapis (
+: démarrage demandé (
+: la courroie accélère après l'arrêt, on renvoie l'arrêt
+: prêt (
+: reconnecté
+: ta semaine de muscu, supersets, progression par exercice, tes haltères…
+Ambiance des courses et séances 3D :
+Amélie K.
+Appareil jumelé :
+Aucune sortie de course trouvée dans ces fichiers.12
+Bosse à
+Béatrice
+Cette semaine : 12 séance12 de renforcement12.
+Chloé T.
+Claude connaît la carte de saison
+Connexion au vélo impossible :
+Course reprise en pause à
+Courses : trois façons de courir
+Côte de
+Dernière sauvegarde :
+Débloqué :
+Echelon : authentification demandée (Stride 4), non gérée
+Entraînement : le répertoire filtrable remplace la longue liste
+Entraînement ouvre le répertoire ; l'ancien « Programme » mène à la carte de Carrière
+Exercice remplacé :
+FTMS : contrôle refusé
+FTMS : pas de point de contrôle, lecture seule
+FTMS : plage d'inclinaison inconnue
+FTMS << arrêt/pause par l'utilisateur
+FTMS << clé de sécurité
+FTMS << contrôle perdu
+FTMS << réponse
+Fichier créé :
+Fichiers ignorés (illisibles ou sans course) :
+Finis dans le top
+Français
+François L.
+Frédérique M.
+Inès L.
+Jean-Sébastien
+Josée V.
+Jérémie
+Le tapis marche à
+Le tapis suit les descentes jusqu'à
+Les courses 3D deviennent des pistes de jeu en boucle : rampes, ponts sur piliers, tunnels, maisons et spectateurs. Au départ, la caméra montre tout le circuit puis plonge vers toi (touche l'écran pour l'abréger). Même distance et même D+ ; les descentes restent à 0 % sur le tapis. Tu peux revenir au tracé d'origine dans Réglages.
+Marche rapide à
+Marie-Ève B.
+Mieux que ta dernière fois de
+Montréal
+Mégane
+Nouveau meilleur temps sur
+Noémie
+Océane
+Pas invalide : entre 0,1 et
+Pendant une course, ta némésis (le rival qui t'a battu le plus souvent) porte une étiquette rouge et une flèche bien visible dans la 3D, et l'écart s'affiche en direct : « 12 s devant toi » ou « tu as 8 s d'avance ». Le Journal te prévient aussi quand elle te dépasse.
+Pilote auto : 12 préférence12 apprise12 pendant cette course.
+Pilote auto : préférence retenue pour
+Plan de Claude enregistré :
+Plus dur : résistance de base
+Pont de la Concorde
+Première épreuve :
+Programme : la carte de la saison remplace le calendrier
+Recalculer les allures de
+Remplacer TOUTES les données de PeakRun sur cet appareil par la sauvegarde du 12 (12 profil(s)) ?nTous les profils actuels seront écrasés.
+Remplacer les données du profil « 12 » par la sauvegarde de « 12 » (12 éléments, 12) ?nLes données actuelles de ce profil seront écrasées.
+Réglages : case des statistiques
+Réglages : choix de la langue
+Réglages avancés repliés ; avertissement de sécurité
+Rémi G.
+Supprimer le profil de
+Séance déplacée au
+Séances du catalogue trail, à la durée de ton profil (
+Séances manquées (
+Ta dernière fois était plus rapide de
+Ta dernière sauvegarde date de
+Termine une course sur «
+Ton fantôme garde son record de
+Ton tapis plafonne à
+Tu bats le record de
+Tu es éliminé, au
+Tu glisses au
+Tu passes au
+Tu passes devant
+Tu restes en division
+Tu termines 12 de la division 12 (12 pts) : 12 de prix.12
+Valérie S.
+Vieux-Montréal
+Vitesse du capteur ×
+Vélo jumelé (
+W. Nouveau FTP estimé :
+WalkingPad << état
+activité
+ajoute l'import de fichiers d'activités au questionnaire du profil
+ambiance 3D choisie dans les réglages
+app calcule les segments à partir des allures et de l
+app propose les charges d
+arrivée : ligne d'arrivée en vue
+arrivée : ralenti, confettis et bilan dévoilé pas à pas
+arrivée : remise à zéro
+arrêt (2e essai)
+arrêt (vitesse 0)
+au-dessus de ton plafond (
+avant, ce qui va bien, ce que tu ajustes).`;
+bilan : courbes et mètres par battement
+bilan : route sur la carte, étoiles, défis, stats et tests
+boutons Vue géante et Pouls cible ; écart avec le fantôme
+bpm au maximum des répétitions en moyenne (
+bpm au-dessus du seuil
+bpm en moyenne sur
+bpm sur la répétition : les prochaines
+but de la semaine, une phrase
+cardio : dernière ceinture injoignable, choix dans la liste
+cardio : dernière ceinture retrouvée (
+cardio : premier battement reçu (
+carte : animation de la case franchie
+carte : animation de la case franchie à l'affichage
+carte : fatigue effacée par une ancienne case Repos
+carte : forme, atouts, élite, course d'étape, finale
+carte : les épreuves se lancent depuis leur case
+carte : pas de saut d'épreuve (elles se courent sans toi)
+carte de la saison sur l'accueil Carrière
+carte sans montants
+ceinture cardio déconnectée, reconnexion…
+ceinture cardio jumelée :
+ceinture cardio reconnectée
+champs nommés
+choix de l'ambiance en haut de l'onglet Courses
+cinquième
+commande refusée (
+const cat = typeof TRAIL !== 'undefined' ? [...TRAIL, ...(typeof ROAD !== 'undefined' ? ROAD : [])].map(T => '- ' + T.id + ' : ' + T.name(T.n[0]) + ' [' + T.fam + ' ; n de ' + T.n[1] + ' à ' + T.n[2] + ', défaut ' + T.n[0] + '] ' + T.why).join('n') : '';
+const o = { type, title: str(d.title || TAGS[type] || 'Séance', 60), detail: str(d.detail, 220), why: str(d.why, 220) };
+courses de l'ancienne carrière comptent : tu débutes en division
+courses montrent une forme
+création refusée (
+câble audio : lecture refusée (
+d'avance sur
+d'avance sur le dernier
+d'effort12
+dans une course
+de la montée chronométrée
+de mieux que ton fantôme !
+de plus pour toi).
+de retard sur
+demandé
+depuis la saison
+deux sous-onglets (la carte est déjà en haut de Carrière)
+dix-huitième
+dix-neuvième
+dix-septième
+dixième
+données du vélo illisibles :
+douzième
+du temps.12
+délai dépassé (
+déverrouillage
+déverrouillage Wahoo
+empochés
+en carrière !
+en-tête : Journal et Réglages
+entraînement/.test(txt)) return; return next(C, noMoney(txt)); });
+entraîneur de l
+environ 10 % par semaine au plus, semaine allégée toutes les 3 ou 4 semaines, affûtage avant l
+envoi refusé (
+est parti|départ|on repart|repartir/.test(s)) return [
+est parti|départ|on repart|repartir/.test(s)) return this.ding();
+est un guide général, pas un avis médical : si la demande évoque une douleur, une blessure ou un problème de santé, reste prudent et invite à consulter dans summary.
+est éliminé ·
+est éliminé. Encore
+et toute sa progression ?
+exercices. On commence par
+fantôme de la dernière fois et pouls cible automatique
+fiche de l'épreuve, fantôme de la saison, analyse montée et fin de course
+garde l'avantage :
+historique montre des séances manquées ou jugées très dures, allège.
+historique ou à l
+historique récent, le ressenti et l
+huitième
+infos système
+intérieur piloté en watts. Tu bâtis un plan d
+kg soulevés
+kg soulevés au total
+km prévus
+la console ne fournit pas la vitesse réelle : on utilise la vitesse demandée (
+le bip du changement de segment s'affiche
+le journal sans la bourse
+le tapis n'est pas prêt à démarrer (mode
+libération :
+libérer
+lien pour signaler un appareil qui fonctionne ou non
+longue distance : barrières horaires, ravitaillement, étapes
+longue distance : nuit, barrières, ravitaillement, mode longue sortie
+longue sortie : ravitaillement et mode sobre
+longue sortie : ravitaillement et étapes
+légende repliée
+m : avec un tapis limité à
+m D+ prévus
+min avant les 5 dernières sont plus rapides.
+moments forts : dépassements, rival qui revient, dernier kilomètre, arrivée
+moments forts : remise à zéro
+mètres
+mètres, sur
+mètres.
+neuvième
+nom du segment
+numéro de série
+n° de série ignoré :
+onzième
+page en arrière-plan
+pas d'entraînement depuis
+pas de bannière Nouveautés
+pastille de connexion à jour
+plan de Claude : carte du plan, profil sans plan
+plan de Claude : ses jours de muscu remplacent ceux par défaut
+plan de Claude : séances vélo, activités et explications dans le calendrier
+plus de défi payé des rivaux
+pouls capté seulement
+pour cent dans
+pour cent de fait.
+pourquoi cette séance, une phrase
+promesse rejetée :
+protocole inconnu pour «
+quatorzième
+quatrième
+que tes allures actuelles (niveau
+quinzième
+reconnecté (mode
+refusé (
+refusée (code
+retour après
+régulateur cardio :
+régulateur cardio : retour vers la vitesse prévue (
+répertoire : boutons actifs
+réponses de découverte inattendues
+répétitions (ex. 8–12)
+résumé court
+s passées ailleurs.
+s à reprendre
+saisons : une épreuve imposée de moins et un stage de plus.
+salue ta saison : contrat rempli.
+sans montants ni XP
+seizième
+semaine12 active12 d'affilée
+semaines, jusqu'à l'objectif.
+septième
+sixième
+son de course : démarrage (le toucher sur le bouton permet le son sur iPad)
+statistiques : course terminée
+statistiques : séance terminée
+statistiques : type d'appareil jumelé
+strava : connecté (profil
+suivi des étoiles et des défis : remise à zéro
+suivi des étoiles, des défis et du test pendant la séance
+sur ton meilleur temps
+séance : proposer la 3D ou la vue classique
+séance du jour : la case en cours de la carte
+séance12 cette semaine (12 la semaine passée).
+séance12 de tapis faite12 cette semaine12.
+séance1212
+séances du programme manquées la semaine passée
+te commandite pour la saison
+te dépasse !
+temps dans la montée.
+temps sur
+tes allures de
+tes épreuves dans la cérémonie
+titre court (40 caractères max)
+toi au classement)
+toi, saison
+toujours sous ton plafond (
+treizième
+trente et unième
+trentième
+troisième
+tuile cardio dans la séance
+télémétrie illisible :
+une semaine à l
+une séance de côtes ou de la sortie longue.
+vingt et unième
+vingt-cinquième
+vingt-deuxième
+vingt-huitième
+vingt-neuvième
+vingt-quatrième
+vingt-septième
+vingt-sixième
+vingt-troisième
+vingtième
+visé
+vélo : annonces en watts et cadence
+vélo : parcours vélo, pas d'échauffement à pied, carrière réservée à la course
+vélo : watts, cadence et cibles en watts à l'écran
+vélo : watts, cadence et résistance dans le panneau de course
+vélo >>
+vélo FTMS sans point de contrôle : lecture seule
+vélo reconnecté
+· ajusté le
+· dernière :
+· encore
+· fin dans
+· jusqu'à
+· objectif le
+· série
+· ⏱ montée de
+» (complet ou les premiers km)
+» (voir la liste des tapis compatibles)
+» de l'historique ?
+» du journal ?
+» enregistrée.
+» envoyé, traitement en cours
+» terminé :
+ÉCHEC :
+Échec de connexion :
+Échec de connexion du vélo :
+Écran :
+Édouard
+Élodie
+Émile
+Émilie G.
+Étienne
+Étienne J.
+à envoyer.
+à la fin (semainesDemandees semaines), en gardant l
+à partir de ces réponses ?
+écran :
+énergie en course
+énergie pleine au départ
+énergie, attaque et fantôme dans le panneau de course
+équilibre : deux séances dures d'affilée coûtent de la forme, une récup après une dure en rapporte
+étoiles, défis et test de la séance qui finit
+⏱ Barrière
+▲ Côte de 12
+▶ Départ (
+⚔ Tu passes devant
+⚡ Sprint bouclé en
+⛰ 1212 · 12 (tracé réel : 12 km, 12 m D+, source 12)12
+⛺ Tu es dans cette division depuis
+✂ 12 (12 élimination12)
+✂ Éliminé au
+✅ Connecté12
+✎ Nom et couleurs
+❌ Chiffrement impossible dans ce navigateur :
+❤ Allures ajustées selon ton pouls :
+🎯 Ta carte insiste sur :
+🏃 12 : 12 12 en 12, 12 m de D+ sur mon tapis.12
+🏃 12 : 1212 pour 12 12 et 12 m de D+ sur mon tapis.1212
+🏃 Ma semaine sur le tapis : 12 séance12, 12 12, 12 d'effort et 12 m de D+.
+🏆 Équipement gagné :
+🏋️ Muscu faite (12) : +12 et +1 forme.12
+🐇 Devant le lièvre :
+🐇 Décroché :
+👻 12 m 12 ta dernière fois
+🤖 Séances de ton plan de Claude, «
