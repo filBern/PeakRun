@@ -66,9 +66,11 @@ const FACES = [ // [enduit, volets, étages, travées, porte, boutique]
   [0xe2c493, 0x7f9478, 3, 3, 0x6b4a34, 0], [0xd19a6c, 0x7c9aa6, 2, 3, 0x4f5f66, 1], [0xeadbb6, 0x6d7a4a, 4, 3, 0x5b4030, 0], [0xc9805a, 0xa9b59a, 3, 2, 0x5a3b2e, 0],
   [0xdcb074, 0x64808c, 3, 4, 0x70503a, 1], [0xe6cfa4, 0x8a9a62, 2, 2, 0x55684e, 0], [0xd8a888, 0x72876c, 4, 2, 0x4e3a34, 1], [0xefe2c4, 0x86a0a8, 3, 3, 0x6e4c3a, 0]];
 const HT = [0, 0, 6.6, 9.6, 12.4];
+let LIT = null; // fenêtres allumées la nuit : même dessin, sur fond noir
 const texFacades = () => tex('facades', 2048, 1024, (g) => {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const e = cv.getContext('2d'); e.fillStyle = '#000'; e.fillRect(0, 0, 1024, 512); e.scale(0.5, 0.5); LIT = new THREE.CanvasTexture(cv); LIT.colorSpace = THREE.SRGBColorSpace;
   FACES.forEach(([wall, shut, fl, nb, door, shop], c) => {
-    const r = rnd(300 + c), X0 = (c % 4) * 512, Y0 = Math.floor(c / 4) * 512, S = 512; g.save(); g.beginPath(); g.rect(X0, Y0, S, S); g.clip(); g.translate(X0, Y0);
+    const r = rnd(300 + c), rl = rnd(900 + c), X0 = (c % 4) * 512, Y0 = Math.floor(c / 4) * 512, S = 512; g.save(); g.beginPath(); g.rect(X0, Y0, S, S); g.clip(); g.translate(X0, Y0);
     g.fillStyle = css(wall); g.fillRect(0, 0, S, S);
     for (let i = 0; i < 90; i++) { const k = r(); g.fillStyle = k < 0.4 ? css(wall, 1.09) : k < 0.8 ? css(wall, 0.9) : 'rgba(150,96,84,.6)'; g.globalAlpha = 0.1 + r() * 0.24; pebble(g, r() * S, r() * S, 14 + r() * 60, 8 + r() * 34, r, 8); } g.globalAlpha = 1;
     const fh = (S - 26) / fl, bw = S / nb, stone = css(0xd9c8a4);
@@ -83,11 +85,12 @@ const texFacades = () => tex('facades', 2048, 1024, (g) => {
         const dw = isDoor ? 74 : Math.min(118, bw * 0.62), dy = yb - fh * 0.76; g.fillStyle = stone; g.beginPath(); g.roundRect(cx - dw / 2 - 11, dy - 13, dw + 22, yb - dy + 13, [dw / 2.4, dw / 2.4, 0, 0]); g.fill();
         g.fillStyle = isDoor ? css(door) : '#4a3a40'; g.beginPath(); g.roundRect(cx - dw / 2, dy, dw, yb - dy, [dw / 2.8, dw / 2.8, 0, 0]); g.fill();
         if (isDoor) { g.fillStyle = css(door, 0.72); for (let k = 1; k < 5; k++) g.fillRect(cx - dw / 2 + k * dw / 5, dy + 10, 2.5, yb - dy); g.fillStyle = css(door, 1.3); g.fillRect(cx - dw / 2 + 6, dy + (yb - dy) * 0.55, dw - 12, 4); g.fillStyle = '#d9b260'; g.beginPath(); g.arc(cx + dw * 0.3, yb - (yb - dy) * 0.42, 4, 0, 6.3); g.fill(); }
-        else { g.fillStyle = 'rgba(255,196,110,.9)'; g.fillRect(cx - dw / 2 + 9, dy + 22, dw - 18, (yb - dy) * 0.52); g.fillStyle = css(shut, 0.9); g.fillRect(cx - 3, dy + 10, 6, yb - dy); g.fillRect(cx - dw / 2 + 4, yb - (yb - dy) * 0.3, dw - 8, 6); }
+        else { g.fillStyle = 'rgba(255,196,110,.9)'; g.fillRect(cx - dw / 2 + 9, dy + 22, dw - 18, (yb - dy) * 0.52); e.fillStyle = '#ffb65e'; e.fillRect(X0 + cx - dw / 2 + 9, Y0 + dy + 22, dw - 18, (yb - dy) * 0.46); e.fillStyle = '#5a3216'; e.fillRect(X0 + cx - 3, Y0 + dy + 20, 6, (yb - dy) * 0.5); g.fillStyle = css(shut, 0.9); g.fillRect(cx - 3, dy + 10, 6, yb - dy); g.fillRect(cx - dw / 2 + 4, yb - (yb - dy) * 0.3, dw - 8, 6); }
         g.fillStyle = 'rgba(80,46,60,.28)'; g.fillRect(cx - dw / 2, dy + 2, 8, yb - dy); continue;
       }
       g.fillStyle = stone; g.fillRect(cx - ww / 2 - 8, y0 - 9, ww + 16, wh + 17); g.fillStyle = css(0xc4b08c); g.fillRect(cx - ww / 2 - 13, y1 + 5, ww + 26, 8); // encadrement et appui
       const lit = r() < 0.3; g.fillStyle = lit ? '#ffcf86' : r() < 0.5 ? '#6b6474' : '#7d6a70'; g.fillRect(cx - ww / 2, y0, ww, wh); if (!lit) { g.fillStyle = 'rgba(255,190,140,.38)'; g.beginPath(); g.moveTo(cx - ww / 2, y0 + wh * 0.6); g.lineTo(cx + ww / 2, y0); g.lineTo(cx - ww / 2, y0); g.fill(); }
+      if (lit || rl() < 0.3) { const w = rl(); e.fillStyle = w < 0.6 ? '#ffb45c' : w < 0.85 ? '#f29a48' : '#ffd08a'; e.fillRect(X0 + cx - ww / 2, Y0 + y0, ww, wh); e.fillStyle = 'rgba(120,52,20,.55)'; e.fillRect(X0 + cx - ww / 2, Y0 + y0, ww * 0.2, wh); e.fillRect(X0 + cx + ww * 0.3, Y0 + y0, ww * 0.2, wh); e.fillStyle = '#3a2012'; e.fillRect(X0 + cx - 2.5, Y0 + y0, 5, wh); e.fillRect(X0 + cx - ww / 2, Y0 + y0 + wh * 0.38, ww, 4); }
       g.fillStyle = css(0xe9dcc0); g.fillRect(cx - 2.5, y0, 5, wh); g.fillRect(cx - ww / 2, y0 + wh * 0.38, ww, 4); g.fillStyle = 'rgba(70,40,58,.45)'; g.fillRect(cx - ww / 2, y0, ww, 6);
       const closed = r() < 0.14, sw = ww * 0.52; for (const s of [-1, 1]) { const x = closed ? (s < 0 ? cx - ww / 2 : cx) : s < 0 ? cx - ww / 2 - 7 - sw : cx + ww / 2 + 7, W = closed ? ww / 2 : sw;
         g.fillStyle = 'rgba(80,46,60,.32)'; g.fillRect(x + 4, y0 + 4, W, wh + 3); g.fillStyle = css(shut, 0.95 + r() * 0.1); g.fillRect(x, y0 - 2, W, wh + 4); g.fillStyle = css(shut, 0.78); for (let k = 1; k < 11; k++) g.fillRect(x + 4, y0 + k * wh / 11, W - 8, 2.5); g.fillStyle = css(shut, 1.16); g.fillRect(x, y0 - 2, 3, wh + 4); }
@@ -166,7 +169,7 @@ function provenceShapes() {
 export function provenceKit(toon, stone) {
   const M = {
     leaf: toon({ color: 0xffffff, map: texLeaf(), alphaTest: 0.45, vertexColors: true }), mesa: toon({ color: new THREE.Color(1.3, 1.3, 1.36), map: texStrata(), vertexColors: true }), blade: toon({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }), trunk: toon({ color: 0x75665a }),
-    vault: toon({ color: 0xa8949a, map: stone }), stone: toon({ color: 0xf0e2c6, map: stone }), face: toon({ color: 0xffffff, map: texFacades() }), roof: toon({ color: 0xffffff, map: texTiles(), side: THREE.DoubleSide }), plain: toon({ color: 0xffffff }), bits: toon({ color: 0xffffff, vertexColors: true }), awn: toon({ color: 0xffffff, map: texCanvas(), side: THREE.DoubleSide }),
+    vault: toon({ color: 0xa8949a, map: stone }), stone: toon({ color: 0xf0e2c6, map: stone }), face: (map => toon({ color: 0xffffff, map, emissive: 0xffffff, emissiveMap: LIT, emissiveIntensity: 0 }))(texFacades()), roof: toon({ color: 0xffffff, map: texTiles(), side: THREE.DoubleSide }), plain: toon({ color: 0xffffff }), bits: toon({ color: 0xffffff, vertexColors: true }), awn: toon({ color: 0xffffff, map: texCanvas(), side: THREE.DoubleSide }),
     pave: toon({ color: 0xffffff, map: texPaving() }), turf: (() => { const t = texTurf(); t.repeat.set(4 / 9.4, 4 / 32); t.offset.set(0.5, 0); return toon({ color: 0xffffff, map: t, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); })(), floor: toon({ color: 0x7c8c46, side: THREE.DoubleSide }), water: new THREE.MeshBasicMaterial({ color: 0xf0b78c })
   };
   const { blade } = provenceShapes();
@@ -187,7 +190,7 @@ export function provenceKit(toon, stone) {
   const matOf = { leaf: M.leaf, leaf2: M.leaf, mesa0: M.mesa, mesa1: M.mesa, mesa2: M.mesa, blade: M.blade, cyp: M.bits, trunk: M.trunk, vault: M.vault, pierB: M.vault, ledge: M.plain, roof: M.roof, gable: M.plain, chim: M.bits, arcade: M.stone, gate: M.stone, cafe: M.bits, parasol: M.bits, pot: M.bits, lamp: M.bits, fountain: M.bits, pool: M.water, awning: M.awn };
   FACES.forEach((f, c) => { matOf['h' + c] = M.face; });
   const C = L => L.map(hex);
-  return { G, M, matOf, col: { leaf: C([0x7f9f38, 0x6c8f33, 0x91a844, 0x5d7f33, 0x809a3c]), dark: C([0x587a36, 0x4c6d34, 0x66873a]), gold: C([0xc7b45c, 0xb9ab54, 0xd6c06c, 0x9aa24a]), green: C([0x86a042, 0x769438, 0x9aac4c]), cyp: C([0x4d6b3a, 0x456238, 0x587642]), rock: C([0xffffff, 0xf0e2dc, 0xffeedd, 0xe4dadd]), tile: C([0xffffff, 0xf4e2d6, 0xffeedc, 0xecd6cc]), bloom: C([0xd98a94, 0xe6a07a, 0xc98aa8]) } };
+  return { G, M, matOf, lights: [], bulbs: [], wires: [], col: { leaf: C([0x7f9f38, 0x6c8f33, 0x91a844, 0x5d7f33, 0x809a3c]), dark: C([0x587a36, 0x4c6d34, 0x66873a]), gold: C([0xc7b45c, 0xb9ab54, 0xd6c06c, 0x9aa24a]), green: C([0x86a042, 0x769438, 0x9aac4c]), cyp: C([0x4d6b3a, 0x456238, 0x587642]), rock: C([0xffffff, 0xf0e2dc, 0xffeedd, 0xe4dadd]), tile: C([0xffffff, 0xf4e2d6, 0xffeedc, 0xecd6cc]), bloom: C([0xd98a94, 0xe6a07a, 0xc98aa8]) } };
 }
 
 /* ---------- Terrain : village plat, viaducs au-dessus du vide, falaise d'un côté et mer de l'autre ---------- */
@@ -233,6 +236,7 @@ export function coastNature(X, c) {
       // lierre sur les murets
       for (const s of [-1, 1]) if (r() < 0.12) { const [x, z] = at(i, s * (WL + 0.12), r() * STEP); bush(x, y0 + 0.72, z, 0.42 + r() * 0.35); if (r() < 0.6) bush(x, y0 + 0.3, z, 0.4 + r() * 0.3, col.dark); }
     }
+    if (c.nightOn && vi < 0.02 && i % 8 === 0) { const s = (i / 8) % 2 ? 1 : -1, [x, z] = at(i, s * WL, 0), [px, pz] = at(i, s * (HW - 1.2), 0); add('lamp', x, y0 + 0.98, z, P.h[i], 0.42, 0.34, 0.42); X.lights.push([x, y0 + 0.98 + 1.24, z, 0.8, y0, px, pz]); }
     // aiguilles de grès dans la mer
     if (vi < 0.5 && r() < 0.055) { const l = 48 + r() * 85, [x, z] = at(i, l, 0), R = 4 + r() * 7; mesa(x, seaY - 2, z, R, 12 + r() * 26, 5); }
     // viaduc : une travée tous les 12 m
@@ -260,7 +264,8 @@ export function village(X, c) {
     // repère local : d le long de la route (au-delà de l'arrivée, tout droit), lat à gauche (+) ou à droite (-)
     const F = d => { if (d <= D && d >= 0) return at(d); const e = at(d < 0 ? 0 : D), k = d < 0 ? d : d - D; return { x: e.x + Math.sin(e.h) * k, y: e.y, z: e.z + Math.cos(e.h) * k, h: e.h }; };
     const pos = d => end ? D - d : d; // d compté depuis la ligne
-    const put = (k, d, lat, y, rot, sx, sy, sz, cl) => { const p = F(d); v.set(p.x + Math.cos(p.h) * lat, p.y + y, p.z - Math.sin(p.h) * lat); q.setFromAxisAngle(up, p.h + rot); m4.compose(v, q, sc.set(sx, sy, sz)); (A[k] = A[k] || { m: [], c: [] }).m.push(m4.clone()); if (cl) A[k].c.push(cl); };
+    const put = (k, d, lat, y, rot, sx, sy, sz, cl) => { const p = F(d); v.set(p.x + Math.cos(p.h) * lat, p.y + y, p.z - Math.sin(p.h) * lat); q.setFromAxisAngle(up, p.h + rot); m4.compose(v, q, sc.set(sx, sy, sz)); (A[k] = A[k] || { m: [], c: [] }).m.push(m4.clone()); if (cl) A[k].c.push(cl); if (k === 'lamp') X.lights.push([v.x, v.y + 3.6, v.z, 1.5, p.y]); };
+    const garland = (d, w, y) => { const p = F(d), n = 24, Q = []; for (let j = 0; j <= n; j++) { const t = j / n * 2 - 1, l = t * w; Q.push([p.x + Math.cos(p.h) * l, p.y + y - 1.25 * (1 - t * t), p.z - Math.sin(p.h) * l]); } Q.forEach((q, j) => { if (j) X.wires.push(...Q[j - 1], ...q); if (j && j < n) X.bulbs.push([q[0], q[1] - 0.1, q[2]]); }); };
     const bush = (d, lat, y, s, L = col.leaf, f = 0.85, z = 1) => put(r() < 0.5 ? 'leaf' : 'leaf2', d, lat, y, r() * 6.283, s, s * f, s * z, one(L));
     let last = -1;
     const house = (d, lat, rot, w, dep, back = false) => { let c = Math.floor(r() * 8); if (c === last) c = (c + 3) % 8; last = c; const f = FACES[c], h = HT[f[2]] * (0.94 + r() * 0.12), rh = 1.7 + r() * 0.8, tint = hex(0xffffff).lerp(hex(one([0xffe8c8, 0xf4d8c8, 0xfff4e0, 0xe8dccc])), r() * 0.8);
@@ -290,6 +295,7 @@ export function village(X, c) {
       for (const l of [-24, -15.2, 15.2, 24]) house(D + 50, l, Math.PI / 2 * -1, 8.7, 8);
       put('church', D + 52, 2, 0, 0, 1, 1, 1); for (const s of [-1, 1]) { put('cyp', D + 41, s * 9.5, 0, 0, 1.3, 1.4, 1.3, col.cyp[1]); put('lamp', D + 30, s * 8, 0, 0, 1, 1, 1); for (const k of [14, 19, 24]) { put('cafe', D + k, s * (10.2 + (k - 14) * 0.1), 0.02, r() * 6, 1, 1, 1); put('parasol', D + k, s * (10.2 + (k - 14) * 0.1), 0.02, 0, 1, 1, 1); } }
       X.G.church = X.G.church || churchGeo(); X.matOf.church = M.bits; }
+    if (c.nightOn) { for (let e = 14; e < VL - 34; e += 17) if (e < square[0] - 2 || e > square[1] + 2) garland(pos(e), 10.9, 6.3); for (const e of [-9, 0, 9]) put('lamp', pos((square[0] + square[1]) / 2) + e * 1.6, -20.5 + Math.abs(e) * 0.5, 0, 0, 1, 1, 1); if (end) for (const e of [16, 34]) garland(D + e, 14, 6.6); } // guirlandes au-dessus de la rue
     // pavage de la place et des trottoirs
     { const p = [], u = [], d0 = end ? D - VL + 4 : 0, d1 = end ? D + 58 : VL - 4, E = []; for (let d = d0; d < d1; d += 4) { E.push(d); if (d < D - 0.05 && d + 4 > D + 0.05) E.push(D); } E.push(d1); for (let k = 0; k < E.length - 1; k++) { const A0 = F(E[k]), A1 = F(E[k + 1]), past = E[k] >= D - 0.01; for (const [l0, l1] of past ? [[-32, 32]] : [[-32, -4.55], [4.55, 13]]) { const V = [[A0, l0], [A1, l0], [A1, l1], [A0, l1]], K = [E[k] / 4, E[k + 1] / 4, E[k + 1] / 4, E[k] / 4]; for (const o of [0, 1, 2, 0, 2, 3]) { const [f, l] = V[o]; p.push(f.x + Math.cos(f.h) * l, f.y + 0.012, f.z - Math.sin(f.h) * l); u.push(l / 4, K[o]); } } }
       const n = []; for (let k = 0; k < p.length / 3; k++) n.push(0, 1, 0); const g = new THREE.Mesh(raw(p, n, u), X.M.pave2 || (X.M.pave2 = (() => { const m = X.M.pave.clone(); m.side = THREE.DoubleSide; m.color.set(0xf4e6d6); return m; })())); g.receiveShadow = true; g.userData.ground = true; grp.add(g); }

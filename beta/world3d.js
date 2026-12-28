@@ -5,6 +5,7 @@ import { cityKit, cityChunk, skyline, ROAD_TEX } from './world-city.js';
 import { trackPath, buildTrack, trackFrame } from './world-track.js';
 import { coastKit, coastChunk, isles } from './world-coast.js';
 import { coastGround, village, texPaintCloud } from './world-provence.js';
+import { setupNight, applyNight } from './world-night.js';
 import { forestKit, forestNature, forestWind, eveningSky, applyMood, EVENING } from './world-forest.js';
 const tx = s => { try { return typeof T === 'function' ? T(s) : s; } catch (e) { return s; } }; // textes peints dans la 3D, traduits
 
@@ -167,7 +168,8 @@ export class World3D {
     this.winter = opts.winter != null ? opts.winter : (wx && wx.sky === 'snow') || (month <= 2 || month === 11);
     let tod = wx ? wx.tod : ((hour >= 17 || hour < 7) ? 'sunset' : 'day');
     // style « couchant peint » (test) : lumière dorée de fin de journée, ciel rose, ombres longues ; la nuit reste la nuit
-    this.peint = opts.style === 'peint' && tod !== 'night'; const PE = this.peint; if (PE) { tod = 'sunset'; this.winter = false; if (wx) this.wx = { ...wx, sky: wx.sky === 'clear' || wx.sky === 'cloudy' ? wx.sky : 'clear' }; }
+    this.peint = opts.style === 'peint' && !(tod === 'night' && (opts.loop || opts.track)); const PE = this.peint; this.nightP = PE && tod === 'night'; this.nk = this.nightP ? 1 : 0; // nuit peinte : mêmes décors, lumière de world-night.js (circuits et stade : ancienne nuit)
+    if (PE) { tod = 'sunset'; this.winter = false; if (wx) this.wx = { ...wx, sky: wx.sky === 'clear' || wx.sky === 'cloudy' ? wx.sky : 'clear' }; }
     this.dusk = tod === 'sunset' || tod === 'night' || tod === 'dawn'; this.night = tod === 'night';
     this.fxLevel = opts.fx || 'moyenne';
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: !!opts.loop }); // circuit : vue de très loin, sans scintillement du sol
@@ -332,7 +334,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     if (this.sunSpr) this.sunSpr.material.color.set(E.glow); this.sunEl = 0.32; this.grade = E.grade; this.sunOff = 1.05; this.evening = true;
   }
   setCourse(course) {
-    this.course = course; const eve = this.peint && course.cat !== 'route' && !course.track && !course.loop;
+    this.course = course; const eve = this.peint && course.cat !== 'route' && !course.track && !course.loop; this.nightOn = this.peint && !course.track && !course.loop && (this.nightP || !!course.nightFall); if (this.nightOn) this.fogTint(null);
     if (this.skyArgs) { const city = course.cat === 'route' && !course.loop, A = this.skyArgs; // horizon : sapins en forêt, immeubles en ville
       const coast = city && this.peint; // couchant peint : la route longe la mer, des îles à l'horizon
       if (city && !coast && !this.cityRings) { const n0 = A.S.children.length; skyline(A.S, A.hor, A.tn, hash('sk' + A.tod), this.night); this.cityRings = A.S.children.slice(n0); }
@@ -396,7 +398,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     this.zones = { ZF, ZP, ZV }; this.laneK = road ? 1 : 0.5; this.roadHW = road ? HW : 0;
     const K = coast ? coastKit(toon) : road ? cityKit(toon, { night: this.night, dusk: this.dusk }) : null;
     let seaY = 0; if (coast) { let mn = 1e9; for (let i = 0; i < P.n; i++) mn = Math.min(mn, P.y[i]); seaY = mn - 16;
-      const sea = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.MeshBasicMaterial({ color: 0xf8ae70 })); sea.rotation.x = -Math.PI / 2; sea.position.set(P.x[P.n >> 1], seaY, P.z[P.n >> 1]); sea.userData.ground = true; W.add(sea); this.seaY = seaY; }
+      const sea = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), this.seaMat = new THREE.MeshBasicMaterial({ color: 0xf8ae70 })); sea.rotation.x = -Math.PI / 2; sea.position.set(P.x[P.n >> 1], seaY, P.z[P.n >> 1]); sea.userData.ground = true; W.add(sea); this.seaY = seaY; }
     // côte : village plat au départ et à l'arrivée, mer à gauche (+lat), falaise à droite (-lat), viaducs au-dessus du vide
     const CG = coast ? coastGround({ P, D: this.course.D, STEP, EDGE, seaY }) : null, coastY = (i, l) => CG.y(i, l);
     const flatK = i => road ? 0.12 + 0.4 * ZP[i] : 1 - 0.55 * ZP[i] - 0.75 * ZV[i], HWat = i => HW * (road ? 1 : 1 + 1.6 * ZV[i] + 0.25 * ZP[i]);
@@ -540,7 +542,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
         if (r() < 0.025 + 0.03 * zf) { const side = r() < 0.5 ? -1 : 1; place(logs, i, side * (HW + 3 + r() * 10), 2, 0.8 + r() * 0.5, 1); }
       }
       const inst = (geo, mtl, arr, cols, sway, lod, shadow) => instTo(grp, geo, mtl, arr, cols, sway, lod, shadow);
-      if (coast) coastChunk(K, { P, a, b, r, HW, STEP, D: this.course.D, groundY, inst, grp, ground: CG, seaY });
+      if (coast) coastChunk(K, { P, a, b, r, HW, STEP, D: this.course.D, groundY, inst, grp, ground: CG, seaY, nightOn: this.nightOn });
       else if (road) cityChunk(K, { P, a, b, r, ZF, ZP, ZV, HW, STEP, D: this.course.D, groundY, inst, birches, leafC, LEAF, pick, place });
       if (FK) forestNature(FK, { P, a, b, r, STEP, ZF, ZP, ZV, groundY, inst, grp, hq, HWat });
       else { inst(trunkGeo, mTrunk, firs, null, 0.25, 'n'); tierGeo.forEach((g, t) => inst(g, mCone, firs, firC.map(c => c.clone().multiplyScalar(1 + t * 0.07)), 0.25, 'n')); if (win) inst(capGeo, mCap, firs, null, 0.25, 'n');
@@ -555,7 +557,8 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       grp.userData.d0 = a * STEP; grp.userData.d1 = b * STEP;
       W.add(grp); this.chunks.push(grp);
     }
-    if (coast) for (const g of village(K.nature, { P, D: this.course.D, STEP, at: d => this.at(d), ground: CG, makeInst: g => (...q) => instTo(g, ...q), seed: hash('village' + (this.course.key || this.course.name || 'x')) })) { W.add(g); this.chunks.push(g); }
+    if (coast) for (const g of village(K.nature, { P, D: this.course.D, STEP, at: d => this.at(d), ground: CG, makeInst: g => (...q) => instTo(g, ...q), nightOn: this.nightOn, seed: hash('village' + (this.course.key || this.course.name || 'x')) })) { W.add(g); this.chunks.push(g); }
+    if (this.nightOn) { const n = K && K.nature; if (n) { this.faceMat = n.M.face; this.poolMat = n.M.water; } if (FK) this.sprigMat = FK.M.sprig; setupNight(this, n || {}); }
     // bornes kilométriques, départ et arrivée
     const post = new THREE.MeshLambertMaterial({ color: 0x6b4a2b });
     const km = Math.floor(this.course.D / 1000);
@@ -995,6 +998,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
   }
   // ultra : la nuit tombe pendant la course (coucher de soleil vers 35 %, nuit noire après 75 %), la frontale s'allume
   nightFall(f) {
+    if (this.nightOn) { this.nkA = Math.max(0, Math.min(1, (f - 0.15) / 0.27)); this.nk = Math.max(0, Math.min(1, (f - 0.38) / 0.37)); return; } // style peint : world-night.js
     const L = this.lp0, a = Math.max(0, Math.min(1, (f - 0.15) / 0.3)), b = Math.max(0, Math.min(1, (f - 0.42) / 0.33));
     if (!this.nf0) this.nf0 = { bg: this.scene.background && this.scene.background.isColor ? this.scene.background.clone() : null, fog: this.scene.fog ? this.scene.fog.color.clone() : null, exp: this.renderer.toneMappingExposure };
     const N = this.nf0, dusk = new THREE.Color(0xe08a5a), night = new THREE.Color(0x0b1322);
@@ -1029,7 +1033,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     list.forEach((def, k) => {
       const gs = def.player ? SLOTS[0] : def.ghost ? [0, 0.9] : SLOTS[slot++] || [0, 0];
       const obj = makeRunner(def.color || '#ccc', { ghost: def.ghost, gear: def.gear, bike: !!this.opts.bike, peint: this.peint, voyage: this.peint && !!def.player });
-      if (this.night && !def.ghost && !(def.gear && def.gear.lamp)) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.05), new THREE.MeshBasicMaterial({ color: 0xb9ae7c })); l.position.set(0, 1.72, 0.15); obj.add(l); } // frontale (teinte retenue : pas de halo aveuglant)
+      if ((this.night || this.nightP) && !def.ghost && !(def.gear && def.gear.lamp)) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.05), new THREE.MeshBasicMaterial({ color: 0xb9ae7c })); l.position.set(0, 1.72, 0.15); obj.add(l); } // frontale (teinte retenue : pas de halo aveuglant)
       const LANES = [-0.7, 0.7, -1.15, 1.15, -0.4, 0.4]; const lane = def.lane != null ? def.lane : (def.player ? 0 : LANES[(k - 1 + LANES.length) % LANES.length]);
       let label = null;
       if (!def.player) { label = def.nem ? textSprite(def.name, { size: 46, scale: 0.9, color: '#ffd0d0', bg: 'rgba(120,16,24,.85)' }) : textSprite(def.name, { size: 44, scale: 0.75, color: def.ghost ? '#ddd' : '#fff' }); label.position.y = 2.25; obj.add(label); }
@@ -1112,11 +1116,12 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       if (this.evening && this.zones) { // forêt ou éclaircie : l'ambiance suit le lieu, un peu en avance
         const Z = this.zones, f = x => { const k = Math.max(0, Math.min(this.P.n - 1, Math.round(x / STEP))); return Z.ZF[k] * (1 - Z.ZV[k]); }, t = Math.max(0, Math.min(1, (f(d) * 0.35 + f(d + 25) * 0.65 - 0.2) / 0.6));
         this.moodT = this.moodT == null || Math.abs(d - (this.moodD ?? d)) > 60 ? t : this.moodT + (t - this.moodT) * Math.min(1, dt * 0.7); this.moodD = d; applyMood(this, this.moodT); }
+      if (this.nightOn) applyNight(this, dt, d);
       // au départ : caméra plus haute et plus reculée pour voir toute la grille
       this.camera.position.copy(this.camPos);
       if (!slow && this.introT0 == null && d < 40) this.camera.position.y += (1 - Math.max(0, d) / 40) * 2.4;
       this.camera.lookAt(this.camLook);
-      if (this.peint && !this.P.loop && this.course && !this.course.nightFall) { const p0 = this.at(d), p1 = this.at(d + 300), az = Math.atan2(p1.x - p0.x, p1.z - p0.z) - (this.sunOff || 0.3);
+      if (this.peint && !this.P.loop && this.course && (this.nightOn || !this.course.nightFall)) { const p0 = this.at(d), p1 = this.at(d + 300), az = Math.atan2(p1.x - p0.x, p1.z - p0.z) - (this.sunOff || 0.3);
         if (this.sunAz == null) this.sunAz = az; this.sunAz += Math.atan2(Math.sin(az - this.sunAz), Math.cos(az - this.sunAz)) * Math.min(1, dt * (this.evening ? 0.3 : 0.08)); // le soleil reste devant, un peu à droite
         const el = this.sunEl || 0.15; this.sunDir.set(Math.sin(this.sunAz) * Math.cos(el), Math.sin(el), Math.cos(this.sunAz) * Math.cos(el)); if (this.skyU) this.skyU.sd.value.copy(this.sunDir); if (this.sunSpr) this.sunSpr.position.copy(this.sunDir).multiplyScalar(420); }
       if (this.sun && this.sun.castShadow) { const hp = this.at(d + 10); this.sun.target.position.set(hp.x, hp.y, hp.z); this.sun.position.set(hp.x + this.sunDir.x * 150, hp.y + this.sunDir.y * 150, hp.z + this.sunDir.z * 150); } // la carte d'ombres suit le coureur

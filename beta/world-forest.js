@@ -64,12 +64,12 @@ const PV = `vec4 mvPosition = vec4( transformed, 1.0 ); float pk = 1.0;
 #endif
   { float ph = mvPosition.x * 0.21 + mvPosition.z * 0.17; float s = sin( uWT * 1.3 + ph ) * 0.6 + sin( uWT * 2.7 + ph * 2.3 + position.y ) * 0.3; mvPosition.x += s * 0.012 * max( 0.0, position.y ) * pk; }
   mvPosition = modelViewMatrix * mvPosition; mvPosition.xy += card * pk; gl_Position = projectionMatrix * mvPosition;`;
-function puff(m, map) {
+export function puff(m, map) {
   const hook = sh => { sh.uniforms.uWT = WT; sh.vertexShader = 'attribute vec2 card; uniform float uWT;\n' + sh.vertexShader.replace('#include <project_vertex>', PV); };
   m.onBeforeCompile = hook; m.customProgramCacheKey = () => 'puff'; const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.5 }); d.onBeforeCompile = hook; d.customProgramCacheKey = () => 'puffd'; m.userData.puff = d; return m;
 }
 // L : [x, y, z, demi-largeur, demi-hauteur, normale, ton, rotation]
-function cards(L) {
+export function cards(L) {
   const pos = [], nor = [], uv = [], col = [], card = []; for (const [x, y, z, w, h, n, c, t = 0] of L) { const l = Math.hypot(...n) || 1, C = Math.cos(t), S = Math.sin(t); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { pos.push(x, y, z); nor.push(n[0] / l, n[1] / l, n[2] / l); uv.push((a + 1) / 2, (b + 1) / 2); col.push(...c); card.push(a * w * C - b * h * S, a * w * S + b * h * C); } }
   const g = new THREE.BufferGeometry(); for (const [k, v, s] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3], ['card', card, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, s)); return g;
 }
@@ -114,7 +114,7 @@ function stumpGeo(seed) { const r = rnd(seed), g = new THREE.CylinderGeometry(0.
 export function forestKit(toon) {
   const tm = (map, o = {}) => puff(toon({ color: 0xffffff, map, alphaTest: 0.5, vertexColors: true, ...o }), map), solid = toon({ color: 0xffffff, vertexColors: true });
   const earth = texEarth(); earth.repeat.set(1, 1 / 3); const mead = texMeadow(); mead.repeat.set(0.24, 0.24);
-  const M = { fir: tm(texFir()), blob: tm(texBlob()), tuft: tm(texTuft()), solid, big: toon({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }), sprig: tm(texSprig()), trunk: toon({ color: 0x766866 }), ground: toon({ vertexColors: true, map: mead }), trail: toon({ color: 0x9c8474, map: texEarth() }), stone: toon({ color: 0xd9c2a8 }), verge: toon({ color: 0x9c8474, map: texRag(), vertexColors: true, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }) };
+  const M = { fir: tm(texFir()), blob: tm(texBlob()), tuft: tm(texTuft()), solid, big: toon({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }), sprig: tm(texSprig(), { emissive: 0x2aa8a0, emissiveMap: texSprig(), emissiveIntensity: 0 }), trunk: toon({ color: 0x766866 }), ground: toon({ vertexColors: true, map: mead }), trail: toon({ color: 0x9c8474, map: texEarth() }), stone: toon({ color: 0xd9c2a8 }), verge: toon({ color: 0x9c8474, map: texRag(), vertexColors: true, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }) };
   const tuft = (() => { const r = rnd(5), L = []; for (let k = 0; k < 5; k++) { const w = 0.3 + r() * 0.26; L.push([(r() - 0.5) * 1.5, 0.08 + w * 0.2, (r() - 0.5) * 1.5, w, w * 0.5, [0, 1, 0], r() < 0.5 ? [1.02, 1.02, 0.98] : [1.14, 1.12, 0.96]]); } return cards(L); })();
   const trunk = (() => { const g = new THREE.CylinderGeometry(0.13, 0.24, 2.6, 7); g.translate(0, 1, 0); return g; })();
   const G = { fir0: firGeo(3), fir1: firGeo(11), firF: firGeo(5, true), oak: massGeo(7, [[0, 4.3, 0, 1.75], [1.35, 3.5, 0.4, 1.3], [-1.3, 3.6, -0.4, 1.35], [0.2, 3.3, -1.2, 1.2], [-0.1, 5.4, 0.2, 1.15]], 12), oakF: massGeo(8, [[0, 4.2, 0, 1.9], [1.1, 3.6, 0, 1.4], [-1.1, 3.6, 0, 1.4]], 4), bush: massGeo(9, [[0, 0.5, 0, 0.85], [0.8, 0.34, 0.2, 0.62], [-0.72, 0.36, -0.2, 0.66]], 9), tuft, trunk, rock0: rockGeo(4), rock1: rockGeo(17), fence: fenceGeo(2), fenceB: fenceGeo(9, true), wall0: wallGeo(5), wall1: wallGeo(23), sheep: sheepGeo(), barn: barnGeo(),

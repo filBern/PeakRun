@@ -68,7 +68,7 @@ export function coastKit(toon) {
   const arm = box(2.3, 0.14, 0.14, 0, 10.2, 0), arm2 = box(1.5, 0.12, 0.12, 0, 9.4, 0);
   const insul = (() => { const gs = [-1, -0.35, 0.35, 1].map(x => { const g = new THREE.CylinderGeometry(0.05, 0.07, 0.22, 6); g.translate(x, 10.38, 0); return g; }); return mergeGeo(gs); })();
   const mats = {
-    wall: toon({ color: 0xffffff, map: stone }), parapet: toon({ color: 0xffffff, vertexColors: true, map: texGrain() }), cap: toon({ color: 0xffffff }), pole: toon({ color: 0x5961ad }), arm: toon({ color: 0x4b5296 }), insul: toon({ color: 0xd8d3c6 }),
+    wall: toon({ color: 0xffffff, map: stone }), parapet: toon({ color: 0xffffff, vertexColors: true, map: texGrain() }), cap: toon({ color: 0xffffff }), pole: toon({ color: 0x5c5f92 }), arm: toon({ color: 0x4f5282 }), insul: toon({ color: 0xd8d3c6 }),
     wire: new THREE.LineBasicMaterial({ color: 0x2b2230, transparent: true, opacity: 0.85 })
   };
   const C = L => L.map(c => new THREE.Color(c));
