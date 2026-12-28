@@ -16,10 +16,10 @@ class CinePass extends Pass {
     this.camera = camera;
     this.mat = new THREE.ShaderMaterial({
       defines: { LOGDEPTH: opts.logDepth ? 1 : 0, AO: opts.ao ? 1 : 0 },
-      uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uNear: { value: camera.near }, uFar: { value: camera.far }, uRes: { value: new THREE.Vector2(1, 1) }, uDof: { value: opts.dof || 0 }, uDofNear: { value: opts.dofNear || 70 }, uDofFar: { value: opts.dofFar || 260 }, uAo: { value: opts.aoStrength || 0.55 } },
+      uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uNear: { value: camera.near }, uFar: { value: camera.far }, uRes: { value: new THREE.Vector2(1, 1) }, uDof: { value: opts.dof || 0 }, uDofNear: { value: opts.dofNear || 70 }, uDofFar: { value: opts.dofFar || 260 }, uMist: { value: 0 }, uSun: { value: new THREE.Vector2(0.5, 0.6) }, uAsp: { value: 1.7 }, uTeal: { value: new THREE.Color(0x2fb4c4) }, uGold: { value: new THREE.Color(0xffc25a) }, uAo: { value: opts.aoStrength || 0.55 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `
-        uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float uNear, uFar, uDof, uDofNear, uDofFar, uAo; uniform vec2 uRes; varying vec2 vUv;
+        uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float uNear, uFar, uDof, uDofNear, uDofFar, uAo; uniform vec2 uRes; uniform float uMist, uAsp; uniform vec2 uSun; uniform vec3 uTeal, uGold; varying vec2 vUv;
         float dist(vec2 uv) { float d = texture2D(tDepth, uv).x;
         #if LOGDEPTH
           return exp2(d * log2(uFar + 1.0)) - 1.0;
@@ -41,6 +41,14 @@ class CinePass extends Pass {
               float wn = dist(vUv + vec2(cos(a), sin(a)) * px * rr); float dz = w - wn; occ += clamp(dz / (0.35 + w * 0.02), 0.0, 1.0) * (1.0 - smoothstep(0.6, 3.0 + w * 0.04, dz)); }
             c.rgb *= 1.0 - uAo * (occ / 10.0) * (1.0 - smoothstep(60.0, 120.0, w)); }
         #endif
+          // brume de forêt : dorée autour du soleil, turquoise ailleurs, avec des rais de lumière entre les troncs
+          if (uMist > 0.01) { vec2 p = (vUv - uSun) * vec2(uAsp, 1.0); float g = exp(-dot(p, p) * 2.6), f = smoothstep(10.0, 95.0, w) * uMist;
+            c.rgb = mix(c.rgb, mix(uTeal, uGold * 1.25, g), f * (0.26 + 0.6 * g));
+        #if AO
+            float jt = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453), ray = 0.0; for (int i = 0; i < 10; i++) { vec2 q = mix(vUv, uSun, (float(i) + jt) * 0.075); ray += smoothstep(45.0, 110.0, dist(clamp(q, 0.002, 0.998))); }
+            c.rgb += uGold * (ray / 10.0) * exp(-dot(p, p) * 1.5) * 0.24 * uMist * smoothstep(14.0, 60.0, w);
+        #endif
+          }
           gl_FragColor = c;
         }`
     });
@@ -74,8 +82,9 @@ export function setupPost(world, level) {
     const cine = new CinePass(world.camera, { logDepth: !!world.renderer.capabilities.logarithmicDepthBuffer, ao: level === 'haute', dof: level === 'haute' ? 1.6 : 1.1, dofNear: world.P && world.P.loop ? 90 : 60, dofFar: world.P && world.P.loop ? 320 : 220 });
     comp.addPass(cine);
     comp.addPass(new OutputPass());
-    const vig = new VignettePass(0.34), G = world.grade; if (G) { vig.mat.uniforms.uSh.value.set(...G.sh); vig.mat.uniforms.uHi.value.set(...G.hi); vig.mat.uniforms.uSat.value = G.sat; } comp.addPass(vig); // étalonnage façon affiche : ombres froides, lumières chaudes
+    const vig = new VignettePass(0.34), G = world.grade; if (G) { vig.mat.uniforms.uSh.value.set(...G.sh); vig.mat.uniforms.uHi.value.set(...G.hi); vig.mat.uniforms.uSat.value = G.sat; } comp.addPass(vig); const V = new THREE.Vector3(); // étalonnage façon affiche : ombres froides, lumières chaudes
     const post = { comp, cine, bloom, level,
+      setMist: (t, dir, cam) => { const u = cine.mat.uniforms; u.uMist.value = t; u.uAsp.value = cam.aspect; V.copy(cam.position).addScaledVector(dir, 300).project(cam); u.uSun.value.set(V.z < 1 ? V.x / 2 + 0.5 : -3, V.y / 2 + 0.5); vig.mat.uniforms.uV.value = 0.34 + 0.3 * t; vig.mat.uniforms.uSat.value = (G ? G.sat : 1) + 0.08 * t; },
       setSize: (w, h) => { comp.setPixelRatio(r.getPixelRatio()); comp.setSize(w, h); cine.setSize(w * r.getPixelRatio(), h * r.getPixelRatio()); },
       render: () => comp.render() };
     post.setSize(size.x, size.y);

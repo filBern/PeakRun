@@ -190,32 +190,6 @@ export function provenceKit(toon, stone) {
   return { G, M, matOf, col: { leaf: C([0x7f9f38, 0x6c8f33, 0x91a844, 0x5d7f33, 0x809a3c]), dark: C([0x587a36, 0x4c6d34, 0x66873a]), gold: C([0xc7b45c, 0xb9ab54, 0xd6c06c, 0x9aa24a]), green: C([0x86a042, 0x769438, 0x9aac4c]), cyp: C([0x4d6b3a, 0x456238, 0x587642]), rock: C([0xffffff, 0xf0e2dc, 0xffeedd, 0xe4dadd]), tile: C([0xffffff, 0xf4e2d6, 0xffeedc, 0xecd6cc]), bloom: C([0xd98a94, 0xe6a07a, 0xc98aa8]) } };
 }
 
-/* ---------- Forêt peinte (sentiers) : mêmes emplacements qu'avant, nouvelles formes ---------- */
-// rameau de conifère : aiguilles tombantes le long d'une branche
-const texBough = () => tex('bough', 256, 256, (g, w, h) => {
-  const r = rnd(88); g.lineCap = 'round';
-  for (let i = 0; i < 620; i++) { const t = Math.pow(r(), 0.85), x = 128 + (r() - 0.5) * 2 * (18 + 96 * t) * (0.55 + 0.45 * r()), y = 6 + t * 226, v = Math.round(150 + r() * 80 + (i > 430 ? 22 : 0)); g.strokeStyle = `rgb(${v},${v},${Math.round(v * 0.95)})`; g.lineWidth = 5 + r() * 5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (x - 128) * 0.12 + (r() - 0.5) * 8, y + 12 + r() * 16); g.stroke(); }
-}, false);
-function mergeCards(L) { // [[géométrie avec uv et couleurs, x, y, z, échelle, tour], …]
-  const pos = [], nor = [], uv = [], col = [], m = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), U = new THREE.Vector3(0, 1, 0);
-  for (const [g, x, y, z, s, t] of L) { q.setFromAxisAngle(U, t || 0); m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(s, s * 0.86, s)); const A = g.attributes; for (let k = 0; k < A.position.count; k++) { v.fromBufferAttribute(A.position, k).applyMatrix4(m); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, k).applyQuaternion(q); nor.push(v.x, v.y, v.z); uv.push(A.uv.getX(k), A.uv.getY(k)); col.push(A.color.getX(k), A.color.getY(k), A.color.getZ(k)); } }
-  return raw(pos, nor, uv, col);
-}
-function firGeo(seed) { // conifère : cinq étages de rameaux qui se recouvrent autour d'un cœur sombre
-  const r = rnd(seed), pos = [], nor = [], uv = [], col = []; const vert = (p, n, u, w, c) => { pos.push(...p); const l = Math.hypot(...n); nor.push(n[0] / l, n[1] / l, n[2] / l); uv.push(u, w); col.push(c, c * 1.03, c * 0.92); };
-  for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283, b = (k + 1) / 7 * 6.283, R = 0.72; for (const [x, y, z] of [[Math.cos(b) * R, 1.05, Math.sin(b) * R], [Math.cos(a) * R, 1.05, Math.sin(a) * R], [0, 5.1, 0]]) vert([x, y, z], [x, 0.9, z + 0.01], 0.5, 0.45, 1.05); }
-  const T = 6; for (let t = 0; t < T; t++) { const f = t / (T - 1), y = 1.75 + f * 3.35, R = 1.72 * (1 - f * 0.8), n = Math.round(8 - f * 3), dy = 0.95 - f * 0.25; for (let k = 0; k < n; k++) { const a = (k + (t % 2) * 0.5 + (r() - 0.5) * 0.3) / n * 6.283, w = 3.6 / n * (0.95 + r() * 0.2), R2 = R * (0.9 + r() * 0.22), at = (d, q, h) => [Math.cos(a + q) * d, h, Math.sin(a + q) * d];
-      const hw = R2 * w * 0.42, sx = -Math.sin(a) * hw, sz = Math.cos(a) * hw, c0 = at(0.04, 0, y + 0.5), c1 = at(R2, 0, y - dy), A = [c0[0] - sx, c0[1], c0[2] - sz], B = [c0[0] + sx, c0[1], c0[2] + sz], C = [c1[0] + sx, c1[1], c1[2] + sz], D = [c1[0] - sx, c1[1], c1[2] - sz], N = [Math.cos(a) * 0.8, 1.5, Math.sin(a) * 0.8], hi = 2.1 + f * 0.4, lo = 1.5 + f * 0.4, V = [[A, 0, 1, lo * 0.75], [B, 1, 1, lo * 0.75], [C, 1, 0, hi], [D, 0, 0, hi]]; for (const o of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) vert(V[o][0], N, V[o][1], V[o][2], V[o][3]); } }
-  return raw(pos, nor, uv, col);
-}
-export function forestKit(toon) {
-  const l1 = leafGeo(5), l2 = leafGeo(12, 13), M = { leaf: toon({ color: 0xffffff, map: texLeaf(), alphaTest: 0.45, vertexColors: true }), fir: toon({ color: 0xffffff, map: texBough(), alphaTest: 0.4, vertexColors: true }), blade: toon({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }), rock: toon({ color: 0xffffff, vertexColors: true }), mesa: toon({ color: new THREE.Color(1.3, 1.3, 1.36), map: texStrata(), vertexColors: true }), trunk: toon({ color: 0x8a7a6a }) };
-  const rock = (() => { const r = rnd(31), g = new THREE.IcosahedronGeometry(0.62, 1), p = g.attributes.position, seen = {}, c = [], a = hex(0xffffff), b = hex(0x8d7f88), m = hex(0xa9bd62); for (let k = 0; k < p.count; k++) { const key = [p.getX(k), p.getY(k), p.getZ(k)].map(x => x.toFixed(2)).join(), f = seen[key] || (seen[key] = 0.78 + r() * 0.4); p.setXYZ(k, p.getX(k) * f, Math.max(-0.1, p.getY(k) * f * 0.95) + 0.2, p.getZ(k) * f); } g.computeVertexNormals(); const n = g.attributes.normal; for (let k = 0; k < p.count; k++) { const q = n.getY(k) > 0.72 && r() < 0.85 ? m : a.clone().lerp(b, 1 - smooth(0, 0.65, p.getY(k))); c.push(q.r, q.g, q.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; })();
-  const K = provenceShapes();
-  return { M, geo: { fir: firGeo(6), crown: mergeCards([[l1, 0, 5.5, 0, 1.75, 0], [l2, 1.15, 4.7, 0.45, 1.25, 1], [l1, -1.05, 4.8, -0.5, 1.3, 2], [l2, 0.2, 4.4, -1.1, 1.15, 3]]), bush: mergeCards([[l1, 0, 0.42, 0, 0.72, 0], [l2, 0.5, 0.3, 0.2, 0.5, 1]]), blade: K.blade, rock, mesa: mesaGeo(8), clump: l1 },
-    col: { fir: [0x55753a, 0x4b6a38, 0x64823e, 0x48663c, 0x5d7c3a], leaf: [0x7f9f38, 0x91a844, 0x6f9234, 0xa8ac46, 0xc09a42], bush: [0x7f9f38, 0x6c8f33, 0x8a9c3e], grass: [0xc7b45c, 0xb0b050, 0x93a648, 0xd0bc66], rock: [0xc2b2a2, 0xb3a59c, 0xcfbfa8, 0xa59a98] } };
-}
-
 /* ---------- Terrain : village plat, viaducs au-dessus du vide, falaise d'un côté et mer de l'autre ---------- */
 export function coastGround({ P, D, STEP, EDGE, seaY }) {
   const VL = Math.min(230, D * 0.24), via = []; // viaducs : 144 m, loin du village
