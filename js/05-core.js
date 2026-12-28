@@ -163,11 +163,12 @@ const TAGS = { longue: 'Sortie longue', dplus: 'D+', interval: 'Intervalles', fa
 function renderPlanBars() {
   const el = $('planBars'); if (!el || !PLAN || !PLAN.weekInfo) return;
   const N = PLAN.WEEKS, vols = [], phs = [], comp = [];
-  for (let w = 1; w <= N; w++) { const wi = PLAN.weekInfo(w); vols.push(wi ? wi.vol : 0); phs.push(PLAN.phaseOf(w).name);
+  const byD = PLAN.ultra && discOf() === 'trail'; // ultra trail : la progression se compte en dénivelé, pas en kilomètres
+  for (let w = 1; w <= N; w++) { const wi = PLAN.weekInfo(w); vols.push(wi ? (byD ? wi.dplus || 0 : wi.vol) : 0); phs.push(PLAN.phaseOf(w).name);
     let nT = 0, nD = 0; if (w <= todayWK.w) for (let k = 0; k < 7; k++) { const x = PLAN.session(w, k); if (x && x.segs) { nT++; if (done[x.id]) nD++; } } comp.push(nT ? nD / nT : null); }
   const names = [...new Set(phs)], COL = ['#78aaa4', '#4ea1ff', '#ff8a3d', '#e66e60', '#3ddc84', '#b07cc6'], mx = Math.max(1, ...vols);
   el.innerHTML = `<div class="pbars" role="group" aria-label="Volume par semaine">${vols.map((v, i) => { const w = i + 1, c = COL[names.indexOf(phs[i]) % COL.length];
-      return `<button data-w="${w}" class="${w === viewW ? 'v' : ''}${w === todayWK.w ? ' now' : ''}" aria-label="Semaine ${w} : ${v} km" style="--h:${Math.max(6, Math.round(v / mx * 100))}%;--c:${c};opacity:${w < todayWK.w ? 0.55 : 1}"><i></i>${comp[i] === 1 ? '<em>✓</em>' : ''}</button>`; }).join('')}</div>
+      return `<button data-w="${w}" class="${w === viewW ? 'v' : ''}${w === todayWK.w ? ' now' : ''}" aria-label="Semaine ${w} : ${v} ${byD ? 'm D+' : 'km'}" style="--h:${Math.max(6, Math.round(v / mx * 100))}%;--c:${c};opacity:${w < todayWK.w ? 0.55 : 1}"><i></i>${comp[i] === 1 ? '<em>✓</em>' : ''}</button>`; }).join('')}</div>
     <div class="stats" style="font-size:11px;display:flex;flex-wrap:wrap;gap:2px 10px;margin:2px 2px 8px">${names.map((n, k) => `<span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${COL[k % COL.length]};margin-right:4px"></i>${esc(n)}</span>`).join('')}</div>`;
   el.querySelectorAll('button[data-w]').forEach(b => b.onclick = () => { viewW = +b.dataset.w; renderProgram(); });
 }
@@ -185,7 +186,7 @@ function renderProgram() {
   const ph = PLAN.phaseOf(viewW), d0 = PLAN.dateOf(viewW, 0), d6 = PLAN.dateOf(viewW, 6), wd = PLAN.weekInfo(viewW);
   const fd = d => d.toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   $('wkTitle').textContent = 'Semaine ' + viewW + (viewW === todayWK.w ? ' · en cours' : '');
-  $('wkSub').textContent = ph.name + ' · ' + fd(d0) + ' au ' + fd(d6) + (wd ? ' · ' + wd.vol + ' km prévus' + (wd.deload ? ' · allégée' : '') : '');
+  $('wkSub').textContent = ph.name + ' · ' + fd(d0) + ' au ' + fd(d6) + (wd ? ' · ' + (wd.trail && wd.min != null ? fmtHM(wd.min * 60) + ' · ' + (wd.dplus || 0) + ' m D+ prévus' : wd.vol + ' km prévus') + (wd.deload ? ' · allégée' : '') : '');
   { let nT = 0, nD = 0; for (let k = 0; k < 7; k++) { const x = PLAN.session(viewW, k); if (x.segs) { nT++; if (done[x.id]) nD++; } } if (nT) $('wkSub').textContent += ' · ' + nD + '/' + nT + ' faites' + (nD === nT ? ' ✓' : ''); }
   const box = $('days'); box.innerHTML = ''; const skipped = store.get('skipped', {}), following = Object.keys(done).length > 0;
   { const mh = safe2(missedHTML); if (mh) { const mb = document.createElement('div'); mb.style.marginBottom = '10px'; mb.innerHTML = mh; box.append(mb); safe(bindMissed); } }
@@ -244,7 +245,7 @@ function pacePresets() {
     { id: 'p-fart', name: 'Fartlek trail 35 min', segs: [wu, ...rep(4, [{ d: 90, s: r1(P.race), i: 4, n: 'Relance en côte' }, { d: 60, s: r1(P.tempo), i: 0, n: 'Plat rapide' }, { d: 150, s: r1(P.facile * 0.9), i: 1, n: 'Récup' }]), { ...cd, d: 420 }] }
   ];
 }
-const allWorkouts = () => [...custom, ...PRESETS, ...pacePresets(), ...(typeof trailPresets === 'function' ? safe2(trailPresets) || [] : [])];
+const allWorkouts = () => [...custom, ...PRESETS, ...pacePresets(), ...(typeof trailPresets === 'function' ? safe2(trailPresets) || [] : []), ...(typeof roadPresets === 'function' ? safe2(roadPresets) || [] : [])];
 function renderList() {
   const el = $('wlist'); el.innerHTML = ''; let grp = null;
   for (const w of allWorkouts()) {

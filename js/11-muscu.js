@@ -27,6 +27,14 @@ const MX = {
     how: ['Debout sur la marche sur une jambe', 'Descends le talon de l\'autre jambe vers le sol en 4 secondes', 'Touche à peine le sol du talon, puis remonte'],
     cues: ['Lent, lent, lent : c\'est ce qui protège tes cuisses en descente', 'Bassin à niveau'],
     err: 'Laisser tomber la hanche du côté libre.', easy: 'Marche plus basse', hard: 'Tenir un haltère' },
+  squat_exc: { nm: 'Squat excentrique (descente en 4 s)', t: 'reps', eq: 'Haltère(s)', mus: 'Quadriceps — freiner en descente',
+    how: ['Pieds largeur des hanches, haltère contre la poitrine', 'Descends en comptant 4 secondes, jusqu\'aux cuisses parallèles', 'Remonte normalement, sans pause en haut'],
+    cues: ['La descente lente prépare tes cuisses aux longues descentes de trail', 'Genoux dans l\'axe des pieds'],
+    err: 'Descendre vite et rebondir en bas.', easy: 'Sans haltère, sur une chaise', hard: 'Haltère plus lourd ou descente en 6 s' },
+  fente_rev: { nm: 'Fente arrière freinée', t: 'reps', side: true, eq: 'Haltères (facultatif)', mus: 'Quadriceps, fessiers — freinage',
+    how: ['Debout, fais un grand pas vers l\'arrière', 'Descends le genou arrière vers le sol en 3 secondes', 'Pousse sur le talon avant pour revenir'],
+    cues: ['Tronc droit, le genou avant reste au-dessus du pied', 'Freine la descente au lieu de tomber'],
+    err: 'Le genou avant qui part vers l\'intérieur.', easy: 'Sans charge, tenir un appui', hard: 'Haltères dans les mains' },
   mollet_t: { nm: 'Mollets 1 jambe, genou tendu', t: 'reps', side: true, eq: 'Marche + haltère', mus: 'Mollets (gastrocnémiens)',
     how: ['Avant du pied sur une marche, talon dans le vide', 'Monte le plus haut possible sur la pointe', 'Tiens 1 s en haut, descends en 3 s sous le niveau de la marche'],
     cues: ['Amplitude complète', 'Appui sur le gros orteil'], easy: 'Les deux pieds', hard: 'Haltère dans la main du même côté' },
@@ -130,7 +138,7 @@ const MX = {
    1 = muscle principal, 0.5 = secondaire. Cible pour la masse : environ 10 à 20 séries dures par groupe et par semaine. */
 const MGRP = { quad: 'Quadriceps', fess: 'Fessiers', isch: 'Ischios', mol: 'Mollets', pec: 'Pectoraux', dos: 'Dos', epa: 'Épaules', bic: 'Biceps', tri: 'Triceps', tronc: 'Tronc' };
 const MXG = {
-  bulgare: { quad: 1, fess: 1 }, sdl1: { isch: 1, fess: 1 }, stepup: { quad: 1, fess: 0.5 }, stepdown: { quad: 1 }, mollet_t: { mol: 1 }, mollet_f: { mol: 1 }, mollet_d: { mol: 1 },
+  bulgare: { quad: 1, fess: 1 }, sdl1: { isch: 1, fess: 1 }, stepup: { quad: 1, fess: 0.5 }, stepdown: { quad: 1 }, squat_exc: { quad: 1, fess: 0.5 }, fente_rev: { quad: 1, fess: 1 }, mollet_t: { mol: 1 }, mollet_f: { mol: 1 }, mollet_d: { mol: 1 },
   squat: { quad: 1, fess: 0.5 }, sdlr: { isch: 1, fess: 0.5 }, thrust: { fess: 1, isch: 0.5 }, fentes: { quad: 1, fess: 1 }, curl_isch: { isch: 1 }, pont1: { fess: 1, isch: 0.5 },
   dc: { pec: 1, tri: 0.5, epa: 0.5 }, rowing: { dos: 1, bic: 0.5 }, dm: { epa: 1, tri: 0.5 }, tirage: { dos: 1, epa: 0.5 }, laterales: { epa: 1 }, curl: { bic: 1 }, triceps: { tri: 1 }, pompes: { pec: 1, tri: 0.5 },
   copen: { tronc: 1 }, deadbug: { tronc: 1 }, planche: { tronc: 1 }, lateral: { tronc: 1 }, birddog: { tronc: 0.5 }, pallof: { tronc: 1 }, farmer: { tronc: 1 }
@@ -165,6 +173,10 @@ const MSESS = [
     items: [['echauf', 'tps', 240], ['askip', 'plyoT', 20], ['pogo', 'plyoT', 20], ['sqjump', 'plyo', 5], ['skater', 'plyo', 6], ['fsaut', 'plyo', 6], ['saut_marche', 'plyo', 5], ['genoux', 'plyoT', 10]] },
   { id: 'core', nm: 'Gainage trail', ico: '🧱', min: 15, why: 'Un tronc stable garde ta foulée efficace quand la fatigue arrive et sur terrain inégal.',
     items: [['deadbug', 'tps', 40], ['planche', 'tps', 40], ['lateral', 'tps', 30], ['birddog', 'tps', 40], ['pallof', 'acc'], ['farmer', 'tps', 40], ['pont1', 'acc']] },
+  { id: 'desc', nm: 'Descentes : force excentrique', ico: '⬇️', min: 35, why: 'En trail, ce sont les descentes qui détruisent les cuisses. Freiner lentement, en salle, les rend solides pour la deuxième moitié de course.',
+    items: [['echauf', 'tps', 300], ['squat_exc', 'force'], ['stepdown', 'force'], ['fente_rev', 'acc'], ['sdl1', 'acc'], ['tibial', 'acc'], ['mollet_t', 'acc']] },
+  { id: 'jroute', nm: 'Jambes coureur sur route', ico: '🛣', min: 40, why: 'Sur l\'asphalte, chaque foulée frappe : des mollets, des pieds et des hanches solides gardent ta foulée efficace et sans blessure.',
+    items: [['echauf', 'tps', 300], ['sdl1', 'force'], ['bulgare', 'force'], ['mollet_t', 'acc'], ['mollet_f', 'acc'], ['pogo', 'plyoT', 20], ['pont1', 'acc'], ['piedcourt', 'acc']] },
   { id: 'cheville', nm: 'Chevilles et pieds', ico: '🦶', min: 12, why: 'Prévenir les entorses et renforcer le pied pour les racines et les roches.',
     items: [['equilibre', 'tps', 30], ['piedcourt', 'acc'], ['eversion', 'acc'], ['talons', 'tps', 30], ['tibial', 'acc'], ['mollet_t', 'acc']] },
   { id: 'mobi', nm: 'Mobilité et récupération', ico: '🧘', min: 15, why: 'Garder l\'amplitude des hanches et des chevilles, et récupérer entre les grosses séances.',

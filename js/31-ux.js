@@ -135,7 +135,7 @@
   safe(a11yLabels);
   // ---------- pied de page : signaler un problème avec les infos techniques déjà remplies ----------
   function footInfo() {
-    const lm = new Date(document.lastModified), ver = isNaN(lm) ? '?' : 'du ' + lm.toLocaleDateString('fr-CA'), beta = /\/beta\//.test(location.pathname);
+    const lm = new Date(document.lastModified), ver = typeof PEAKRUN_VERSION === 'string' ? PEAKRUN_VERSION : isNaN(lm) ? '?' : 'du ' + lm.toLocaleDateString('fr-CA'), beta = /\/beta\//.test(location.pathname);
     const fv = $('fVer'); if (fv) fv.textContent = 'PeakRun ' + (beta ? 'bêta ' : '') + ver;
     const b = $('fbBug'); if (!b) return;
     b.onclick = () => {

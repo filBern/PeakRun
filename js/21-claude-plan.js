@@ -55,7 +55,7 @@ function aiNormalize(raw) {
     const days = (Array.isArray(W && W.days) ? W.days : []).slice(0, 7).map(d => {
       d = d || {}; let type = AI_TYPES.includes(d.type) ? d.type : 'autre';
       const o = { type, title: str(d.title || TAGS[type] || 'Séance', 60), detail: str(d.detail, 220), why: str(d.why, 220) };
-      if (d.lib && typeof trailBuild === 'function') { const b = trailBuild(String(d.lib), +d.n); if (b) { if (!['facile', 'longue', 'interval', 'dplus', 'course'].includes(type)) type = b.type; o.type = type; o.title = str(d.title || b.name, 60); o.why = o.why || b.why; if (!o.detail) o.detail = b.name; d = { ...d, segs: b.segs.map(x => [x.d / 60, x.s, x.i, x.n]) }; } }
+      if (d.lib && typeof trailBuild === 'function') { const b = typeof libBuild === 'function' ? libBuild(String(d.lib), +d.n) : trailBuild(String(d.lib), +d.n); if (b) { if (!['facile', 'longue', 'interval', 'dplus', 'course'].includes(type)) type = b.type; o.type = type; o.title = str(d.title || b.name, 60); o.why = o.why || b.why; if (!o.detail) o.detail = b.name; d = { ...d, segs: b.segs.map(x => [x.d / 60, x.s, x.i, x.n]) }; } }
       if (type === 'repos') return { type, title: str(d.title || 'Repos', 60), detail: o.detail };
       if (type === 'velo') {
         let tot = 0; const bk = [];
@@ -131,10 +131,10 @@ Règles :
 - C'est un guide général, pas un avis médical : si la demande évoque une douleur, une blessure ou un problème de santé, reste prudent et invite à consulter dans summary.
 - Français simple, phrases courtes.` + (typeof LANG !== 'undefined' && LANG === 'en' ? '\n- IMPORTANT : la personne utilise l\'app en anglais. Écris tous les textes destinés à la personne (summary, title, why, notes, noms de segments n) en anglais simple, phrases courtes.' : '');
 function aiSysText() {
-  const cat = typeof TRAIL !== 'undefined' ? TRAIL.map(T => '- ' + T.id + ' : ' + T.name(T.n[0]) + ' [' + T.fam + ' ; n de ' + T.n[1] + ' à ' + T.n[2] + ', défaut ' + T.n[0] + '] ' + T.why).join('\n') : '';
+  const cat = typeof TRAIL !== 'undefined' ? [...TRAIL, ...(typeof ROAD !== 'undefined' ? ROAD : [])].map(T => '- ' + T.id + ' : ' + T.name(T.n[0]) + ' [' + T.fam + ' ; n de ' + T.n[1] + ' à ' + T.n[2] + ', défaut ' + T.n[0] + '] ' + T.why).join('\n') : '';
   return AI_SYS + `
 
-Catalogue de séances de trail (l'app calcule les segments à partir des allures et de l'inclinaison max du tapis) :
+Catalogue de séances (« t- » pour le trail, « r- » pour la route ; prends celles de la discipline de la personne ; l'app calcule les segments à partir des allures et de l'inclinaison max du tapis) :
 ${cat}
 Pour en utiliser une : {"type": "dplus"|"interval"|"longue"|"facile", "lib": "t-3min", "n": 6, "title": "...", "why": "..."} sans segs (n = répétitions, séries ou minutes selon la séance).
 

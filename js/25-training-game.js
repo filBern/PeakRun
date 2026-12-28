@@ -73,7 +73,7 @@ function musPRs(e, L) { // exercices où cette séance bat ta meilleure charge (
 
 /* ---------- Tes stats de coureur : 6 dernières semaines, les plus récentes comptent plus ---------- */
 const CMSTAT = { g: ['🧗', 'Grimpe', 'moins d\'énergie dépensée en montée'], v: ['⚡', 'Vitesse', 'attaques moins coûteuses'], e: ['🌲', 'Endurance', 'moins d\'énergie dépensée sur le plat'], p: ['💪', 'Puissance', 'récupération d\'énergie plus rapide'] };
-const CMSTATK = { cotes: 'g', vallons: 'g', fract: 'v', seuil: 'v', test: 'v', facile: 'e', longue: 'e' };
+const CMSTATK = { cotes: 'g', vallons: 'g', rando: 'g', fract: 'v', seuil: 'v', allure: 'v', test: 'v', facile: 'e', longue: 'e', dosados: 'e' };
 let CMSTMEMO = null;
 function cmStats() {
   const h = store.get('history', []) || [], L = safe2(() => musLog()) || [], key = (h[0] && h[0].date) + ':' + h.length + ':' + (L[0] && L[0].date) + ':' + L.length + ':' + new Date().toDateString();
@@ -143,7 +143,7 @@ extend('aiContext', 'bilan : route sur la carte, étoiles, défis, stats et test
       saison: C.season, etape: M.act + 1, phase: (CMPH[M.ph || cmPhase(M.act)] || CMPH.base).nm, forme: M.form || 0,
       route: M.path.slice(1).map(id => cmNode(M, id)).filter(Boolean).slice(-12).map(n => cmNodeName(n).replace(/^\S+\s/, '')),
       seances: h.filter(x => x.st).slice(0, 12).map(x => ({ date: String(x.date).slice(0, 10), seance: x.name, etoiles: x.st, defisReussis: x.chs && x.chs.length ? x.chs.map(c => CMCH[c] ? CMCH[c][1] : c) : undefined })),
-      typesEvites4Semaines: Object.keys(CMRUN).filter(k => !h.some(x => x.kind === k)),
+      typesEvites4Semaines: (typeof cmKinds === 'function' ? cmKinds() : Object.keys(CMRUN)).filter(k => !h.some(x => x.kind === k)),
       stats: Object.fromEntries(Object.entries(cmStats().lv).map(([k, v]) => [CMSTAT[k][1], v])),
       tests12min: (store.get('cmTests', []) || []).slice(-4).map(t => ({ date: t.date.slice(0, 10), kmh: t.kmh }))
     };

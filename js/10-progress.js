@@ -107,7 +107,7 @@ function weekChallenge() {
   C.push({ t: 'Signe le meilleur temps d\'une montée chronométrée', p: rh.some(x => x.komRank === 1) ? 1 : 0, goal: 1, u: '' },
     { t: 'Finis dans le top 3 d\'une course à élimination', p: rh.some(x => x.elim && x.rank && x.rank <= 3) ? 1 : 0, goal: 1, u: '' });
   const c = C[wk >= '2026-12-14' ? Race.hash(wk) % C.length : hv]; c.wk = wk; c.done = c.p >= c.goal;
-  if (c.done && !isDemo()) { const ch = store.get('chal', {}); if (!ch[wk]) { ch[wk] = true; store.set('chal', ch); setTimeout(() => { toast('🎯 Défi de la semaine réussi : +150 XP !', 5000); safe(() => Voice.say('Défi de la semaine réussi !')); }, 600); } }
+  if (c.done && !isDemo()) { const ch = store.get('chal', {}); if (!ch[wk]) { ch[wk] = true; store.set('chal', ch); setTimeout(() => { toast('🎯 Défi de la semaine réussi !', 5000); safe(() => Voice.say('Défi de la semaine réussi !')); }, 600); } }
   return c;
 }
 

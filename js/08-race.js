@@ -18,7 +18,7 @@ function seasonSet() {
   return sets[(league.season - 1) % 3];
 }
 const seasonEvents = () => seasonSet()[0];
-const RCATS = [['fictif', 'Courses fictives (relief varié 0–10 %)'], ['parc', 'Sentiers des parcs nationaux'], ['trail', 'Courses de trail officielles'], ['route', 'Courses sur route officielles']];
+const RCATS = [['fictif', 'Courses fictives (relief varié 0–10 %)'], ['parc', 'Sentiers des parcs nationaux'], ['trail', 'Courses de trail officielles'], ['route', 'Courses sur route officielles'], ['piste', 'Courses sur piste (stade de 400 m)']];
 
 /* ---------- Arène 3D (superposée à l'app) ---------- */
 const arena = { open: false, world: null, mode: null };
@@ -42,10 +42,10 @@ function wxFactor(wx) { // ralentissement des CPU (pas du joueur)
 const wxTxt = wx => wx ? WX_SKY[wx.sky][0] + ' ' + WX_SKY[wx.sky][1] + ' · ' + WX_TOD[wx.tod][0] + ' ' + WX_TOD[wx.tod][1] : '';
 function arenaLoader(c) { // écran de chargement pendant la construction de la carte
   const V = MAPV[c.mapV] || MAPV.fete, el = document.createElement('div'); el.id = 'aLoad';
-  const tips = ['Les descentes restent à 0 % sur le tapis : profites-en pour relâcher.', 'Le bouton STOP du tapis marche toujours, même si l\'app décroche.', 'Dans les rampes enchaînées, garde de la marge pour la dernière.'];
+  const tips = c.track ? ['Le couloir 1 mesure exactement 400 m : c\'est le tien.', 'Pars un peu plus lentement que ton allure cible : le premier tour trompe toujours.', 'Le bouton STOP du tapis marche toujours, même si l\'app décroche.'] : ['Les descentes restent à 0 % sur le tapis : profites-en pour relâcher.', 'Le bouton STOP du tapis marche toujours, même si l\'app décroche.', 'Dans les rampes enchaînées, garde de la marge pour la dernière.'];
   el.innerHTML = `<div class="ldIn"><svg viewBox="0 0 64 64" width="56" height="56"><path d="M32 5 61 58H3Z" fill="#d6f36b"/><path d="M12 58 28 30l6 9 7-12 15 31Z" fill="#13251c"/><path d="M28 30l-4 7 4-2 3 3Z" fill="#f1efe4"/></svg>
-    <div class="ldK">Préparation du circuit</div><div class="ldT">${esc(V.nm.replace(/^\S+\s/, ''))}<span>.</span></div>
-    <div class="ldS">${c.laps > 1 ? c.laps + ' tours de ' + fmt1(toDisp(c.lapLen / 1000)) + ' ' + uD() : '1 grand tour de ' + fmt1(toDisp(c.D / 1000)) + ' ' + uD()} · ${Math.round(c.dplus)} m D+${c.stairs > 1 ? ' · jusqu\'à ' + c.stairs + ' rampes enchaînées' : ''}</div>
+    <div class="ldK">${c.track ? 'Préparation du stade' : 'Préparation du circuit'}</div><div class="ldT">${esc(V.nm.replace(/^\S+\s/, ''))}<span>.</span></div>
+    <div class="ldS">${c.track ? lapsTxt(c) : c.laps > 1 ? c.laps + ' tours de ' + fmt1(toDisp(c.lapLen / 1000)) + ' ' + uD() : '1 grand tour de ' + fmt1(toDisp(c.D / 1000)) + ' ' + uD()} · ${Math.round(c.dplus)} m D+${c.stairs > 1 ? ' · jusqu\'à ' + c.stairs + ' rampes enchaînées' : ''}</div>
     <div class="ldBar"><i></i></div><div class="ldTip">💡 ${tips[Math.floor(Math.random() * tips.length)]}</div></div>`;
   $('arena').appendChild(el); return el;
 }
@@ -53,7 +53,7 @@ async function openArena(course, runners, focus, mode, wx) {
   try { await whenWorld(); } catch (e) { toast(e.message, 6000); return false; }
   $('arena').classList.remove('hide'); document.body.classList.add('noscroll');
   if (arena.world) arena.world.dispose();
-  arena.world = new World3D($('arenaView'), { ...(wx ? { wx } : {}), loop: !!course.loop, bike: !!course.bike, hq: gfxLevel() !== 'basse', fx: gfxLevel() });
+  arena.world = new World3D($('arenaView'), { ...(wx ? { wx } : {}), loop: !!course.loop, bike: !!course.bike, hq: gfxLevel() !== 'basse', fx: gfxLevel(), style: artStyle() });
   arena.world.camMode = settings.cam || 0;
   $('aCam').onclick = () => { settings.cam = ((settings.cam || 0) + 1) % 3; saveSettings(); if (arena.world) arena.world.camMode = settings.cam; toast(['Caméra : derrière toi', 'Caméra : vue large', 'Caméra : par-dessus l\'épaule'][settings.cam], 1500); };
   const ld = course.loop ? arenaLoader(course) : null;
@@ -241,6 +241,10 @@ const gTxt = g => Math.round(Math.min(g, 99)) + ' %';
 function aheadHTML(c, d) {
   const a = gradeAhead(c, d); if (!a) return '';
   if (c.D - d <= 500) return `<span style="color:#3ddc84">🏁 Arrivée dans ${fmtM(c.D - d)}</span>${a.cur.g >= 2 ? ` · pente ${gTxt(Math.min(a.cur.g, maxI()))}` : ''}`;
+  if (c.track) { // au stade : le tour en cours, et ce qui reste avant la fin de la ligne droite ou du virage
+    const p = ((d + (c.lapOff || 0)) % 400 + 400) % 400, B = [115.61, 200, 315.61, 400], k = B.findIndex(b => p < b), lap = Math.floor((d + (c.lapOff || 0)) / 400) + 1;
+    return `<span style="color:#ffb89c">${k % 2 ? '▬' : '↰'} <b>${['Virage', 'Ligne opposée', 'Virage', 'Ligne droite'][k]}</b></span> <small>(${Math.round(B[k] - p)} m)</small> · ${lap >= c.laps ? '🔔 Dernier tour' : 'Tour ' + lap + '/' + c.laps}`;
+  }
   const cap = maxI(), parts = [];
   if (a.cur.g >= 2) parts.push(`Pente <span style="color:${gradeColor(a.cur.g)}">${gTxt(Math.min(a.cur.g, cap))}</span> encore ${fmtM(a.cur.len)}`);
   if (a.next) { const n = a.next; parts.push(n.g >= 2 ? `<span style="color:${gradeColor(n.g)}">▲ Côte de ${gTxt(Math.min(n.g, cap))}</span> dans ${fmtM(n.in)} <small>(${fmtM(n.len)})</small>` : n.g <= -1 ? `<span style="color:#7fd4ff">▼ Descente</span> dans ${fmtM(n.in)}` : `<span style="color:#cfd5db">▬ Replat</span> dans ${fmtM(n.in)}`); }
@@ -410,12 +414,28 @@ const MAPV = {
   fete: { nm: '🎡 Fête foraine', lap: 1500, steps: [1, 2], blocks: [1, 2] },
   foret: { nm: '🌲 Grande forêt', lap: 2500, steps: [2, 3], blocks: [2, 3] },
   cote: { nm: '⛵ Côte du phare', lap: 5000, steps: [2, 3], blocks: [1, 3] },
-  sommets: { nm: '🏔 Vallée des sommets', lap: 10000, steps: [3, 5], blocks: [1, 2] }
+  sommets: { nm: '🏔 Vallée des sommets', lap: 10000, steps: [3, 5], blocks: [1, 2] },
+  piste: { nm: '🏟 Piste d\'athlétisme 400 m', lap: 400, track: true }
 };
-function mapPick(c) { const v = settings.mapV; if (v && MAPV[v]) return v; const ks = Object.keys(MAPV); return ks[Race.hash('mv' + (c.key || c.name)) % ks.length]; }
+/* Piste d'athlétisme : tours de 400 m à plat (virages et lignes droites mesurés au couloir 1).
+   Le départ est placé pour que l'arrivée tombe sur la ligne, au bout de la ligne droite principale. */
+function trackCourse(c) {
+  if (!c || c.track) return c;
+  const ck = 'piste:' + (c.key || c.name) + ':' + Math.round(c.D); if (LOOPC.has(ck)) return LOOPC.get(ck);
+  const D = c.D, off = Math.round((400 - D % 400) % 400 * 100) / 100, B = [0, 115.61, 200, 315.61, 400], NM = ['Virage', 'Ligne opposée', 'Virage', 'Ligne droite'];
+  const secs = []; let d = 0;
+  while (d < D - 0.05) { const p = (d + off) % 400; let k = 0; while (k < 3 && B[k + 1] <= p + 1e-6) k++; const len = Math.min(B[k + 1] - p, D - d); secs.push({ len, g: 0, n: NM[k] }); d += len; }
+  if (secs.length && secs[secs.length - 1].n === 'Ligne droite') secs[secs.length - 1].n = 'Dernière ligne droite';
+  const meta = { ...c }; delete meta.sections; delete meta.D; delete meta.dplus; delete meta.ravitos; delete meta.key; delete meta.name;
+  const L = Race.makeCourse(c.key, c.name, secs, { ...meta, loop: true, track: true, laps: Math.ceil(D / 400 - 1e-6), lapLen: 400, lapOff: off, revAlt: false, mapV: 'piste', baseDplus: c.dplus });
+  LOOPC.set(ck, L); return L;
+}
+function lapsTxt(c) { const q = c.D / 400, w = Math.floor(q + 1e-6), f = Math.round((q - w) * 4); return (f ? (w ? w + ' ' : '') + ['', '¼', '½', '¾'][f] : w) + ' tour' + (q > 1 ? 's' : '') + ' de piste'; }
+function mapPick(c) { const v = settings.mapV; if (v && MAPV[v]) return v; const ks = Object.keys(MAPV).filter(k => !MAPV[k].track); return ks[Race.hash('mv' + (c.key || c.name)) % ks.length]; }
 function loopCourse(c, vk) {
-  if (!c || c.loop || c.D < 800) return c;
-  vk = vk || mapPick(c); const V = MAPV[vk];
+  if (!c || c.loop) return c;
+  vk = vk || mapPick(c); if (vk === 'piste' || c.cat === 'piste') return trackCourse(c);
+  if (c.D < 800) return c; const V = MAPV[vk];
   const ck = vk + ':' + (c.key || c.name) + ':' + Math.round(c.D) + ':' + Math.round(c.dplus);
   if (LOOPC.has(ck)) return LOOPC.get(ck);
   const r = (k => () => (Race.hash(ck + 'L' + (k++)) % 10000) / 10000)(0), ri = ([a, b]) => a + Math.floor(r() * (b - a + 1));
@@ -452,7 +472,7 @@ function loopCourse(c, vk) {
 }
 function lapLine() {
   const c = race.course; if (!c || !c.loop || c.laps < 2) return '';
-  const k = Math.min(c.laps, Math.floor(race.d / c.lapLen) + 1);
+  const k = Math.min(c.laps, Math.floor((race.d + (c.lapOff || 0)) / c.lapLen) + 1);
   if (race.state === 'run' && race.lapSaid !== k) { if (race.lapSaid != null) toast(k === c.laps ? '🔔 Dernier tour !' : `🔁 Tour ${k} sur ${c.laps}`, 2500); race.lapSaid = k; }
   return `<div>🔁 Tour <b>${k}</b>/${c.laps}</div>`;
 }
@@ -461,10 +481,13 @@ function lapLine() {
 const race = { active: false };
 function safe2(f) { try { return f() || ''; } catch (e) { try { log('extra : ' + (e && e.message)); } catch (e2) {} return ''; } }
 function maxI() { return ctl.lim ? Math.min(ctl.lim.maxI, 15) : 10; }
+// style graphique de la 3D : « couchant peint » (test en cours) ou classique
+function artStyle() { return settings.artStyle === 'classique' ? 'classique' : 'peint'; }
 async function startRace(o) {
   if (!ctl.ready) return toast('Jumelle d\'abord le tapis (ou lance le mode démo).');
   if (run.w || race.active) return toast('Une séance est déjà en cours.');
-  if (loopOn() && !['session', 'pacer'].includes(o.kind)) o.course = loopCourse(o.course);
+  if (o.course && o.course.cat === 'piste') o.course = trackCourse(o.course); // course sur piste : toujours au stade
+  else if (loopOn() && !['session', 'pacer'].includes(o.kind)) o.course = loopCourse(o.course);
   const ghost = o.ghostOther ? o.ghostOther : o.ghostKey && ghosts[o.ghostKey] ? ghosts[o.ghostKey] : null;
   Object.assign(race, { active: true, state: 'count', o, course: o.course, cpus: o.cpus, ghost, t: 0, d: 0, v: 0, cd: 5, track: [], lastInc: -1, lastIncT: -99, setS: o.startKmh, paused: false, dplus: 0, apMode: o.kind === 'session' ? 'easy' : 'race', goal: o.kind === 'session' ? 'auto' : (settings.raceGoal || 'auto'), goalM: 1, goalT: -99, goalTxt: '', goalWarned: false, kickSaid: false, lastAuto: 0, manual: null, lastSentS: null, lastSendT: -99, walkWas: false, learned: 0, waterSaid: 0, cdSaid: null, kmSaid: null, posSaid: null, posT: 0, lastKmSaid: false, finalRank: null, climbSaid: null, komT: {}, briefTxt: null, groupT: 0, hrWas: false, sprBestOld: null, duelAhead: undefined, duelT: 0, nem: nemOf(o), lapSaid: null, nemSaid: false, nemPassed: false, nemAhead: undefined });
   if (o.wx && !o.wxDone) { o.wxDone = true; const f = wxFactor(o.wx); if (f !== 1) o.cpus.forEach((c, k) => { if (c.id !== 'pacer') c.v0 *= f * (1 + ((Race.hash(c.id + 'wx') % 7) - 3) / 1000); }); }
@@ -953,8 +976,9 @@ async function startWorkout3D(w) {
   if (!ctl.ready) return toast('Jumelle d\'abord le tapis (ou lance le mode démo).');
   Voice.unlock();
   const vs = w.bike ? w.segs.map(x => ({ ...x, s: bikeV(x.s, x.i || 0) })) : w.segs; // vélo : les watts deviennent une vitesse sur route
-  const course = Race.courseFromSegs('w:' + (w.id || w.name), w.name, vs); if (w.bike) course.bike = true;
-  if (w.bike || discOf() === 'route') course.cat = 'route'; // décor : la ville pour le vélo et la course sur route, la forêt pour le trail
+  let course = Race.courseFromSegs('w:' + (w.id || w.name), w.name, vs); if (w.bike) course.bike = true;
+  if (w.bike || discOf() === 'route') course.cat = 'route';
+  if (w.track && !w.bike && w.segs.every(x => (+x.i || 0) <= 1)) course = trackCourse(course); // séance au stade : tours de 400 m // décor : la ville pour le vélo et la course sur route, la forêt pour le trail
   const gtrack = store.get('wtrack:' + (w.id || w.name), null);
   const mates = [{ id: 'm1', name: 'Julie B.', color: '#6ea0d6', f: -0.02 }, { id: 'm2', name: 'Denis F.', color: '#c9a27a', f: 0.015 }, { id: 'm3', name: 'Émilie G.', color: '#f08bb5', f: -0.045 }];
   Object.assign(w3, { on: true, w, vs, course, gtrack, mates, track: [], cum: [] });
