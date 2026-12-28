@@ -10,7 +10,7 @@ const T = (() => {
   const D = new Map(Object.entries(I18N_EN).map(([k, v]) => [k.replace(/\s+/g, ' ').trim(), v]));
   for (const [k, v] of [...D]) { const k2 = k.replace(/[\s.:!?…]+$/, ''); if (k2 !== k && !D.has(k2)) D.set(k2, v.replace(/[.:!?…]+$/, '')); } // sans ponctuation finale
   const NUM = /\d+(?:[.,:\u202f\u00a0 ]\d+)*/g;
-  const fixNum = n => /^\d{1,3}(,\d)$/.test(n) || /^\d+,\d{1,2}$/.test(n) ? n.replace(',', '.') : n.replace(/[\u202f\u00a0]/g, ',');
+  const fixNum = n => /^\d{1,3}(,\d)$/.test(n) || /^\d+,\d{1,2}$/.test(n) ? n.replace(',', '.') : n.replace(/[\u202f\u00a0]| (?=\d{3}\b)/g, ',');
   const cache = new Map();
   function core(s) { // texte sans espaces, symboles et ponctuation de début et de fin
     const m = s.match(/^([\s\p{Extended_Pictographic}\uFE0F\u200d•·▸▾▶⚠✓✗★▲▼▬●○◆⛶✕←→↩↔⇪!?:,.\-–—−+*]*)([\s\S]*?)([\s\p{Extended_Pictographic}\uFE0F\u200d•·:,.!?…▾▸]*)$/u);

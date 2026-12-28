@@ -161,7 +161,7 @@ const Program = (() => {
       ['f_bosses', 'Les Bosses du Lac Gris', 5, 12, ['roulant', 'mixte']],
       ['f_russes', 'Montagnes russes de la Vallée des Brumes', 6, 23, ['russes']],
       ['f_escalier', 'L\'Escalier du Géant', 7, 34, ['escalier', 'roulant']],
-      ['f_pyramides', 'Les Pyramides de Sable', 7.5, 45, ['pyramide', 'roulant']],
+      ['f_pyramides', 'Les Pyramides de Pierre', 7.5, 45, ['pyramide', 'roulant']],
       ['f_cretes', 'Crêtes du Vent', 8, 56, ['mixte', 'russes', 'roulant']],
       ['f_dragon', 'Le Dos du Dragon', 10, 67, ['mixte', 'escalier', 'russes']],
       ['f_cent', 'Grand Tour des Cent Côtes', 12, 78, ['roulant', 'russes', 'escalier', 'mixte', 'pyramide']],

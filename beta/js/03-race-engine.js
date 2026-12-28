@@ -160,7 +160,7 @@ const Race = (() => {
   const SEASON3 = [
     { id: 'r1', route: 'g_lucioles', title: 'Nocturne des Lucioles', mult: 1 },
     { id: 'r2', route: 'g_coups', title: 'Les Raidillons du Col des Pins', mult: 1 },
-    { id: 'r3', route: 'f_pyramides', title: 'Les Pyramides de Sable', mult: 1 },
+    { id: 'r3', route: 'f_pyramides', title: 'Les Pyramides de Pierre', mult: 1 },
     { id: 'r4', route: 'g_orignal', title: 'La Montée du Grand Pic', mult: 1 },
     { id: 'r5', route: 'f_ultra', title: 'Ultra-bosses de la Vallée Perdue', mult: 1 },
     { id: 'r6', route: 'f_dragon', title: 'Finale : Le Dos du Dragon', mult: 2 }

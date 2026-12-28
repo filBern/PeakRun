@@ -113,7 +113,7 @@ const tuftGeo = (n, w0, sp) => { const r = rnd(5 + n), L = []; for (let k = 0; k
 // silhouettes à l'horizon, en couches
 function horizon(A, R, y0, y1, c0, c1, ro, f, amp = 1) { const N = 360, pos = [], col = [], a = hex(c0), b = hex(c1), H = i => y0 + (y1 - y0) * cl(f(i % N / N * 6.283)) * amp; for (let i = 0; i < N; i++) { const t0 = i / N * 6.283, t1 = (i + 1) / N * 6.283, h0 = H(i), h1 = H(i + 1), V = (t, y) => [Math.cos(t) * R, y, Math.sin(t) * R], lit = b.clone().multiplyScalar(h1 > h0 ? 1.08 : 0.92); for (const [p, c] of [[V(t0, -60), a], [V(t1, -60), a], [V(t1, h1), lit], [V(t0, -60), a], [V(t1, h1), lit], [V(t0, h0), lit]]) { pos.push(...p); col.push(c.r, c.g, c.b); } } const m = new THREE.Mesh(raw(pos, null, null, col), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false })); m.renderOrder = ro; m.frustumCulled = false; A.W.skyG.add(m); A.K.fade.push(m.material); }
 
-/* ---------- 1. Mer de sable ---------- */
+/* ---------- 1. Dunes du désert ---------- */
 function sable(A) {
   const { P, n, r, HW, side, hAt, near, on, put, kind, one, tint, solid, pm, loop, Z, K, W, G, inZone, idx } = A;
   const palmT = (() => { const L = []; for (let k = 0; k < 7; k++) { const t = k / 6, g = new THREE.CylinderGeometry(0.15 - t * 0.03, 0.2 - t * 0.03, 1.02, 7); g.rotateZ(-0.05 - t * 0.12); g.translate(t * t * 1.5, 0.5 + k * 0.98, 0); L.push([g, k % 2 ? 0x96704f : 0x86624a]); } return fuse(L); })();
