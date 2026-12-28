@@ -79,7 +79,7 @@ export function setupPost(world, level) {
     comp.renderTarget2.depthTexture = new THREE.DepthTexture(size.x * pr, size.y * pr); comp.renderTarget2.depthTexture.type = THREE.UnsignedIntType;
     comp.addPass(new RenderPass(world.scene, world.camera));
     const night = world.night, bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), night ? 0.42 : 0.32, 0.5, night ? 0.8 : 0.88); comp.addPass(bloom); // halo des lumières (plus présent la nuit)
-    const cine = new CinePass(world.camera, { logDepth: !!world.renderer.capabilities.logarithmicDepthBuffer, ao: level === 'haute', dof: level === 'haute' ? 1.6 : 1.1, dofNear: world.P && world.P.loop ? 90 : 60, dofFar: world.P && world.P.loop ? 320 : 220 });
+    const cine = new CinePass(world.camera, { logDepth: !!world.renderer.capabilities.logarithmicDepthBuffer, ao: level === 'haute', dof: level === 'haute' ? 1.6 : 1.1, dofNear: world.P && (world.P.loop || world.scn) ? 90 : 60, dofFar: world.P && world.P.loop ? 320 : 220 });
     comp.addPass(cine);
     comp.addPass(new OutputPass());
     const vig = new VignettePass(0.34), G = world.grade; if (G) { vig.mat.uniforms.uSh.value.set(...G.sh); vig.mat.uniforms.uHi.value.set(...G.hi); vig.mat.uniforms.uSat.value = G.sat; } comp.addPass(vig); const V = new THREE.Vector3(); // étalonnage façon affiche : ombres froides, lumières chaudes
@@ -212,9 +212,9 @@ function mergeGeo(list) { // assemble des géométries indexées en une seule (m
   const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); m.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); m.setIndex(idx); return m;
 }
 export function addCrowd(world, W) {
-  const P = world.P, loop = !!P.loop, D = world.course.D, HW = loop ? (world.course.cat === 'route' ? 2.2 : 1.7) : world.roadHW ? world.roadHW + 0.4 : 1.6;
+  const P = world.P, loop = !!P.loop, D = world.course.D, HW = loop || world.scn ? (world.course.cat === 'route' ? 2.2 : 1.7) : world.roadHW ? world.roadHW + 0.4 : 1.6;
   const spots = [], r = (s => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)) >>> 0) / 4294967296)(Math.floor(D) || 7);
-  const groundY = (x, z, p) => loop ? (world.hAt ? world.hAt(x, z) : 0) : p.y;
+  const groundY = (x, z, p) => loop || world.scn ? (world.hAt ? world.hAt(x, z) : 0) : p.y;
   const ring = (d, n, kind) => { // foule de part et d'autre, en rangées
     for (const sd of [-1, 1]) { let g0 = d - 10; for (let k = 0; k < n; k++) { if (r() < 0.3) g0 += 1.5 + r() * 2.5; const row = Math.floor(r() * 3), dd = Math.min(d + 14, g0 + (k / n) * 16 + (r() - 0.5) * 1.6), p = world.at(dd), lat = sd * (HW + 1.5 + row * 0.8 + r() * 0.5); // petits groupes, pas des rangées droites
       const x = p.x + Math.cos(p.h) * lat, z = p.z - Math.sin(p.h) * lat; spots.push({ x, y: groundY(x, z, p), z, face: p.h + (sd > 0 ? -Math.PI / 2 : Math.PI / 2) + (r() - 0.5) * 0.7, kind, d: dd, ph: r() * 6.28, sp: 4 + r() * 4, c: r(), sc: 0.84 + r() * 0.28, hat: kind === 'fan' ? Math.floor(r() * 3) : 1, hc: r(), lc: r() }); } }
@@ -241,15 +241,22 @@ export function addCrowd(world, W) {
   spots.forEach((s, i) => { const c = s.kind === 'vol' ? VEST : s.kind === 'aid' ? AID : SH[Math.floor(s.c * SH.length)]; B.setColorAt(i, c); A1.setColorAt(i, c); A2.setColorAt(i, c);
     Lg.setColorAt(i, PANTS[Math.floor(s.lc * PANTS.length) % PANTS.length]); Hd.setColorAt(i, SKIN[Math.floor(s.ph * 7) % SKIN.length]);
     const hc = s.hat === 0 ? HAIR[Math.floor(s.hc * HAIR.length) % HAIR.length] : s.kind !== 'fan' ? c : SH[Math.floor(s.hc * SH.length) % SH.length]; Ht.setColorAt(i, hc); Br.setColorAt(i, hc); });
-  const crowd = { spots, B, Lg, Hd, A1, A2, Ht, Br, t: 0 };
-  crowdPose(crowd, 0, null, true);
+  const crowd = { spots, B, Lg, Hd, A1, A2, Ht, Br, t: 0, near: spots.map((_, i) => i) };
+  for (const im of [B, Lg, Hd, A1, A2, Ht, Br]) if (im.instanceColor) im.userData.col = im.instanceColor.array.slice();
+  crowdPose(crowd, 0);
   world.crowd = crowd; return crowd;
 }
 const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _E = new THREE.Euler(), _P = new THREE.Vector3(), _S = new THREE.Vector3(1, 1, 1), _O = new THREE.Vector3();
-function crowdPose(C, t, cam, all) {
+const CROWD_R = 170 * 170;
+function crowdNear(C, cam) { // seuls les gens à moins de 170 m sont dessinés : une foule à des kilomètres ne coûte rien
+  const L = []; C.spots.forEach((s, i) => { if ((s.x - cam.x) ** 2 + (s.z - cam.z) ** 2 < CROWD_R) L.push(i); });
+  if (L.length === C.near.length && L.every((v, k) => v === C.near[k])) return; C.near = L;
+  for (const im of [C.B, C.Lg, C.Hd, C.A1, C.A2, C.Ht, C.Br]) { im.count = L.length; im.visible = L.length > 0; const c = im.userData.col; if (!c) continue; const a = im.instanceColor.array; L.forEach((i, k) => { a[k * 3] = c[i * 3]; a[k * 3 + 1] = c[i * 3 + 1]; a[k * 3 + 2] = c[i * 3 + 2]; }); im.instanceColor.needsUpdate = true; }
+}
+function crowdPose(C, t) {
   const { spots, B, Lg, Hd, A1, A2, Ht, Br } = C;
-  spots.forEach((s, i) => {
-    if (!all && cam && (s.x - cam.x) ** 2 + (s.z - cam.z) ** 2 > 6400) return; // seulement près de la caméra
+  C.near.forEach((si, i) => {
+    const s = spots[si];
     const cheer = s.kind !== 'vol', bob = cheer ? Math.max(0, Math.sin(t * s.sp + s.ph)) * 0.08 : 0;
     _E.set(0, s.face, 0); _Q.setFromEuler(_E);
     const k = s.sc || 1; _S.setScalar(k);
@@ -267,4 +274,4 @@ function crowdPose(C, t, cam, all) {
   });
   _S.setScalar(1); for (const im of [B, Lg, Hd, A1, A2, Ht, Br]) im.instanceMatrix.needsUpdate = true;
 }
-export function crowdFrame(world, dt) { const C = world.crowd; if (!C) return; C.t += dt; C.n = (C.n || 0) + 1; if (C.n % 2) return; crowdPose(C, C.t, world.camera.position, false); }
+export function crowdFrame(world, dt) { const C = world.crowd; if (!C) return; C.t += dt; C.n = (C.n || 0) + 1; if (C.n % 20 === 1) crowdNear(C, world.camera.position); if (C.n % 2 || !C.near.length) return; crowdPose(C, C.t); }

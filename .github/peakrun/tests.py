@@ -211,6 +211,16 @@ def anglais(b):
         for (let i = 0; i < w.P.n; i += 7) { const y = w.hAt(w.P.x[i], w.P.z[i]) - w.P.y[i]; if (!(y < 0.3 && y > -0.9)) bad++; } w.update([{ id: 'me', d: w.Lp * 0.4, v: 8 }], 'me'); await new Promise(r => setTimeout(r, 300)); if (w.scn !== k || bad || !w.sceneKit.tiles.length || !w.renderer.info.render.triangles) out.push(k + ' (' + bad + ')'); w.dispose(); }
       el.remove(); return out; }""")
     t('Circuits : les trois scènes se construisent, la piste touche le sol', not ok, ok)
+    ok = pg.evaluate("""async () => { const { World3D } = await import('./world3d.js'), el = document.createElement('div'), out = []; el.style.cssText = 'position:fixed;left:0;top:0;width:320px;height:200px'; document.body.append(el);
+      const plan = Race.courseFromSegs('w:essai', 'essai', [[600, 9, 0], ...Array(6).fill([[180, 9, 9], [150, 8, 1]]).flat(), [500, 9, 0]].map(([d, s, i]) => ({ d, s, i })));
+      for (const k of Object.keys(MAPV).filter(k => !MAPV[k].track)) { const w = new World3D(el, { hq: false, fx: 'basse', scene: k, style: 'peint' }); w.setCourse(plan); w.setRunners([{ id: 'me', name: '', color: '#aaccee', player: true }]); let faux = 0, sol = 0;
+        for (const s of plan.sections) for (let d = s.d0 + 8; d < s.d0 + s.len - 8; d += 7) if (Math.abs((w.at(d + 3).y - w.at(d - 3).y) / 6 * 100 - s.g) > 0.3) faux++;
+        for (let i = 0; i < w.P.n; i += 7) { const y = w.hAt(w.P.x[i], w.P.z[i]) - w.P.y[i]; if (!(y < 0.28 && y > -0.9)) sol++; }
+        w.update([{ id: 'me', d: plan.D - 100, v: 8 }], 'me'); await new Promise(r => setTimeout(r, 400)); if (faux || sol || w.sceneKit.legs[w.sceneKit.legs.length - 1].state !== 2) out.push(k + ' pente ' + faux + ' sol ' + sol); w.dispose(); }
+      el.remove(); return out; }""")
+    t('Sentiers : la pente à l\'écran suit exactement le plan, dans les trois décors', not ok, ok)
+    t('Séance 3D : le décor reste calé sur le segment après un saut', pg.evaluate("""() => { const S = [{ d: 300, s: 9, i: 0 }, { d: 120, s: 9, i: 8 }], b = { ...w3 }, r = { w: run.w, idx: run.idx, segT: run.segT, dist: run.dist };
+      Object.assign(w3, { vs: S, w: { segs: S }, course: Race.courseFromSegs('w:x', 'x', S), cum: [0, 750] }); Object.assign(run, { w: { segs: S }, idx: 1, segT: 60, dist: 0.2 }); const d = w3Pos(); Object.assign(w3, b); Object.assign(run, r); return Math.abs(d - 900) < 1; }"""))
     # alertes et annonces passagères : elles ne restent pas à l'écran assez longtemps pour être relevées plus haut
     rate = pg.evaluate("L => { const say = x => T(x) !== x ? T(x) : x.split(/(?<=[.!?])\\s+/).map(T).join(' '); return L.filter(x => say(x) === x || x.split(/(?<=[.!?])\\s+/).some(y => y.length > 12 && say(x).includes(y))); }", MESSAGES)
     t('Anglais : alertes et annonces de course traduites', not rate, '; '.join(rate[:6]))

@@ -11,12 +11,14 @@ function w3Ask(w, classic) {
     <h3 id="w3T" style="margin-top:0">${esc(w.name || 'Séance')}</h3>
     <p class="stats" style="margin:0 0 12px">Comment veux-tu faire cette séance ?</p>
     <div class="w3Pick"><button class="primary" id="w3Go3d"><b>🏔 En 3D</b><span>Sur un parcours, avec des partenaires d'entraînement et ta dernière fois</span></button>
+    <label class="w3Decor" style="display:block;margin:-2px 0 6px">Décor<select id="w3Map" style="width:100%">${decorOptions(settings.trailV)}</select></label>
     ${!w3Flat(w) ? '' : `<button id="w3GoTrack"><b>🏟 Sur la piste de 400 m</b><span>Au stade, en tours de piste : idéal pour les intervalles et les tests</span></button>`}
     <button id="w3GoClassic"><b>📊 Vue classique</b><span>Minuteur, segments et graphique, plus léger pour l'appareil</span></button></div>
     <label class="w3Keep"><input type="checkbox" id="w3Keep"> Retenir mon choix (modifiable dans Réglages)</label>
     <div class="row" style="margin-top:10px"><button id="w3X">Annuler</button></div></div>`;
   sh.classList.remove('hide');
   const done = v => { if ($('w3Keep').checked) { settings.w3pref = v; saveSettings(); } sh.classList.add('hide'); };
+  $('w3Map').onchange = e => { const v = e.target.value; settings.trailV = v === 'trail' ? null : v.slice(2); saveSettings(); }; // même choix que dans l'onglet Course
   $('w3Go3d').onclick = () => { done('3d'); startWorkout3D({ ...w, view: '3d' }); };
   if ($('w3GoTrack')) $('w3GoTrack').onclick = () => { done('piste'); startWorkout3D({ ...w, view: '3d', track: true }); };
   $('w3GoClassic').onclick = () => { done('classic'); classic(); };

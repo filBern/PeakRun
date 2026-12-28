@@ -335,14 +335,15 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     if (this.sunSpr) this.sunSpr.material.color.set(E.glow); this.sunEl = 0.32; this.grade = E.grade; this.sunOff = 1.05; this.evening = true;
   }
   setCourse(course) {
-    this.course = course; const eve = this.peint && course.cat !== 'route' && !course.track && !course.loop; this.nightOn = this.peint && !course.track && !course.loop && (this.nightP || !!course.nightFall); if (this.nightOn) this.fogTint(null);
-    if (this.skyArgs) { const city = course.cat === 'route' && !course.loop, A = this.skyArgs; // horizon : sapins en forêt, immeubles en ville
+    this.course = course; const eve = this.peint && course.cat !== 'route' && !course.track && !course.loop && !this.scn; this.nightOn = this.peint && !course.track && !course.loop && !this.scn && (this.nightP || !!course.nightFall); if (this.nightOn) this.fogTint(null);
+    if (this.skyArgs) { const city = course.cat === 'route' && !course.loop && !this.scn, A = this.skyArgs; // horizon : sapins en forêt, immeubles en ville
       const coast = city && this.peint; // couchant peint : la route longe la mer, des îles à l'horizon
       if (city && !coast && !this.cityRings) { const n0 = A.S.children.length; skyline(A.S, A.hor, A.tn, hash('sk' + A.tod), this.night); this.cityRings = A.S.children.slice(n0); }
       for (const m of this.pineRings || []) m.visible = !city; for (const m of this.cityRings || []) m.visible = city && !coast; for (const m of this.isleRings || []) m.visible = coast; }
     if (eve && !this.evening) this.setEvening();
     if (course.track) return this.setTrack(course);
     if (course.loop) return this.setLoop(course);
+    if (this.scn) return this.setTrail(course);
     const n = Math.ceil(course.D / STEP) + 1, r = rng(hash(course.key || course.name || 'x'));
     const P = this.P = { x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), h: new Float32Array(n), n };
     const f1 = 0.002 + r() * 0.002, f2 = 0.006 + r() * 0.004, p1 = r() * 6.28, p2 = r() * 6.28, amp = (0.010 + r() * 0.006) * (course.cat === 'route' ? 1 : 1.7), f3 = 0.018 + r() * 0.01, p3 = r() * 6.28, k3 = course.cat === 'route' ? 0 : 0.35; // sentier plus sinueux
@@ -358,6 +359,19 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     if (this.peint) this.aimSun();
     this.buildWorld(r);
   }
+  /* ---------- Sentier exact : le relief est posé sur le profil prévu, mètre par mètre (world-scenes.js) ---------- */
+  setTrail(course) {
+    const n = Math.ceil((course.D + 320) / STEP) + 1, sd = hash('sentier' + (course.key || course.name || 'x') + this.scn), r = rng(sd), S = course.sections, P = this.P = { x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), h: new Float32Array(n), n };
+    const p1 = r() * 6.28, p2 = r() * 6.28, p3 = r() * 6.28; let x = 0, z = 0, k = 0; // 320 m de plus après l'arrivée, à plat : on ne voit jamais le bout du monde
+    for (let i = 0; i < n; i++) {
+      const d = Math.min(i * STEP, course.D); while (k < S.length - 1 && S[k + 1].d0 <= d) k++;
+      const h = 0.62 * Math.sin(i * STEP / 230 + p1) + 0.3 * Math.sin(i * STEP / 97 + p2) + 0.12 * Math.sin(i * STEP / 610 + p3); // toujours vers l'avant : le sentier ne se recoupe jamais
+      P.x[i] = x; P.z[i] = z; P.y[i] = S[k].y0 + (d - S[k].d0) * S[k].g / 100; P.h[i] = h; x += Math.sin(h) * STEP; z += Math.cos(h) * STEP;
+    }
+    this.Lp = course.D; this.lstep = STEP; this.box = null; this.camera.far = 1100; this.camera.updateProjectionMatrix();
+    this.buildLoopWorld(sd); this.finishWorld();
+  }
+  get lift() { return this.P.loop || this.scn ? 0.28 : 0; } // épaisseur de la piste au-dessus du profil
   // couchant peint : soleil bas devant le coureur, un peu à droite, pour le contre-jour et les ombres qui viennent vers la caméra
   aimSun() {
     const P = this.P, k = Math.min(P.n - 1, Math.round(800 / STEP)), az = Math.atan2(P.x[k] - P.x[0], P.z[k] - P.z[0]) - (this.sunOff || 0.35), el = this.sunEl || 0.17;
@@ -650,28 +664,31 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     for (let i = 0; i < n; i++) { x0 = Math.min(x0, P.x[i]); x1 = Math.max(x1, P.x[i]); z0 = Math.min(z0, P.z[i]); z1 = Math.max(z1, P.z[i]); ymax = Math.max(ymax, P.y[i]); }
     this.box = { x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, R: Math.hypot(x1 - x0, z1 - z0) / 2, ymax };
     this.camera.far = Math.max(1100, this.box.R * 5); this.camera.updateProjectionMatrix();
-    this.buildLoopWorld(r);
+    this.buildLoopWorld(hash('decor' + (course.key || course.name || 'x') + this.scn));
     this.finishWorld();
   }
-  buildLoopWorld(r) { // circuits : trois scènes (world-scenes.js), chacune avec sa propre lumière
+  buildLoopWorld(seed) { // circuits : trois scènes (world-scenes.js), chacune avec sa propre lumière
     if (this.world) { this.scene.remove(this.world); this.world.traverse(o => { o.geometry && o.geometry.dispose(); }); }
     const W = this.world = new THREE.Group(); this.scene.add(W); this.chunks = []; W.userData.d0 = -1e12; W.userData.d1 = 1e12; this.spin = [];
-    setupSceneLight(this); buildScene(this, W, r, { toon, STEP });
-    this.addMarkers(W, tx('DÉPART · ARRIVÉE'));
+    setupSceneLight(this); buildScene(this, W, seed, { toon, STEP });
+    this.addMarkers(W, this.P.loop ? tx('DÉPART · ARRIVÉE') : null);
   }
   finishWorld() { // relief, matériaux physiques, vent, vie (buée, traces), image de cinéma, puis ombres
     if (this.world && this.hAt && !this.scn) safeFx(() => settleOnTerrain(this, this.world));
     if (this.world) this.world.traverse(o => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(toStd) : toStd(o.material); });
     safeFx(() => windify(this)); safeFx(() => setupLife(this));
     if (!this.post) this.post = setupPost(this, this.fxLevel);
-    if (!this.hq || !this.world) return;
-    this.world.traverse(o => { if (!o.isMesh || o.userData.keep) return; o.receiveShadow = true; const g = o.geometry, t = g && g.type;
+    if (this.world) this.finishGroup(this.world);
+  }
+  finishGroup(G) { // ombres d'un groupe de décor (aussi pour les étapes construites pendant la course)
+    if (!this.hq) return;
+    G.traverse(o => { if (!o.isMesh || o.userData.keep) return; o.receiveShadow = true; const g = o.geometry, t = g && g.type;
       if (t === 'PlaneGeometry' || t === 'CircleGeometry' || o.userData.ground) return; if (!g.boundingSphere) g.computeBoundingSphere(); if (o.isInstancedMesh || (g.boundingSphere && g.boundingSphere.radius < 25)) o.castShadow = true; });
   }
   addMarkers(W, startTxt) {
     const arch = (d, txt, color) => {
       if (this.peint) color = { '#c0392b': '#b0573f', '#1e8449': '#6d8248', '#1f6fb2': '#5f7f92' }[color] || color;
-      const p = this.at(d), g = new THREE.Group(); const m = new THREE.MeshLambertMaterial({ color }), y0 = this.P.loop ? 0.28 : 0;
+      const p = this.at(d), g = new THREE.Group(); const m = new THREE.MeshLambertMaterial({ color }), y0 = this.lift;
       const aw = this.roadHW ? this.roadHW + 0.7 : 2.6, ah = this.roadHW ? 4.6 : 3.6; for (const side of [-1, 1]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.3, ah, 0.3), m); c.position.set(side * aw, ah / 2, 0); g.add(c); }
       const bar = textSprite(txt, { size: 54, bg: color, scale: this.roadHW ? 2.6 : 2 }); bar.position.set(0, this.roadHW ? 4.7 : 3.7, 0); g.add(bar);
       g.position.set(p.x, p.y + y0, p.z); g.rotation.y = p.h; W.add(g);
@@ -680,12 +697,12 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
     const tab = new THREE.MeshLambertMaterial({ color: 0xe8e2d0 }), cup = new THREE.MeshLambertMaterial({ color: 0x3a8fd6 }), jug = new THREE.MeshLambertMaterial({ color: 0xf39c12 });
     for (const d of (this.course.ravitos || [])) {
       arch(d, tx('RAVITO'), '#1f6fb2');
-      const p = this.at(d + 6), g = new THREE.Group(), lat = this.P.loop ? 3.6 : this.roadHW ? this.roadHW + 1.2 : 3.2;
+      const p = this.at(d + 6), g = new THREE.Group(), lat = this.lift ? 3.6 : this.roadHW ? this.roadHW + 1.2 : 3.2;
       const top = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 0.9), tab); top.position.y = 0.95; g.add(top);
       for (const sx of [-1.2, 1.2]) for (const sz of [-0.38, 0.38]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.95, 0.06), tab); l.position.set(sx, 0.47, sz); g.add(l); }
       for (let k = 0; k < 7; k++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.14, 8), cup); c.position.set(-1.05 + k * 0.35, 1.06, 0.15); g.add(c); }
       for (const sx of [-0.6, 0.7]) { const j = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.4, 0.22), jug); j.position.set(sx, 1.19, -0.2); g.add(j); }
-      g.position.set(p.x + Math.cos(p.h) * lat, this.P.loop ? 0 : p.y, p.z - Math.sin(p.h) * lat); g.rotation.y = p.h + Math.PI / 2; W.add(g);
+      { const gx = p.x + Math.cos(p.h) * lat, gz = p.z - Math.sin(p.h) * lat; g.position.set(gx, this.scn ? this.hAt(gx, gz) + 0.02 : this.P.loop ? 0 : p.y, gz); } g.rotation.y = p.h + Math.PI / 2; W.add(g);
     }
     if (this.fxLevel !== 'basse') safeFx(() => addCrowd(this, W)); // spectateurs au départ, à l'arrivée et aux ravitos, bénévoles dans les virages
   }
@@ -771,7 +788,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       const target = r.d + (r.paused ? 0 : r.v / 3.6 * Math.min(0.6, (now - (r.t || now)) / 1000));
       r.shown += (target - r.shown) * Math.min(1, dt * 6);
       const gk = Math.max(0, 1 - Math.max(0, r.shown) / 40), d = r.shown + (r.grid || 0) * gk, p = this.at(Math.max(-12, d)), LK = this.laneK || 1, lat = this.trackLane ? (r.def.player ? 1.22 : r.lane - 0.4) : r.lane * LK + ((r.gridLane ?? r.lane) - r.lane * LK) * gk;
-      r.obj.position.set(p.x + Math.cos(p.h) * lat, p.y + (this.P.loop ? 0.28 : 0), p.z - Math.sin(p.h) * lat);
+      r.obj.position.set(p.x + Math.cos(p.h) * lat, p.y + this.lift, p.z - Math.sin(p.h) * lat);
       r.obj.rotation.y = p.h;
       const u = r.obj.userData, v = r.v;
       if (u.bike) { // pédalage : jambes en rond, roues qui tournent
@@ -798,7 +815,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       const CM = [[6.5, 2.7, 14, 1.1], [13, 5.5, 22, 0.6], [3.2, 1.9, 18, 1.4]][this.camMode || 0]; // proche, large, épaule
       const d = focus.shown, back = this.at(d - CM[0]), ahead = this.at(d + CM[2]);
       const tp = new THREE.Vector3(back.x, Math.max(back.y, this.at(d).y) + CM[1], back.z), tl = new THREE.Vector3(ahead.x, ahead.y + CM[3], ahead.z);
-      if (this.P.loop) { tp.y += 0.28; tl.y += 0.28; }
+      tp.y += this.lift; tl.y += this.lift;
       if (!this.camInit) { this.camPos.copy(tp); this.camLook.copy(tl); this.camInit = true; }
       this.camPos.lerp(tp, Math.min(1, dt * 3)); this.camLook.lerp(tl, Math.min(1, dt * 3));
       if (this.introT0 != null) {
@@ -814,7 +831,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       }
       if (slow) { // vue de côté, comme à la télé, qui tourne doucement autour de l'arrivée
         const p0 = this.at(d), k = (now - this.finT0) / this.finDur, a = p0.h + 0.15 - k * 0.85, rr = 6.5; // de côté, puis vers l'avant
-        this.camPos.set(p0.x + Math.cos(a) * rr, p0.y + 1.7 + (this.P.loop ? 0.28 : 0), p0.z - Math.sin(a) * rr); this.camLook.set(p0.x, p0.y + 1.1 + (this.P.loop ? 0.28 : 0), p0.z);
+        this.camPos.set(p0.x + Math.cos(a) * rr, p0.y + 1.7 + this.lift, p0.z - Math.sin(a) * rr); this.camLook.set(p0.x, p0.y + 1.1 + this.lift, p0.z);
       } else if (this.finT0 != null) this.finT0 = null;
       if (this.evening && this.zones) { // forêt ou éclaircie : l'ambiance suit le lieu, un peu en avance
         const Z = this.zones, f = x => { const k = Math.max(0, Math.min(this.P.n - 1, Math.round(x / STEP))); return Z.ZF[k] * (1 - Z.ZV[k]); }, t = Math.max(0, Math.min(1, (f(d) * 0.35 + f(d + 25) * 0.65 - 0.2) / 0.6));
@@ -824,7 +841,7 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, pow( fogFactor, 0.75 ) );
       this.camera.position.copy(this.camPos);
       if (!slow && this.introT0 == null && d < 40) this.camera.position.y += (1 - Math.max(0, d) / 40) * 2.4;
       this.camera.lookAt(this.camLook);
-      if (this.peint && !this.P.loop && this.course && (this.nightOn || !this.course.nightFall)) { const p0 = this.at(d), p1 = this.at(d + 300), az = Math.atan2(p1.x - p0.x, p1.z - p0.z) - (this.sunOff || 0.3);
+      if (this.peint && !this.P.loop && !this.scn && this.course && (this.nightOn || !this.course.nightFall)) { const p0 = this.at(d), p1 = this.at(d + 300), az = Math.atan2(p1.x - p0.x, p1.z - p0.z) - (this.sunOff || 0.3);
         if (this.sunAz == null) this.sunAz = az; this.sunAz += Math.atan2(Math.sin(az - this.sunAz), Math.cos(az - this.sunAz)) * Math.min(1, dt * (this.evening ? 0.3 : 0.08)); // le soleil reste devant, un peu à droite
         const el = this.sunEl || 0.15; this.sunDir.set(Math.sin(this.sunAz) * Math.cos(el), Math.sin(el), Math.cos(this.sunAz) * Math.cos(el)); if (this.skyU) this.skyU.sd.value.copy(this.sunDir); if (this.sunSpr) this.sunSpr.position.copy(this.sunDir).multiplyScalar(420); }
       if (this.sun && this.sun.castShadow) { const hp = this.at(d + 10); this.sun.target.position.set(hp.x, hp.y, hp.z); this.sun.position.set(hp.x + this.sunDir.x * 150, hp.y + this.sunDir.y * 150, hp.z + this.sunDir.z * 150); } // la carte d'ombres suit le coureur
