@@ -129,7 +129,10 @@ async function tx(device, op, content = [], isWrite = false, label = '') {
   if (ctl.failed) throw new Error('arrêté');
   const chunks = FitPro.encode(FitPro.command(device, op, content));
   if (!chunks.length) throw new Error('trame invalide');
-  const pr = new Promise((res, rej) => { ctl.pending = { op, isWrite, res, rej, to: setTimeout(() => { ctl.pending = null; rej(new Error('délai dépassé (' + label + ')')); }, 5000) }; });
+  const pr = new Promise((res, rej) => { // 5 s de silence, comptées par tranches de 0,5 s : le temps où la page est figée (construction d'une scène 3D) ne compte pas, une réponse déjà arrivée est lue avant
+    const p = ctl.pending = { op, isWrite, res, rej, to: 0 };
+    const wait = n => { p.to = setTimeout(() => { if (n > 1) return wait(n - 1); if (ctl.pending === p) ctl.pending = null; rej(new Error('délai dépassé (' + label + ')')); }, 500); }; wait(10);
+  });
   if (label) log('>> ' + label + ' ' + hex(FitPro.command(device, op, content)));
   for (const ch of chunks) await ctl.t.write(ch);
   const fr = await pr;

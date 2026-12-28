@@ -191,6 +191,8 @@ def anglais(b):
     for i in pg.evaluate('Object.keys(MX)'):
         pg.evaluate(cacher); pg.evaluate(f"musSheet(exHTML('{i}'))"); snap('muscu:' + i)
     pg.evaluate(cacher); pg.evaluate('connect(true)'); pg.wait_for_timeout(1500); pg.evaluate(cacher)
+    fige = pg.evaluate("""async () => { while (!ctl.pending) await new Promise(r => setTimeout(r, 1)); for (let k = 0; k < 3; k++) { const t = performance.now(); while (performance.now() - t < 3600); await new Promise(r => setTimeout(r, 1)); } await new Promise(r => setTimeout(r, 2000)); return ctl.ready && !ctl.failed; }""")
+    t('Tapis : la liaison survit à une page figée plusieurs fois de suite', fige)
     pg.evaluate("startWorkout(trailBuild(TRAIL[0].id))"); pg.wait_for_timeout(300)
     t('Séance : choix 3D ou vue classique proposé', pg.evaluate("!!$('w3Sheet') && !$('w3Sheet').classList.contains('hide') && !run.w"))
     t('Séance en pente : pas de piste proposée', pg.evaluate("!w3Flat(trailBuild(TRAIL[0].id)) === !$('w3GoTrack')"))
