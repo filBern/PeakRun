@@ -171,6 +171,7 @@ export class World3D {
     let tod = wx ? wx.tod : ((hour >= 17 || hour < 7) ? 'sunset' : 'day');
     // style « couchant peint » (test) : lumière dorée de fin de journée, ciel rose, ombres longues ; la nuit reste la nuit
     this.peint = opts.style === 'peint'; const PE = this.peint; this.nightP = PE && tod === 'night'; this.nk = this.nightP ? 1 : 0; // nuit peinte : mêmes décors, lumière de world-night.js
+    if (PE && wx && this.scn === 'sable' && wx.sky === 'snow') wx = this.wx = { ...wx, sky: 'clear' }; // jamais de neige dans le désert
     this.wxR = PE ? wx : null; this.snowy = PE && !!(wx && wx.sky === 'snow' || this.scn === 'polaire'); // style peint : la carte se construit par temps clair, puis world-weather.js ajoute l'heure et la météo demandées
     if (PE) { tod = 'sunset'; this.winter = false; if (wx) wx = this.wx = { sky: 'clear', tod: 'sunset' }; } wxShaders(this.wxR && this.wxR.sky);
     this.dusk = tod === 'sunset' || tod === 'night' || tod === 'dawn'; this.night = tod === 'night';

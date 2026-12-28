@@ -19,8 +19,8 @@ function w3Ask(w, classic) {
     <div class="row" style="margin-top:10px"><button id="w3X">Annuler</button></div></div>`;
   sh.classList.remove('hide');
   const done = v => { if ($('w3Keep').checked) { settings.w3pref = v; saveSettings(); } sh.classList.add('hide'); };
-  $('w3Amb').classList.add('ambSel'); $('w3Amb').style.width = '100%'; ambBind('w3Amb');
-  $('w3Map').onchange = e => { const v = e.target.value; settings.trailV = v === 'trail' ? null : v.slice(2); saveSettings(); }; // même choix que dans l'onglet Course
+  $('w3Amb').classList.add('ambSel'); $('w3Amb').style.width = '100%'; ambBind('w3Amb'); noSnow($('w3Amb'), $('w3Map').value === 't:sable');
+  $('w3Map').onchange = e => { const v = e.target.value; settings.trailV = v === 'trail' ? null : v.slice(2); saveSettings(); noSnow($('w3Amb'), v === 't:sable'); }; // même choix que dans l'onglet Course
   $('w3Go3d').onclick = () => { done('3d'); startWorkout3D({ ...w, view: '3d' }); };
   if ($('w3GoTrack')) $('w3GoTrack').onclick = () => { done('piste'); startWorkout3D({ ...w, view: '3d', track: true }); };
   $('w3GoClassic').onclick = () => { done('classic'); classic(); };

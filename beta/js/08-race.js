@@ -39,6 +39,14 @@ function wxFactor(wx) { // ralentissement des CPU (pas du joueur)
   const m = new Date().getMonth(); if (wx.tod === 'day' && wx.sky === 'clear' && m >= 5 && m <= 7) f *= 0.99; // chaleur de midi en été
   return f;
 }
+// pas de neige dans le désert : même heure, ciel dégagé
+const wxOn = (scene, wx) => scene === 'sable' && wx && wx.sky === 'snow' ? { ...wx, sky: 'clear' } : wx;
+const courseScene = c => c.track ? null : c.loop ? c.mapV : trailScene(c);
+function noSnow(sel, desert) { // menus : la neige est grisée quand le désert est choisi, puis le choix d'avant revient
+  if (!sel) return; for (const o of sel.options) if (o.value.startsWith('snow:')) o.disabled = desert;
+  if (desert && sel.value.startsWith('snow:')) { const v = sel.value; sel.value = 'clear:' + v.slice(5); sel.dataset.snow = v; }
+  else if (!desert && sel.dataset.snow) { if (sel.value === 'clear:' + sel.dataset.snow.slice(5)) sel.value = sel.dataset.snow; delete sel.dataset.snow; }
+}
 const wxTxt = wx => wx ? WX_SKY[wx.sky][0] + ' ' + WX_SKY[wx.sky][1] + ' · ' + WX_TOD[wx.tod][0] + ' ' + WX_TOD[wx.tod][1] : '';
 function arenaLoader(c) { // écran de chargement pendant la construction de la carte
   const V = MAPV[c.mapV || c.scene] || MAPV.sable, el = document.createElement('div'); el.id = 'aLoad';
@@ -56,6 +64,7 @@ async function openArena(course, runners, focus, mode, wx) {
   for (const k of ['aInfo', 'aPos', 'aBoard']) if ($(k)) $(k).innerHTML = ''; // rien de la séance précédente
   if (arena.world) arena.world.dispose();
   if (!wx && mode === 'workout' && ambKey() === 'auto') wx = wxPick(); // séance « au hasard » : le tirage se fait ici
+  wx = wxOn(courseScene(course), wx);
   arena.world = new World3D($('arenaView'), { ...(wx ? { wx } : {}), loop: !!course.loop, track: !!course.track, ...(course.loop && !course.track ? { scene: course.mapV } : course.scene ? { scene: course.scene } : {}), bike: !!course.bike, hq: gfxLevel() !== 'basse', fx: gfxLevel(), style: artStyle() });
   arena.world.camMode = settings.cam || 0;
   $('aCam').onclick = () => { settings.cam = ((settings.cam || 0) + 1) % 3; saveSettings(); if (arena.world) arena.world.camMode = settings.cam; toast(['Caméra : derrière toi', 'Caméra : vue large', 'Caméra : par-dessus l\'épaule'][settings.cam], 1500); };
@@ -495,6 +504,7 @@ async function startRace(o) {
   else if (loopOn() && !['session', 'pacer'].includes(o.kind)) o.course = loopCourse(o.course); // toutes les cartes acceptent toutes les météos (world-weather.js)
   const ghost = o.ghostOther ? o.ghostOther : o.ghostKey && ghosts[o.ghostKey] ? ghosts[o.ghostKey] : null;
   Object.assign(race, { active: true, state: 'count', o, course: o.course, cpus: o.cpus, ghost, t: 0, d: 0, v: 0, cd: 5, track: [], lastInc: -1, lastIncT: -99, setS: o.startKmh, paused: false, dplus: 0, apMode: o.kind === 'session' ? 'easy' : 'race', goal: o.kind === 'session' ? 'auto' : (settings.raceGoal || 'auto'), goalM: 1, goalT: -99, goalTxt: '', goalWarned: false, kickSaid: false, lastAuto: 0, manual: null, lastSentS: null, lastSendT: -99, walkWas: false, learned: 0, waterSaid: 0, cdSaid: null, kmSaid: null, posSaid: null, posT: 0, lastKmSaid: false, finalRank: null, climbSaid: null, komT: {}, briefTxt: null, groupT: 0, hrWas: false, sprBestOld: null, duelAhead: undefined, duelT: 0, nem: nemOf(o), lapSaid: null, nemSaid: false, nemPassed: false, nemAhead: undefined });
+  o.wx = wxOn(courseScene(o.course), o.wx);
   if (o.wx && !o.wxDone) { o.wxDone = true; const f = wxFactor(o.wx); if (f !== 1) o.cpus.forEach((c, k) => { if (c.id !== 'pacer') c.v0 *= f * (1 + ((Race.hash(c.id + 'wx') % 7) - 3) / 1000); }); }
   race.kom = ['session', 'pacer'].includes(o.kind) ? null : safe2(() => komOf(o.course)) || null;
   race.elim = o.elim ? elimSetup(o.course, o.cpus.length) : null;
@@ -1113,13 +1123,13 @@ function renderRaces() {
     $('frGhostP').innerHTML = '<option value="">Personne (mon record seulement)</option>' + (lg ? `<option value="__last">Ma dernière fois · ${fmtTime(lg.time)} (${new Date(lg.date).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })})</option>` : '') + og.map(x => `<option value="${esc(x.id)}">Record de ${esc(x.name)} · ${fmtTime(x.g.time)}</option>`).join('');
     if (og.some(x => x.id === cur)) $('frGhostP').value = cur; });
   $('frRoute').onchange = fillDist; $('frDist').onchange = drawProf; fillDist();
-  if ($('frMap')) { $('frMap').value = !loopOn() ? (MAPV[settings.trailV] ? 't:' + settings.trailV : 'trail') : MAPV[settings.mapV] ? settings.mapV : 'auto'; $('frMap').onchange = () => { const v = $('frMap').value; const tr = v === 'trail' || v.startsWith('t:'); settings.loop3d = !tr; if (tr) settings.trailV = v === 'trail' ? null : v.slice(2); settings.mapV = MAPV[v] ? v : null; saveSettings(); if ($('sLoop')) $('sLoop').checked = settings.loop3d; drawProf(); }; }
+  if ($('frMap')) { $('frMap').value = !loopOn() ? (MAPV[settings.trailV] ? 't:' + settings.trailV : 'trail') : MAPV[settings.mapV] ? settings.mapV : 'auto'; $('frMap').onchange = () => { const v = $('frMap').value; const tr = v === 'trail' || v.startsWith('t:'); settings.loop3d = !tr; if (tr) settings.trailV = v === 'trail' ? null : v.slice(2); settings.mapV = MAPV[v] ? v : null; saveSettings(); if ($('sLoop')) $('sLoop').checked = settings.loop3d; drawProf(); noSnow($('frWx'), v === 'sable' || v === 't:sable'); }; }
   // on se souvient des derniers choix de course libre
   safe(() => { const F = settings.free || {}; if (!Program.ROUTES[frSel]) { frSel = 'f_cretes'; $('frRoute').value = frSel; fillDist(); }
     for (const [id, k] of [['frDist', 'dist'], ['frDiff', 'diff'], ['frN', 'n'], ['frFmt', 'fmt'], ['frWx', 'wx']]) if (F[k] != null && [...$(id).options].some(o => o.value === String(F[k]))) $(id).value = String(F[k]);
     if (F.ghost != null) $('frGhost').checked = !!F.ghost; drawProf();
     const save = () => { settings.free = { route: $('frRoute').value, dist: $('frDist').value, diff: $('frDiff').value, n: $('frN').value, fmt: $('frFmt').value, wx: $('frWx').value, ghost: $('frGhost').checked }; saveSettings(); };
-    for (const id of ['frRoute', 'frDist', 'frDiff', 'frN', 'frFmt', 'frWx', 'frGhost']) $(id).addEventListener('change', save); });
+    for (const id of ['frRoute', 'frDist', 'frDiff', 'frN', 'frFmt', 'frWx', 'frGhost']) $(id).addEventListener('change', save); noSnow($('frWx'), /^(t:)?sable$/.test($('frMap').value)); });
   if ($('btnNewSeason')) $('btnNewSeason').onclick = () => {
     safe(() => { if (league.results.length && !isDemo()) { const stF = Race.standings(league), mi = stF.findIndex(x => x.me); const arc = store.get('seasons', []); arc.push({ season: league.season, rank: mi + 1, of: stF.length, pts: stF[mi].pts, wins: stF[mi].wins, top: stF.slice(0, 3).map(x => x.name), date: new Date().toISOString() }); store.set('seasons', arc); store.set('seasonsDone', store.get('seasonsDone', 0) + 1); } });
     league = { season: league.season + 1, baseline: null, results: [] }; store.set('league', league); renderRaces(); };
