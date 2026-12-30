@@ -1,0 +1,25 @@
+{
+  "name": "PeakRun Career",
+  "short_name": "PeakRun Career",
+  "description": "Play full trail seasons on your treadmill or exercise bike: 3D races, rivals, divisions and a season map. Free, no account, in your browser.",
+  "lang": "en",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f8",
+  "theme_color": "#145c65",
+  "icons": [
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

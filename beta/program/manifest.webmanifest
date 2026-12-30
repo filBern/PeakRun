@@ -1,0 +1,25 @@
+{
+  "name": "PeakRun Program",
+  "short_name": "PeakRun Program",
+  "description": "Follow a custom plan or import your own (PDF, Excel, Word). Your treadmill sets speed and incline by itself, and your progress is measured. Free, no account, in your browser.",
+  "lang": "en",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f8",
+  "theme_color": "#f3f6f8",
+  "icons": [
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

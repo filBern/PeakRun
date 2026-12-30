@@ -7,7 +7,7 @@
   const SITE = 'https://filbern.goatcounter.com/count';
   const on = () => { try { return localStorage.getItem('peakrun.stats') !== '0'; } catch (e) { return false; } };
   const live = location.hostname === 'filbern.github.io' && !navigator.webdriver && navigator.doNotTrack !== '1' && window.doNotTrack !== '1';
-  const beta = /\/beta\//.test(location.pathname) ? '/beta' : '';
+  const beta = (/\/beta\//.test(location.pathname) ? '/beta' : '') + '/' + APP;
   const sent = new Set();
   function hit(path, title, event) {
     if (!live || !on()) return;

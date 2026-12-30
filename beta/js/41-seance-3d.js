@@ -10,7 +10,7 @@ function w3Ask(w, classic) {
   sh.innerHTML = `<div class="sheetBox" role="dialog" aria-modal="true" aria-labelledby="w3T">
     <h3 id="w3T" style="margin-top:0">${esc(w.name || 'Séance')}</h3>
     <p class="stats" style="margin:0 0 12px">Comment veux-tu faire cette séance ?</p>
-    <div class="w3Pick"><button class="primary" id="w3Go3d"><b>🏔 En 3D</b><span>Sur un parcours, avec des partenaires d'entraînement et ta dernière fois</span></button>
+    <div class="w3Pick"><button class="primary" id="w3Go3d"><b>🏔 En 3D</b><span>${PRO ? 'Sur un parcours, avec ta dernière fois à tes côtés' : 'Sur un parcours, avec des partenaires d\'entraînement et ta dernière fois'}</span></button>
     <label class="w3Decor" style="display:block;margin:-2px 0 6px">Décor<select id="w3Map" style="width:100%">${decorOptions(settings.trailV)}</select></label>
     <label class="w3Decor" style="display:block;margin:-2px 0 6px"><span>Météo et heure</span>${ambSelectHTML('w3Amb')}</label>
     ${!w3Flat(w) ? '' : `<button id="w3GoTrack"><b>🏟 Sur la piste de 400 m</b><span>Au stade, en tours de piste : idéal pour les intervalles et les tests</span></button>`}

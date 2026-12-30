@@ -57,6 +57,6 @@ if __name__ == '__main__':
     from playwright.sync_api import sync_playwright
     L = textes(os.path.join(ICI, '..', '..', 'beta'))
     with sync_playwright() as p:
-        pg = p.chromium.launch().new_context(service_workers='block').new_page(); pg.goto(sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8777/beta/'); pg.wait_for_timeout(1500)
+        pg = p.chromium.launch().new_context(service_workers='block').new_page(); pg.goto(sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8777/beta/program/'); pg.wait_for_timeout(1500)
         R = pg.evaluate(NON_TRADUITS, L)
     open(CONNUS, 'w', encoding='utf-8').write('\n'.join(x.replace('\n', ' ') for x in R) + '\n'); print(len(R), 'textes connus')

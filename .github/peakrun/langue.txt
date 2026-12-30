@@ -9,6 +9,8 @@ $('apReset').onclick = () => { if (confirm('Effacer les préférences apprises p
 % du seuil) → répétitions
 % du temps
 %/s mesurés
+'], ['lib', 'Séances', '
+'], ['stat', 'Progrès', '
 (12 prime12 de la montagne)
 (dernier tapis connecté)
 (fenêtre
@@ -19,15 +21,19 @@ $('apReset').onclick = () => { if (confirm('Effacer les préférences apprises p
 ) et ta séance va au journal.
 )|sous(?: les)?|under|sub|en dessous de|below)s*-?s*(?:(une|1|one)s+(?:heure|hour)|(d{1,2})s*h(?:eures?|ours?)?s*(d{2})?|(d{1,2}):(d{2})(?::(d{2}))?|(d{2,3})s*(?:min|mn|minutes?|b))/))) {
 + (typeof LANG !== 'undefined' && LANG === 'en' ? 'n- IMPORTANT : la personne utilise l'app en anglais. Écris tous les textes destinés à la personne (summary, title, why, notes, noms de segments n) en anglais simple, phrases courtes.' : '');
++ li(PC.a, 'Fait', K[3](S.wk[i][pMet])) + (S.wk[i].p ? li('#172d3b', 'Prévu', K[3](S.wk[i].p[pMet])) : '') });
 +12 · 12 séance12
 , chronométré
 , série
 . Argent doublé et un atout pour la saison.12
 . Points +5 et argent ×1,25, puis place à l'étape suivante.12
 /* ---------- Boutons de l'arène ---------- */
+/* ---------- Progrès : graphiques (une seule échelle chacun, valeurs au survol ou au toucher) ---------- */
 /* ================= 2. Découper en semaines et en jours ================= */
 // blocs entre parenthèses : 3 x (…)
 // date au début d'une ligne ou dans une case : 2027-01-04, 4 janvier, January 4, 04/01/2027
+// le jeu avance en silence (il lit les mêmes séances), sans fenêtre ni message ici
+// parcours : seul, contre ton propre temps
 // plein écran (iPad et ordinateur ; l'iPhone ne le permet pas pour une page web)
 // saison en cours : on passe aux épreuves fixes si tu n'en as encore couru aucune
 // tableau dont les colonnes sont les jours
@@ -143,6 +149,7 @@ Vitesse du capteur ×
 Vélo jumelé (
 W. Nouveau FTP estimé :
 WalkingPad << état
+['frDiff', 'frN', 'frFmt', 'btnRandom'].forEach(i => { const e = $(i), d = e && e.closest('.set > div'); if (d) d.style.display = 'none'; }); box.querySelectorAll('h2').forEach(h => { if (h.textContent.trim() === 'Course libre') h.textContent = 'Parcours libre'; if (h.textContent.trim() === 'Courir avec un lièvre') h.textContent = 'Meneur d'allure'; });
 \b(?:du|from)\s+(\d{1,2})(?:er)?\s*(?:
 absent du
 activité
@@ -187,7 +194,10 @@ const L = String(text).replace(/r/g, '').split('n').map(x => x.replace(/s+$/, ''
 const ZN = { marche: 'Marche', recup: 'Récup', facile: 'Course facile', mod: 'Allure modérée', tempo: 'Tempo', race: 'Allure objectif', inter: 'Vite', sprint: 'Sprint' };
 const base = { raw: txt, title: cap(txt.split('n')[0]), detail: txt.length > 58 || txt.includes('n') ? cap(txt, 220) : '' }, P = split(t), isR = p => (RUNW.test(p) || /ds*(?:km|k|mi|miles?)b/.test(p)) && !BIKE.test(p) && !(OTH.test(p) && !/b(course|run|footing|jog)/.test(p));
 const cat = typeof TRAIL !== 'undefined' ? [...TRAIL, ...(typeof ROAD !== 'undefined' ? ROAD : [])].map(T => '- ' + T.id + ' : ' + T.name(T.n[0]) + ' [' + T.fam + ' ; n de ' + T.n[1] + ' à ' + T.n[2] + ', défaut ' + T.n[0] + '] ' + T.why).join('n') : '';
+const eff = h.filter(x => !x.bike && x.hr > 70 && x.km > 1.5 && x.sec > 600).slice(0, 30).reverse().map(x => ({ d: x.date, nm: x.name, v: (x.km * 1000 + (x.dplus || 0) * 8) / (x.hr * x.sec / 60) })); // mètres (à plat) par battement
+const gx = $('gx'), pf = [...box.querySelectorAll(':scope > h2')].find(h => h.textContent === 'Parcours libre'); if (gx && pf) { let n = pf; while (n.nextElementSibling && n.nextElementSibling.tagName !== 'H2') n = n.nextElementSibling; n.after(gx); } // le parcours d'abord
 const o = { type, title: str(d.title || TAGS[type] || 'Séance', 60), detail: str(d.detail, 220), why: str(d.why, 220) };
+const st = Moteur.measure(h), v5 = st.v5 || settings.p.inter / 1.02, T5 = 5 / v5 * 3600, est = [['5 km', 5], ['10 km', 10], ['Demi-marathon', 21.1], ['Marathon', 42.2]].map(([n, k]) => [n, k, T5 * Math.pow(k / 5, k > 21.2 ? 1.08 : 1.06)]);
 courses de l'ancienne carrière comptent : tu débutes en division
 courses montrent une forme
 création du profil : choisir entre un plan sur mesure et son propre programme
@@ -231,6 +241,13 @@ est éliminé ·
 est éliminé. Encore
 et toute sa progression ?
 exercices. On commence par
+extend('athNeedsOnboard', 'Program : pas d'athlète à créer', () => false); extend('showCeremony', 'Program : pas de cérémonie', () => {});
+extend('goTab', 'Program : cinq onglets, rien du jeu', function (next, t) {
+extend('renderAll', 'Program : ses écrans suivent les données', function (next) { const r = next(); pRender(); return r; });
+extend('renderHist', 'Program : le journal liste les séances, les graphiques sont dans Progrès', function (next) { const r = next(); safe(() => drop($('t-hist'), /^(Bilan de la semaine|Charge d'entraînement|Tes records|Meilleurs temps|Distance par|Temps par|D+ par)/)); return r; });
+extend('renderRaces', 'Program : parcours et meneur d'allure', function (next) { const r = next(); safe(() => { const box = $('t-race'); box.querySelectorAll(':scope > h2').forEach(h => { if (/^Carrière$/.test(h.textContent.trim())) { const c = h.nextElementSibling; if (c && c.matches('.card')) c.remove(); h.remove(); } });
+extend('startRace', 'Program : parcours libre sans adversaires', function (next, o) { if (o && o.kind === 'free') o = { ...o, cpus: [], elim: false, solo: true, title: String(o.title).replace(/^Élimination · /, '') }; return next(o); });
+extend('toast', 'Program : pas de niveau, de badge ni d'équipement', function (next, m, ...r) { if (/^(⬆️|🏅|🏆 Équipement|🎒|💰)|saison|rival|division|carrière/i.test(String(m))) return; return next(m, ...r); });
 fantôme de la dernière fois et pouls cible automatique
 fiche de l'épreuve, fantôme de la saison, analyse montée et fin de course
 function dated(L) { // [{ t, x }] → semaines à partir du lundi de la première date
@@ -244,10 +261,12 @@ historique montre des séances manquées ou jugées très dures, allège.
 historique ou à l
 historique récent, le ressenti et l
 huitième
+if (!pOn()) el.querySelector('.pCols > .pSec').remove(); // rien à venir sans plan
 if (WU.test(p) && !/x/.test(p)) { const q = intensity(p), ms = measure(q.s, o) || { sec: 600 }; out.push(mkSeg({ ...q, z: 'recup' }, ms, o, 'recup', 'Échauffement')); wu = true; ok++; if (/b(rac|cd)b/.test(p) && !WU.test(p.replace(/b(rac|cd)b/, ''))) cd = true; continue; }
 if (last && REC.test(p) && measure(p, o)) { last.rec(p); continue; } // « récup 2 min » écrit après une virgule
 infos système
 intérieur piloté en watts. Tu bâtis un plan d
+jeu : le plan se gère dans PeakRun Program, la carte garde ses séances
 kg soulevés
 kg soulevés au total
 km prévus
@@ -282,6 +301,8 @@ numéro de série
 n° de série ignoré :
 objectif le
 onzième
+pPlot($('pp1'), { n: 12, x: i => sh(S.wk[i].a), bars: S.wk.map(x => K[1](x[pMet])), mark: S.wk.map(x => x.p ? K[1](x.p[pMet]) : 0), soft: i => i === 11, fmt: K[2], label: 'Volume par semaine', tip: i =>
+pPlot($('pp2'), { n: S.ds.length, x: i => sh(S.ds[i][0]), lines: [{ v: S.ds.map(x => x[2]), c: PC.b, dash: 1 }, { v: S.ds.map(x => x[1]), c: PC.a }], fmt: v => Math.round(v), label: 'Charge et forme', tip: i =>
 page en arrière-plan
 pas d'entraînement depuis
 pas de bannière Nouveautés
@@ -307,6 +328,7 @@ reconnecté (mode
 refusé (
 refusée (code
 retour après
+return { h, wk, ds, eff, est, real: !!st.v5 };
 régulateur cardio :
 régulateur cardio : retour vers la vitesse prévue (
 répertoire : boutons actifs
@@ -356,6 +378,7 @@ tuile cardio dans la séance
 télémétrie illisible :
 une semaine à l
 une séance de côtes ou de la sortie longue.
+v.toLocaleString(pLoc, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); pPlot($('pp3'), { n: e.length, x: i => sh(e[i].d), dots: e.map(x => x.v), lines: [{ v: av, c: PC.a }], from0: false, fmt: f2, label: 'Efficacité cardiaque', tip: i =>
 vers le
 vingt et unième
 vingt-cinquième
@@ -376,7 +399,9 @@ vélo : watts, cadence et résistance dans le panneau de course
 vélo >>
 vélo FTMS sans point de contrôle : lecture seule
 vélo reconnecté
+x / 3600, v => (Math.round(v * 10) / 10).toLocaleString(pLoc) + ' h', pHM], km: ['Distance', x => toDisp(x), v => Math.round(v), v => fmt1(toDisp(v)) + ' ' + uD()], dp: ['Dénivelé', x => x, v => Math.round(v), v => Math.round(v) + ' m'] }, K = M[pMet];
 { const q = intensity(x), ms = measure(q.s, o); return ms && mkSeg({ ...q, z: /march|walk/.test(x) ? 'marche' : 'recup' }, ms, o, 'recup', 'Récup'); }; out.push(...build(rq ? rs(rq) : null)); last = { rec: x => { out.splice(at, out.length - at, ...build(rs(x))); last = null; } }; ok++; hard += I.hard; reps++; continue; } }
+{ let d = '', pen = false; v.forEach((y, i) => { if (y == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(y).toFixed(1); pen = true; }); return d; }, bW = Math.min(28, bw - 2);
 { let m = t.match(/(?:bds*+|bdenivelew*(?: positif)?|belevation(?: gain)?|bvert(?:ical)?|bgain)s*(?:de|of|:|=)?s*(d{2,4})s*(?:mb|metres?)?/) || t.match(/(d{2,4})s*(?:m|metres?)s*(?:de |of |d')?(?:ds*+|denivelew*|elevationw*|vertw*|climbw*)(?:s*(?:positif|gain))?/); o.grade = 0; if (m) { t = t.replace(m[0], ' '); o.grade = +m[1]; } } // dénivelé demandé
 ´′]/g, "'").replace(/[”“″]|''/g, '"').replace(/[×✕]/g, 'x').replace(/[–—]/g, '-').replace(/œ/g, 'oe').replace(/u00a0/g, ' ');
 · ajusté le

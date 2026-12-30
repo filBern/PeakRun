@@ -1,7 +1,7 @@
 {
   "name": "PeakRun",
   "short_name": "PeakRun",
-  "description": "Trail training game for treadmills and exercise bikes.",
+  "description": "Trail running game and training plans for treadmills and exercise bikes.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

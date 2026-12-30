@@ -33,6 +33,10 @@ const ERRS = [];
    extend(nom, pourquoi, function (suite, ...arguments) { … suite() … })
      suite() rappelle la suite avec les mêmes arguments ; suite(a, b) avec d'autres. */
 const EXTENSIONS = [];
+// Deux versions, un seul code : PeakRun Career (le jeu) et PeakRun Program (l'entraînement). La page dit laquelle est ouverte.
+const APP = document.documentElement.dataset.app || 'career', PRO = APP === 'program';
+// <base> pointe sur le dossier commun : un lien « # » ne doit pas quitter la page
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href="#"]'); if (a) e.preventDefault(); });
 function extend(name, why, fn) {
   const base = window[name];
   if (typeof base !== 'function') throw new Error('extend : fonction inconnue « ' + name + ' »');

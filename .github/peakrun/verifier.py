@@ -8,7 +8,7 @@ DOSSIER = sys.argv[1] if len(sys.argv) > 1 else 'beta'
 RACINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 PORT = 8799
 BASE = '' if DOSSIER in ('.', '') else DOSSIER.strip('/') + '/'
-URL = f'http://localhost:{PORT}/{BASE}'
+URL = f'http://localhost:{PORT}/{BASE}career/'
 ECHECS, NOTES = [], []
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
 INIT = ("localStorage.clear(); localStorage.setItem('tapis.g.welcomed','true'); localStorage.setItem('tapis.athLater','9000000000000');"
@@ -123,11 +123,11 @@ def carte(b):
 def projecteur(b):
     ctx = b.new_context(viewport={'width': 1180, 'height': 820}); err = []
     scr = ctx.new_page(); scr.on('pageerror', lambda e: err.append('écran : ' + str(e)[:150]))
-    scr.goto(f'http://localhost:{PORT}/{BASE}?ecran&sig=bc'); scr.wait_for_timeout(2000)
+    scr.goto(f'http://localhost:{PORT}/{BASE}career/?ecran&sig=bc'); scr.wait_for_timeout(2000)
     code = scr.inner_text('.cwCode').replace(' ', '')
     verif('Projecteur : la page écran affiche un code', len(code) == 6, code)
     ip = ctx.new_page(); ip.on('pageerror', lambda e: err.append('iPad : ' + str(e)[:150]))
-    ip.goto(f'http://localhost:{PORT}/{BASE}?sig=bc'); ip.evaluate(INIT); ip.reload(); ip.wait_for_timeout(1500)
+    ip.goto(f'http://localhost:{PORT}/{BASE}career/?sig=bc'); ip.evaluate(INIT); ip.reload(); ip.wait_for_timeout(1500)
     ip.evaluate("document.querySelectorAll('.sheet').forEach(s => s.classList.add('hide')); connect(true); castConnect('" + code + "')"); ip.wait_for_timeout(6000)
     verif("Projecteur : l'iPad se connecte et la vidéo arrive", ip.evaluate("CAST.st") == 'on' and scr.evaluate("document.getElementById('castVid').videoWidth > 0"), [ip.evaluate("CAST.st"), scr.evaluate("document.getElementById('castVid').videoWidth")])
     ip.evaluate('castStop()'); ip.wait_for_timeout(2500)

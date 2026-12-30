@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 DOSSIER = sys.argv[1] if len(sys.argv) > 1 else 'beta'
 RACINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 PORT = 8797; BASE = '' if DOSSIER in ('.', '') else DOSSIER.strip('/') + '/'
-URL = f'http://localhost:{PORT}/{BASE}'
+URL = f'http://localhost:{PORT}/{BASE}career/'
 FR = re.compile(r"[éèêàùçâîôûœ]|\b(le|la|les|des|du|ton|ta|tes|une|pour|avec|sans|est|pas|dans|sur|et|ou|tu|à)\b", re.I)
 COLLECT = """(() => { const out = new Set(); const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
   while ((n = w.nextNode())) { const p = n.parentElement; if (!p || p.closest('script,style,[data-noi18n],.hide') || !p.offsetParent && p.tagName !== 'OPTION') continue; const t = n.nodeValue.replace(/\\s+/g, ' ').trim(); if (/[A-Za-zÀ-ÿ]{2}/.test(t)) out.add(t); }

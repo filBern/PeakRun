@@ -145,6 +145,7 @@ function athAvatarSVG(a, size = 64) { // coureur stylisé aux couleurs de l'équ
 }
 // fenêtre surgissante de jeu (niveau, récompense) : sons de récompense, se ferme seule
 function gamePop(ic, title, txt, ms = 4200) {
+  if (PRO) return; // PeakRun Program : le jeu avance en silence
   try {
     let el = $('gamePop'); if (!el) { el = document.createElement('div'); el.id = 'gamePop'; document.body.appendChild(el); el.onclick = () => el.classList.remove('on'); }
     el.innerHTML = `<div class="gpIc">${ic}</div><div class="gpT">${esc(title)}</div>${txt ? `<div class="gpS">${esc(txt)}</div>` : ''}`;

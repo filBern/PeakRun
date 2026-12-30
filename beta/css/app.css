@@ -980,3 +980,10 @@ body.noscroll .toast{bottom:auto!important;top:calc(100px + env(safe-area-inset-
 .ipS{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:center;font-size:14px}.ipS.off{padding:6px 0;opacity:.55}.ipS.now{box-shadow:inset 3px 0 var(--accent,#ff8a3d);padding-left:10px;opacity:1}.ipS>b{width:34px;flex:none;text-transform:capitalize}.ipS>div:nth-child(2){flex:1;min-width:0}.ipS small{display:block;color:var(--mut);font-size:12px;line-height:1.35;margin-top:3px}
 .ipB{display:flex;gap:6px;flex:none}.ipB button{width:44px;min-height:44px;padding:0;flex:none}.ipCk{opacity:.55}.ipCk.on{opacity:1;background:#1e7a4b;color:#fff}
 .ipLnk{display:block;width:100%;background:none;border:0;color:inherit;text-decoration:underline;font-size:13px;font-weight:400;padding:10px 0 2px;min-height:44px;opacity:.85}
+
+/* Deux versions : Career et Program */
+.appSwap{display:flex;gap:16px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px;background:var(--card)}.appSwap span{display:block;font-size:13px;color:var(--mut);margin-top:3px}.appSwap a{flex:none}
+.appPlan{display:flex!important;gap:14px;align-items:center;margin-bottom:10px}.appPlan>div{flex:1;min-width:0}.appPlan .apI{font-size:24px}.appPlan a{flex:none}
+@media (max-width:560px){.appSwap,.appPlan{flex-wrap:wrap}.appSwap a,.appPlan a{width:100%;text-align:center}}
+#arena.solo #aBoard{display:none!important}
+@media (max-width:560px){body:not(.focus) .brand small{display:block!important;font-size:9px!important}}

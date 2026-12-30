@@ -2,6 +2,7 @@
 Usage : python tests.py <dossier> (beta, ou . pour la version régulière). Sort avec le code 1 si un test échoue.
 Complète verifier.py (tests de fumée : l'app charge, la démo, la course, la séance, le vélo, la carte, le projecteur)."""
 import sys, os, json, time, threading, functools, http.server, socketserver
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
 DOSSIER = sys.argv[1] if len(sys.argv) > 1 else 'beta'
@@ -9,7 +10,7 @@ RACINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SRC = os.path.join(RACINE, '' if DOSSIER in ('.', '') else DOSSIER)
 PORT = 8798
 BASE = '' if DOSSIER in ('.', '') else DOSSIER.strip('/') + '/'
-URL = f'http://localhost:{PORT}/{BASE}'
+RACINE_URL = f'http://localhost:{PORT}/{BASE}'; URL, PROG = RACINE_URL + 'career/', RACINE_URL + 'program/' # deux versions, un seul code
 AXE = os.environ.get('AXE', '/tmp/axe/node_modules/axe-core/axe.min.js')
 OK, KO, NOTES = [], [], []
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
@@ -26,10 +27,10 @@ def serveur():
 def t(nom, ok, detail=''):
     (OK if ok else KO).append(f"{'✅' if ok else '❌'} {nom}{' : ' + str(detail)[:300] if detail and not ok else ''}")
 
-def page(b, w=1180, h=820, **kw):
+def page(b, w=1180, h=820, url=None, **kw):
     ctx = b.new_context(viewport={'width': w, 'height': h}, **kw); pg = ctx.new_page(); pg.erreurs = []
     pg.on('pageerror', lambda e: pg.erreurs.append(str(e)[:200]))
-    pg.goto(URL); pg.evaluate(INIT); pg.reload(); pg.wait_for_timeout(1500)
+    pg.goto(url or URL); pg.evaluate(INIT); pg.reload(); pg.wait_for_timeout(1500)
     pg.evaluate("document.querySelectorAll('.sheet').forEach(s => s.classList.add('hide'))")
     return pg
 
@@ -141,6 +142,32 @@ def accessibilite(b):
         res[tab] = v
     graves = {k: v for k, v in res.items() if v}
     t('Accessibilité : aucune erreur grave (WCAG 2 AA, axe-core)', not graves, graves); pg.context.close()
+
+# ---------- deux versions, une page de choix ----------
+def versions(b):
+    import pages
+    vieux = [f for f, x in pages.pages().items() if not os.path.exists(os.path.join(SRC, f)) or open(os.path.join(SRC, f), encoding='utf-8').read() != x]
+    t('Versions : career/ et program/ sont à jour avec app.html (pages.py)', DOSSIER != 'beta' or not vieux, vieux)
+    ctx = b.new_context(viewport={'width': 820, 'height': 1180}, service_workers='block'); pg = ctx.new_page(); E = []; pg.on('pageerror', lambda e: E.append(str(e)[:160])); pg.on('response', lambda r: E.append(r.url) if r.status >= 400 else None); pg.on('dialog', lambda d: d.accept())
+    pg.goto(RACINE_URL); pg.evaluate("localStorage.clear(); localStorage.setItem('tapis.g.welcomed','true')"); L = []
+    pg.goto(RACINE_URL); pg.wait_for_timeout(400); L.append(pg.url == RACINE_URL); pg.click('#p'); pg.wait_for_function("typeof PRO !== 'undefined' && document.body.classList.contains('pro')", timeout=30000); L.append('/program/' in pg.url)
+    pg.goto(RACINE_URL); pg.wait_for_url('**/program/**', timeout=15000); pg.goto(RACINE_URL + '?choose'); pg.wait_for_timeout(500); L.append(pg.is_visible('#c')); pg.goto(RACINE_URL + '?compat'); pg.wait_for_timeout(800); L.append(pg.url.endswith('/program/?compat'))
+    t('Versions : la page de choix s\'ouvre, retient le choix et garde les anciens liens', L == [True] * 4, L)
+    H = [{'date': f'2026-01-{d:02d}T12:00:00Z', 'name': 'x', 'sec': 1800, 'km': 5, 'dplus': 20, 'hr': 150} for d in range(1, 5)]
+    pg.goto(PROG); pg.evaluate("H => { localStorage.setItem('tapis.history', JSON.stringify(H.map((x, i) => ({ ...x, date: new Date(Date.now() - (i * 5 + 1) * 864e5).toISOString() })))); }", H * 2); pg.reload(); pg.wait_for_timeout(1500); pg.evaluate("document.querySelectorAll('.sheet').forEach(s => s.classList.add('hide'))"); R = []
+    for x in ['day', 'plan', 'lib', 'mus', 'bike', 'race', 'stat', 'hist', 'set', 'car', 'prog']:
+        R.append(pg.evaluate("x => { goTab(x); const v = [...document.querySelectorAll('main > section')].filter(s => !s.classList.contains('hide') && s.id !== 'live').map(s => s.id); return v.length === 1 && v[0] === 't-' + ({ car: 'plan', prog: 'plan' }[x] || x) && document.documentElement.scrollWidth <= innerWidth ? '' : x + ':' + v; }", x))
+    t('Program : un seul écran à la fois, sans débordement', not any(R), R)
+    pg.evaluate("ipOpen()"); pg.fill('#ipText', 'Semaine 1\n' + '\n'.join(f'{d} : 5 km facile' for d in ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'])); pg.fill('#ipStart', pg.evaluate("Coach.mondayISO(new Date())")) if pg.query_selector('#ipStart') else None; pg.wait_for_function("!$('ipOk').disabled"); pg.fill('#ipStart', pg.evaluate("Coach.mondayISO(new Date())")); pg.dispatch_event('#ipStart', 'change'); pg.click('#ipOk'); pg.wait_for_timeout(400)
+    r = pg.evaluate("""() => { const L = []; goTab('plan'); L.push(document.querySelectorAll('.pRow [data-go]').length, !!$('ipEdit') && $('ipEdit').offsetParent !== null); goTab('day'); L.push(!!$('pGo')); $('pDone').click(); L.push(Object.keys(done).length, !!$('pGo')); $('pDone').click(); goTab('stat'); L.push(document.querySelectorAll('#t-stat svg path').length > 4, document.querySelectorAll('.pPlot svg').length); goTab('race'); L.push(!!$('btnFree'), getComputedStyle($('frDiff').closest('.set > div')).display);
+      gamePop('x', 'y', 'z'); L.push(!!document.querySelector('#gamePop.on'), athNeedsOnboard()); return L.join(); }""")
+    t('Program : plan importé, séance du jour cochée, graphiques tracés, aucune fenêtre du jeu', r == '7,true,true,1,false,true,3,true,none,false,false', r)
+    pg.evaluate("localStorage.setItem('peakrun.lang','en')"); pg.reload(); pg.wait_for_timeout(1500); fr = set()
+    for x in ['day', 'plan', 'race', 'stat']:
+        pg.evaluate("x => { document.querySelectorAll('.sheet').forEach(s => s.classList.add('hide')); goTab(x); }", x); pg.wait_for_timeout(350); fr |= set(pg.evaluate("() => { const o = [], w = document.createTreeWalker(document.querySelector('main'), 4); let n; while (n = w.nextNode()) { const p = n.parentElement, s = n.textContent.trim(); if (s.length > 2 && p.offsetParent && !p.closest('[data-noi18n],select,textarea') && /[éèêàùçô]|\\b(le|la|les|des|du|une|et|avec|pour|ton|ta|tes|par|est|séance)\\b/i.test(s)) o.push(s.slice(0, 60)); } return o; }"))
+    t('Program : rien ne reste en français dans la version anglaise', not (fr - {'Français'}), fr)
+    pg.goto(URL); pg.wait_for_timeout(1800); L = pg.evaluate("[APP, PLAN.src, cmPlanSess().length > 0, !!document.querySelector('#aiCard .appPlan'), document.querySelectorAll('#tabs [data-t=car]').length].join()"); t('Versions : le plan de Program nourrit la carte de Career', L == 'career,import,true,true,1', L)
+    t('Versions : aucune erreur ni fichier manquant', not E, E[:4]); ctx.close()
 
 # ---------- budget de performance ----------
 def budget(b):
@@ -293,13 +320,14 @@ def anglais(b):
     L.append(q.evaluate("[...document.querySelectorAll('.sheet:not(.hide)')].map(s => s.id).join()")); q.fill('#ipText', 'Semaine 1\nMardi : 5 km facile\nJeudi : 6 x 400 m\nSemaine 2\nMardi : 6 km'); q.wait_for_function("!$('ipOk').disabled"); q.click('#ipOk')
     L.append(q.evaluate("PLAN.src + PLAN.WEEKS + store.get('quest').days")); q.evaluate(cache); q.evaluate("openQuest(PID)"); L.append(q.evaluate("document.querySelector('#qOwn .on').dataset.own")); q.click('[data-own="0"]'); q.click('#qSave'); q.wait_for_function("typeof PLAN === 'object' && PLAN && PLAN.src === 'moteur'", timeout=20000)
     t('Programme : proposé dès la création du profil, et on peut revenir au plan sur mesure', L == [False, True, 'mtSheet', 'import21,3', '1'] and not q.erreurs, str(L) + str(q.erreurs)); q.context.close()
-    r = pg.evaluate(r"""() => { const K = ['aiPlan', 'mtUndo', 'moves', 'done'], sv = K.map(k => [k, store.get(k, null)]), p0 = { ...settings.p }, d0 = { ...done }, cf = window.confirm, rw = run.w, ra = race.active, dm = ctl.t && ctl.t.real; window.confirm = () => true; const L = []; try { run.w = null; race.active = false; if (ctl.t) ctl.t.real = 1;
+    q = page(b, url=PROG)
+    r = q.evaluate(r"""() => { const K = ['aiPlan', 'mtUndo', 'moves', 'done'], sv = K.map(k => [k, store.get(k, null)]), p0 = { ...settings.p }, d0 = { ...done }, cf = window.confirm, rw = run.w, ra = race.active, dm = ctl.t && ctl.t.real; window.confirm = () => true; const L = []; try { run.w = null; race.active = false; if (ctl.t) ctl.t.real = 1;
       ipOpen(); $('ipText').value = 'Semaine 1\n' + Coach.DAYS.map(d => d + ' : 5 km facile + muscu jambes').join('\n') + '\nSemaine 2\nMardi : 3 x 1 km à 12 km/h'; const P = Prog.parse($('ipText').value); $('mtSheet').classList.add('hide');
       store.set('aiPlan', { id: 'tst', src: 'import', start: Coach.mondayISO(new Date()), title: 'x', weeks: Prog.build(P.weeks, {}), opts: {}, pSig: Moteur.pSig() }); rebuildProgram(); renderAll(); const f = () => PLAN.session(1, 0).segs[0].s, g = () => PLAN.session(2, 1).segs[1].s, a = f(), g0 = g();
       L.push(PLAN.src, PLAN.WEEKS, !!$('ipEdit'), document.querySelectorAll('#aiCard [data-ipgo]').length, cmPlanSess().some(x => x.segs), cmPlanSess().some(x => x.mus)); for (const k in settings.p) settings.p[k] *= 0.9; rebuildProgram(); L.push(f() < a, g() === g0);
       document.querySelector('#aiCard [data-ipck]').click(); L.push(!!done['ai-tst-1-0']); document.querySelector('#aiCard [data-ipck]').click(); L.push(!done['ai-tst-1-0']); ipOpen(true); L.push(document.querySelectorAll('#mtBox .ipD').length); $('ipOk').click(); L.push(store.get('aiPlan').id);
     } finally { window.confirm = cf; run.w = rw; race.active = ra; if (ctl.t) ctl.t.real = dm; Object.assign(settings.p, p0); for (const k in done) delete done[k]; Object.assign(done, d0); sv.forEach(([k, v]) => store.set(k, v)); store.set('done', done); rebuildProgram(); renderAll(); } return L.join(); }""")
-    t('Programme : importé, lancé depuis sa carte, relié à la saison, vitesses écrites respectées', r == 'import,2,true,7,true,true,true,true,true,true,14,tst', r)
+    t('Programme : importé, lancé depuis sa carte, relié à la saison, vitesses écrites respectées', r == 'import,2,true,7,true,true,true,true,true,true,14,tst', r); q.context.close()
     t('Cinéma : écran allégé en course stable, complet au toucher, en pause ou si on le coupe', pg.evaluate("""() => { const A = $('arena'), sv = { race: { ...race }, open: arena.open, mode: arena.mode, h: A.classList.contains('hide'), c: settings.cine }, L = [], c = Race.courseFromRoute(Program.ROUTES.r_10k, 'r_10k'), on = () => { cineHUD(); return A.classList.contains('calm'); };
       A.classList.remove('hide'); arena.open = true; arena.mode = 'race'; Object.assign(race, { active: true, state: 'run', paused: false, rvHold: false, elim: null, t: 100, d: 3000, course: c, en: 80 }); CIN.wake = 0; delete settings.cine; L.push(on());
       L.push(['aPause', 'aMinus', 'aPlus', 'aSpeed', 'aClock'].every(k => { const s = getComputedStyle($(k)); return s.opacity !== '0' && s.pointerEvents !== 'none' && s.display !== 'none'; }));
@@ -334,7 +362,7 @@ def anglais(b):
 serveur()
 with sync_playwright() as p:
     b = p.chromium.launch(args=ARGS)
-    for nom, f in [('Unitaires', unitaires), ('Régressions', regressions), ('Restauration', restauration), ('Appareils', appareils), ('Réseau', reseau), ('Accessibilité', accessibilite), ('Anglais', anglais), ('Budget', budget)]:
+    for nom, f in [('Unitaires', unitaires), ('Régressions', regressions), ('Restauration', restauration), ('Versions', versions), ('Appareils', appareils), ('Réseau', reseau), ('Accessibilité', accessibilite), ('Anglais', anglais), ('Budget', budget)]:
         bloc(nom, f, b)
     b.close()
 print('\n'.join(OK + KO + ['ℹ ' + n for n in NOTES]))

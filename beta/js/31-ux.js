@@ -136,11 +136,11 @@
   // ---------- pied de page : signaler un problème avec les infos techniques déjà remplies ----------
   function footInfo() {
     const lm = new Date(document.lastModified), ver = typeof PEAKRUN_VERSION === 'string' ? PEAKRUN_VERSION : isNaN(lm) ? '?' : 'du ' + lm.toLocaleDateString('fr-CA'), beta = /\/beta\//.test(location.pathname);
-    const fv = $('fVer'); if (fv) fv.textContent = 'PeakRun ' + (beta ? 'bêta ' : '') + ver;
+    const fv = $('fVer'); if (fv) fv.textContent = 'PeakRun ' + (PRO ? 'Program ' : 'Career ') + (beta ? (typeof LANG !== 'undefined' && LANG === 'en' ? 'beta ' : 'bêta ') : '') + ver;
     const b = $('fbBug'); if (!b) return;
     b.onclick = () => {
       const errs = (typeof ERRS !== 'undefined' ? ERRS : []).slice(-8).map(l => l.replace(/https?:\/\/\S+/g, '…')).join('\n');
-      const info = ['Version : ' + (beta ? 'bêta ' : '') + ver, 'Navigateur : ' + navigator.userAgent, 'Écran : ' + screen.width + '×' + screen.height + ' (fenêtre ' + innerWidth + '×' + innerHeight + ')',
+      const info = ['Version : ' + APP + ' ' + (beta ? 'bêta ' : '') + ver, 'Navigateur : ' + navigator.userAgent, 'Écran : ' + screen.width + '×' + screen.height + ' (fenêtre ' + innerWidth + '×' + innerHeight + ')',
         'Bluetooth web : ' + (navigator.bluetooth ? 'oui' : 'non'), 'Appareil jumelé : ' + (ctl.ready ? (isDemo() ? 'démo' : 'oui') : 'non'), 'Onglet : ' + (document.querySelector('main>section:not(.hide)') || {}).id,
         errs ? 'Dernières erreurs :\n' + errs : 'Aucune erreur notée'].join('\n');
       b.href = 'https://github.com/filBern/PeakRun/issues/new?template=probleme.yml&infos=' + encodeURIComponent(info.slice(0, 3000));
