@@ -202,7 +202,7 @@ function ipDesc(d) {
 const ipMin = d => Math.round((d.segs || d.bk || []).reduce((a, x) => a + x.d, 0) / 60), ipKm = d => (d.segs || []).reduce((a, x) => a + x.d * x.s / 3600, 0);
 
 /* ---------- Écran d'import ---------- */
-function ipOpen(edit) {
+function ipOpen(edit, first) { // first : juste après la création du profil
   if (mtBusy()) return toast('Termine d\'abord la séance en cours.');
   const old = edit ? ipPlan() : null, EX = 'Semaine 1\nMardi : 5 km facile\nJeudi : 6 x 400 m, récup 1 min 30\nSamedi : muscu\nDimanche : 1 h 15 longue';
   let src = old ? { weeks: old.weeks.map(W => ({ phase: W.phase === 'Programme' ? '' : W.phase, days: W.days.map(d => d.raw != null ? d.raw : d.type === 'repos' ? '' : d) })), title: old.title } : null, o = { ...(old && old.opts || {}) }, W = [], title = old ? old.title : '', start = old ? old.start : '', rep = 1, fname = '', text = '', open = new Set([old ? Math.min(old.weeks.length, Math.max(1, mtNow(old).w)) - 1 : 0]), ed = null, busy = false, err = '', flags = {}, tt;
@@ -231,11 +231,11 @@ function ipOpen(edit) {
     <label class="ql" for="ipText">Ou colle ton programme ici</label><textarea id="ipText" rows="${src ? 3 : 7}" maxlength="60000" style="width:100%" placeholder="${esc(T(EX) === EX && typeof LANG !== 'undefined' && LANG === 'en' ? 'Week 1\nTuesday: 5 km easy\nThursday: 6 x 400 m, 90 s jog\nSaturday: strength\nSunday: 1 h 15 long run' : EX)}">${esc(text)}</textarea>
     <details><summary class="stats" style="font-size:13px">Mon programme est une photo</summary><div class="stats" style="font-size:13px;margin-top:4px">Sur iPad ou iPhone, ouvre la photo, garde le doigt sur le texte, puis « Copier ». Colle-le ensuite ici. Tu peux aussi copier un tableau de Google Sheets et le coller tel quel.</div></details>`}
     <div id="ipPrev" aria-live="polite">${busy ? '<div class="mtOut">Lecture…</div>' : prevHTML()}</div>
-    <div class="row" style="margin-top:14px;position:sticky;bottom:-16px;background:var(--card);padding:10px 0"><button id="ipCancel">Annuler</button><button class="primary" id="ipOk" ${src && !busy ? '' : 'disabled'}>${old ? 'Enregistrer' : 'Utiliser ce programme'}</button></div>`;
+    <div class="row" style="margin-top:14px;position:sticky;bottom:-16px;background:var(--card);padding:10px 0"><button id="ipCancel">${first ? 'Plus tard' : 'Annuler'}</button><button class="primary" id="ipOk" ${src && !busy ? '' : 'disabled'}>${old ? 'Enregistrer' : 'Utiliser ce programme'}</button></div>`;
     bind(); if (keep) B.scrollTop = y; };
   const part = () => { const y = B.scrollTop; calc(); $('ipPrev').innerHTML = prevHTML(); $('ipOk').disabled = !src; bindP(); B.scrollTop = y; };
   const bind = () => {
-    $('ipCancel').onclick = () => $('mtSheet').classList.add('hide'); $('ipOk').onclick = save;
+    $('ipCancel').onclick = () => { $('mtSheet').classList.add('hide'); if (first) toast('Pas de souci : tu pourras importer ton programme plus tard, dans l\'onglet Carrière.', 6000); }; $('ipOk').onclick = save;
     if ($('ipText')) $('ipText').oninput = e => { text = e.target.value; fname = err = ''; clearTimeout(tt); tt = setTimeout(() => { title = ''; try { take(Prog.parse(text)); } catch (er) { log('Import : ' + er.message); src = null; } part(); }, 350); };
     if ($('ipFile')) $('ipFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; busy = true; fname = f.name; text = ''; title = ''; err = ''; draw(1); let msg = ''; try { take(await Prog.readFile(f)); if (src && !title) title = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 50); } catch (er) { src = null; msg = er.message === 'format' ? 'Ce type de fichier ne se lit pas ici : copie son texte et colle-le.' : er.message === 'image' ? 'Ce PDF est une image, sans texte à lire. Ouvre-le, copie le texte en gardant le doigt dessus, puis colle-le ici.' : er.message === 'mdp' ? 'Ce PDF est protégé par un mot de passe.' : er.message === 'reseau' ? 'Il faut Internet la première fois pour lire un PDF.' : er.message === 'trop gros' ? 'Ce fichier est trop gros.' : 'Ce fichier n\'a pas pu être lu.'; log('Import : ' + er.message); } busy = false; err = msg; if (B.querySelector('#ipPrev')) draw(1); };
     bindP(); };
@@ -248,6 +248,9 @@ function ipOpen(edit) {
     let weeks = W; if (rep > 1) weeks = Array.from({ length: rep }, () => JSON.parse(JSON.stringify(W))).flat().slice(0, 40); while (weeks.length > 1 && weeks[weeks.length - 1].days.every(d => d.type === 'repos')) weeks.pop(); weeks.forEach(w => w.days.forEach(d => { delete d.warn; delete d.added; }));
     if (old) weeks.forEach((w, i) => w.days.forEach((d, k) => { if (done['ai-' + old.id + '-' + (i + 1) + '-' + k] && old.weeks[i]) w.days[k] = old.weeks[i].days[k].raw === d.raw ? old.weeks[i].days[k] : d; })); else store.set('moves', null);
     store.set('aiPlan', { ...(old || { id: Date.now().toString(36), created: new Date().toISOString() }), src: 'import', v: 1, start, title: title.trim() || T('Mon programme'), summary: '', weeks, opts: { unit: o.unit, wu: o.wu, cap: o.cap }, pSig: Moteur.pSig() }); store.set('mtUndo', null);
+    if (first) safe(() => { // jours et durée du profil : ceux du programme
+      const n = Array(7).fill(0), q = store.get('quest', null) || {}, M = []; weeks.forEach(w => w.days.forEach((d, k) => { if (d.segs) { n[k]++; if (d.type !== 'longue') M.push(ipMin(d)); } })); const days = n.map((x, k) => [x, k]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 5).map(x => x[1]).sort((a, b) => a - b), mx = Math.max(0, ...M);
+      store.set('quest', { ...q, ...(days.length >= 2 ? { days } : {}), ...(mx ? { maxMin: [30, 45, 60, 75, 90, 120, 150, 180, 240, 300, 360].find(m => m >= mx) || 360 } : {}), weeks: weeks.length, start }); });
     rebuildProgram(); viewW = null; renderAll(); safe(render); safe(() => stat('plan-import')); $('mtSheet').classList.add('hide'); goTab('prog'); toast(old ? 'Programme mis à jour.' : 'Programme importé : ' + ipPl(weeks.length, 'semaine') + '.', 4000); };
   draw(); $('mtSheet').classList.remove('hide'); B.scrollTop = 0;
 }
@@ -282,4 +285,24 @@ extend('renderAICard', 'programme importé : sa carte, et le bouton pour importe
   const P = ipPlan(), P0 = store.get('aiPlan', null), el0 = $('aiCard'); if (!P || !el0) { next(); const el = $('aiCard'); if (P && el) return ipCard(el, P); const c = el && el.querySelector('.card'); if (c && !$('ipNew')) { c.insertAdjacentHTML('beforeend', `<button class="${P0 ? 'ipLnk' : ''}" id="ipNew" ${P0 ? '' : 'style="width:100%;margin-top:10px"'}>📋 Importer mon propre programme</button>`); $('ipNew').onclick = () => ipOpen(); } return; }
   ipCard(el0, P);
 });
+
+/* ---------- Création du profil : plan sur mesure, ou son propre programme ---------- */
+extend('openQuest', 'création du profil : choisir entre un plan sur mesure et son propre programme', function (next, id) {
+  next(id); const body = $('qBody'), sv = $('qSave'); if (!body || !sv || $('qOwn')) return;
+  const st0 = id ? makeStore(pfxOf(id)) : null, had = !!st0 && (st0.get('aiPlan', null) || {}).src === 'import', lab = sv.textContent; let own = had;
+  body.insertAdjacentHTML('beforebegin', `<h4>Ton programme</h4><div class="discPick" id="qOwn" role="radiogroup" aria-label="Ton programme"><button type="button" role="radio" data-own="0">🧭 Plan sur mesure</button><button type="button" role="radio" data-own="1">📋 J'ai déjà le mien</button></div><div class="qh" id="qOwnHint"></div>`);
+  // champs qui ne servent qu'au plan sur mesure : du libellé jusqu'au champ et à sa note
+  const hide = [$('qDiscHint')].filter(Boolean); ['qGoalTxt', 'qGoal', 'qRoute', 'qDate', 'qWeeks', 'qMax'].forEach(k => { const e = $(k); if (!e) return; hide.push(e); if (e.previousElementSibling && e.previousElementSibling.matches('label.ql')) hide.push(e.previousElementSibling); if (e.nextElementSibling && e.nextElementSibling.matches('.qh')) hide.push(e.nextElementSibling); });
+  const d7 = body.querySelector('.days7'); if (d7) { hide.push(d7); const l = d7.previousElementSibling, h = l && l.previousElementSibling; if (l) hide.push(l); if (h && h.matches('h4')) hide.push(h); }
+  const draw = () => { $('qOwn').querySelectorAll('button').forEach(b => { const on = (b.dataset.own === '1') === own; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); hide.forEach(e => { e.style.display = own ? 'none' : ''; });
+    $('qOwnHint').textContent = !own ? 'L\'app bâtit ton plan d\'après tes réponses.' : had ? 'Ton programme importé est gardé. Pour le changer, va dans l\'onglet Carrière.' : 'Réponds à ces quelques questions, puis importe ton programme à l\'étape suivante : PDF, Excel, Word ou texte collé.'; sv.textContent = own && !had ? 'Continuer vers l\'import' : lab; };
+  $('qOwn').querySelectorAll('button').forEach(b => b.onclick = () => { own = b.dataset.own === '1'; draw(); }); draw();
+  const prev = sv.onclick; sv.onclick = () => {
+    if (had && !own && !confirm('Ton programme importé sera remplacé par un plan sur mesure. Tes séances faites restent dans l\'historique.')) return;
+    const n = profiles.length, m0 = st0 && st0.get('mtAsk', 0); if (st0) st0.set('mtAsk', 0); prev(); const p = id ? profiles.find(x => x.id === id) : profiles.length > n ? profiles[profiles.length - 1] : null, st = p && makeStore(pfxOf(p.id));
+    if (!st || !st.get('mtAsk', 0)) { if (st0 && m0) st0.set('mtAsk', m0); return; } // réponses refusées : rien n'est enregistré
+    if (own) { st.set('mtAsk', 0); if (!had) st.set('ipAsk', 1); } else { st.set('ipAsk', 0); if (had) st.set('aiPlan', null); }
+  };
+});
 safe(() => { rebuildProgram(); renderAll(); });
+if (store.get('ipAsk', 0)) setTimeout(() => { safe(() => { goTab('prog'); ipOpen(false, true); }); store.set('ipAsk', 0); }, 50); // avant « Crée ton athlète », qui attend qu'aucune fenêtre ne soit ouverte

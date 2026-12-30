@@ -190,6 +190,7 @@ const cat = typeof TRAIL !== 'undefined' ? [...TRAIL, ...(typeof ROAD !== 'undef
 const o = { type, title: str(d.title || TAGS[type] || 'Séance', 60), detail: str(d.detail, 220), why: str(d.why, 220) };
 courses de l'ancienne carrière comptent : tu débutes en division
 courses montrent une forme
+création du profil : choisir entre un plan sur mesure et son propre programme
 création refusée (
 câble audio : lecture refusée (
 d'avance sur

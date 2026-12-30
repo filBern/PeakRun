@@ -2298,4 +2298,11 @@ const I18N_EN_TPL = [
   ["Ce PDF est une image, sans texte à lire. Ouvre-le, copie le texte en gardant le doigt dessus, puis colle-le ici.", "This PDF is an image with no text to read. Open it, press and hold the text to copy it, then paste it here."],
   ["Ce PDF est protégé par un mot de passe.", "This PDF is password-protected."],
   ["Il faut Internet la première fois pour lire un PDF.", "You need to be online the first time you read a PDF."],
+  ["J'ai déjà le mien", "I have my own"],
+  ["L'app bâtit ton plan d'après tes réponses.", "The app builds your plan from your answers."],
+  ["Ton programme importé est gardé. Pour le changer, va dans l'onglet Carrière.", "Your imported program is kept. To change it, go to the Career tab."],
+  ["Réponds à ces quelques questions, puis importe ton programme à l'étape suivante : PDF, Excel, Word ou texte collé.", "Answer these few questions, then import your program in the next step: PDF, Excel, Word or pasted text."],
+  ["Continuer vers l'import", "Continue to import"],
+  ["Pas de souci : tu pourras importer ton programme plus tard, dans l'onglet Carrière.", "No problem: you can import your program later, in the Career tab."],
+  ["Ton programme importé sera remplacé par un plan sur mesure. Tes séances faites restent dans l'historique.", "Your imported program will be replaced by a custom plan. Your completed workouts stay in your history."],
 ];

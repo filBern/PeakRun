@@ -388,7 +388,7 @@ function showAthSheet(first) {
 }
 function athOnboardCheck() {
   if (!athNeedsOnboard()) return;
-  if (document.querySelector('.sheet:not(.hide)')) return setTimeout(athOnboardCheck, 1500); // après le mot de bienvenue
+  if (store.get('ipAsk', 0) || document.querySelector('.sheet:not(.hide)')) return setTimeout(athOnboardCheck, 1500); // après le mot de bienvenue
   showAthSheet(true);
 }
 
