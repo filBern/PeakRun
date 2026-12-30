@@ -257,6 +257,7 @@ function musItems(t) { // « squat 3x8, hip thrust 4 x 10 » → exercices de l'
 function runParts(txt, o, depth = 0) { // texte d'une séance de course → segments
 function split(s) { // virgules, +, « puis » : sauf dans les parenthèses et les nombres
 garde l'avantage :
+graphique de séance : remis à zéro
 histoire : des pages arrivent aussi entre les courses
 histoire : fin de chapitre, personnages de la saison suivante
 histoire : l'épilogue suit la remise des prix
@@ -363,6 +364,7 @@ suivi des étoiles, des défis et du test pendant la séance
 sur ton meilleur temps
 séance : proposer la 3D ou la vue classique
 séance du jour : la case en cours de la carte
+séance en 3D : graphique de vitesse et de pente à la place du seul relief
 séance12 cette semaine (12 la semaine passée).
 séance12 de tapis faite12 cette semaine12.
 séance1212

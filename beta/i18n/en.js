@@ -2410,4 +2410,7 @@ const I18N_EN_TPL = [
   ["Dans Program : volume, charge, efficacité cardiaque et temps possibles, du 5 km au marathon.", "In Program: volume, load, heart efficiency and possible times, from 5 km to the marathon."],
   ["Mode cinéma", "Cinema mode"],
   ["Pendant une course en 3D, la caméra réagit aux moments forts et l'écran s'allège. Touche-le pour tout revoir.", "During a 3D race, the camera reacts to key moments and the screen clears up. Tap it to see everything again."],
+  ["Vitesse et pente de la séance", "Workout speed and incline"],
+  ["Puissance", "Power"],
+  ["Pente", "Incline"],
 ];
