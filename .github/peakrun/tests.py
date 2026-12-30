@@ -146,7 +146,7 @@ def accessibilite(b):
 def budget(b):
     tot, js = 0, 0
     for d, _, fs in os.walk(SRC):
-        if '/beta' in d[len(SRC):] or '/.git' in d: continue
+        if '/beta' in d[len(SRC):] or '/.git' in d or d[len(SRC):].strip('/') == 'pdf': continue  # pdf/ : chargé seulement quand on importe un PDF
         for f in fs:
             s = os.path.getsize(os.path.join(d, f)); tot += s
             if f.endswith('.js'): js += s
@@ -277,8 +277,17 @@ def anglais(b):
     ss = ['Semaine', 'Lundi', 'Mardi', 'Dimanche', 'Repos', '5 km facile', '10 km']; sh = lambda R: '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + ''.join('<row>' + ''.join(f'<c r="{"ABCD"[j]}{i+1}"' + (f' t="s"><v>{ss.index(c)}' if c in ss else f'><v>{c}') + '</v></c>' for j, c in enumerate(r)) + '</row>' for i, r in enumerate(R)) + '</sheetData></worksheet>'
     xl = zipf({'xl/sharedStrings.xml': '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' + ''.join(f'<si><t>{x}</t></si>' for x in ss) + '</sst>', 'xl/worksheets/sheet1.xml': sh([['Semaine', 'Lundi', 'Mardi', 'Dimanche'], ['1', 'Repos', '5 km facile', '10 km'], ['2', 'Repos', '5 km facile', '10 km']])})
     dx = zipf({'word/document.xml': '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + ''.join(f'<w:p><w:r><w:t>{x}</w:t></w:r></w:p>' for x in ['Mon plan', 'Semaine 1', 'Mardi : 5 km facile', 'Semaine 2', 'Dimanche : 10 km']) + '</w:body></w:document>'})
-    r = pg.evaluate(r"""async L => { const out = []; for (const [n, b] of L) { const P = await Prog.readFile(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], n)); out.push(P.weeks.map(w => w.days.map((x, k) => x && x !== 'Repos' ? k + '=' + x : '').filter(Boolean).join(';')).join('|')); } try { await Prog.readFile(new File(['x'], 'a.pdf')); out.push('lu'); } catch (e) { out.push(e.message); } return out.join(' / '); }""", [['a.xlsx', xl], ['b.docx', dx]])
-    t('Programme : fichiers Excel et Word lus, PDF refusé proprement', r == '1=5 km facile;6=10 km|1=5 km facile;6=10 km / 1=5 km facile|6=10 km / format', r)
+    r = pg.evaluate(r"""async L => { const out = []; for (const [n, b] of L) { const P = await Prog.readFile(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], n)); out.push(P.weeks.map(w => w.days.map((x, k) => x && x !== 'Repos' ? k + '=' + x : '').filter(Boolean).join(';')).join('|')); } try { await Prog.readFile(new File(['x'], 'a.heic')); out.push('lu'); } catch (e) { out.push(e.message); } return out.join(' / '); }""", [['a.xlsx', xl], ['b.docx', dx]])
+    t('Programme : fichiers Excel et Word lus, photo refusée proprement', r == '1=5 km facile;6=10 km|1=5 km facile;6=10 km / 1=5 km facile|6=10 km / format', r)
+    def pdf(T, traits=''): # petit PDF écrit à la main : textes placés, traits facultatifs
+        c = (traits + ''.join(f'BT /F 10 Tf {x} {y} Td ({t}) Tj ET\n' for x, y, t in T)).encode('latin-1'); O = [b'<</Type/Catalog/Pages 2 0 R>>', b'<</Type/Pages/Kids[3 0 R]/Count 1>>', b'<</Type/Page/Parent 2 0 R/MediaBox[0 0 792 612]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>', b'<</Length %d>>stream\n' % len(c) + c + b'\nendstream', b'<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>']
+        d, X = b'%PDF-1.4\n', []
+        for i, o in enumerate(O): X.append(len(d)); d += b'%d 0 obj' % (i + 1) + o + b'endobj\n'
+        n = len(d); d += b'xref\n0 6\n0000000000 65535 f \n' + b''.join(b'%010d 00000 n \n' % x for x in X) + b'trailer<</Size 6/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF' % n; return base64.b64encode(d).decode()
+    tb = [(40, 560, 'Semaine'), (120, 560, 'Mardi'), (260, 560, 'Jeudi'), (400, 560, 'Dimanche')] + [q for w in (1, 2) for q in [(40, 590 - 60 * w, str(w)), (120, 590 - 60 * w, '5 km facile'), (260, 590 - 60 * w, '6 x 400 m avec'), (260, 578 - 60 * w, 'récup 1 min 30'), (400, 590 - 60 * w, '10 km')]]
+    ln = ''.join(f'35 {y} m 520 {y} l S\n' for y in (575, 545, 485, 425)) + ''.join(f'{x} 575 m {x} 425 l S\n' for x in (35, 115, 255, 395, 520)); tl = [(40, 550 - 16 * i, x) for i, x in enumerate(['Mon plan', 'Semaine 1', 'Mardi : 5 km facile', 'Semaine 2', 'Dimanche : 10 km'])]
+    r = pg.evaluate(r"""async L => { const out = []; for (const b of L) { try { const P = await Prog.readFile(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], 'a.pdf')); out.push(P.weeks.map(w => w.days.map((x, k) => x ? k + '=' + x.replace(/\n/g, '/') : '').filter(Boolean).join(';')).join('|')); } catch (e) { out.push(e.message); } } return out; }""", [pdf(tb), pdf(tb, ln), pdf(tl), pdf([])])
+    tw = '|'.join(['1=5 km facile;3=6 x 400 m avec récup 1 min 30;6=10 km'] * 2); t('Programme : PDF lus (tableau avec ou sans traits, texte), PDF sans texte signalé', r == [tw, tw, '1=5 km facile|6=10 km', 'image'], r)
     r = pg.evaluate(r"""() => { const K = ['aiPlan', 'mtUndo', 'moves', 'done'], sv = K.map(k => [k, store.get(k, null)]), p0 = { ...settings.p }, d0 = { ...done }, cf = window.confirm, rw = run.w, ra = race.active, dm = ctl.t && ctl.t.real; window.confirm = () => true; const L = []; try { run.w = null; race.active = false; if (ctl.t) ctl.t.real = 1;
       ipOpen(); $('ipText').value = 'Semaine 1\n' + Coach.DAYS.map(d => d + ' : 5 km facile + muscu jambes').join('\n') + '\nSemaine 2\nMardi : 3 x 1 km à 12 km/h'; const P = Prog.parse($('ipText').value); $('mtSheet').classList.add('hide');
       store.set('aiPlan', { id: 'tst', src: 'import', start: Coach.mondayISO(new Date()), title: 'x', weeks: Prog.build(P.weeks, {}), opts: {}, pSig: Moteur.pSig() }); rebuildProgram(); renderAll(); const f = () => PLAN.session(1, 0).segs[0].s, g = () => PLAN.session(2, 1).segs[1].s, a = f(), g0 = g();
