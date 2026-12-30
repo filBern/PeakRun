@@ -33,7 +33,7 @@ function askSaveUntethered(w, res) {
     if (inPlan) { done[w.id] = date; store.set('done', done); }
     hist.unshift({ date, id: w.id || null, name: w.name, sec: res.sec, km, dplus: res.dplus, est: true }); store.set('history', hist.slice(0, 300));
     sh.classList.add('hide'); toast('✓ « ' + w.name + ' » enregistrée.', 5000);
-    UNT_SAVE = true; try { safe(() => crTrainSync()); } finally { UNT_SAVE = false; } // bourse d'entraînement versée tout de suite
+    UNT_SAVE = true; try { if (typeof crTrainSync === 'function') safe(() => crTrainSync()); } finally { UNT_SAVE = false; } // bourse d'entraînement versée tout de suite
     safe(() => afterActivity(true)); renderAll();
   };
 }

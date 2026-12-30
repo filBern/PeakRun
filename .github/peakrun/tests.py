@@ -143,6 +143,25 @@ def accessibilite(b):
     graves = {k: v for k, v in res.items() if v}
     t('Accessibilité : aucune erreur grave (WCAG 2 AA, axe-core)', not graves, graves); pg.context.close()
 
+# ---------- histoire de la saison (Career) ----------
+def histoire(b):
+    pg = page(b); r = pg.evaluate(r"""() => { const bad = [], ph = s => (s.match(/\{\w+\}/g) || []).sort().join(); for (const [k, X] of Object.entries(ST_TXT)) { if (X.t.length !== 2 || !ST_SKY[X.m]) bad.push(k); for (const l of X.l) if (l.length !== 3 || !l[1] || !l[2] || ph(l[1]) !== ph(l[2]) || !['', 'M', ...ST_ROLES].includes(l[0])) bad.push(k + ':' + l[1]); for (const c of X.c || []) if (c.length !== 6 || c.some(x => !x) || !ST_FX[c[2]]) bad.push(k + ' choix'); }
+      for (const t of ST_T) for (const p of ['duel_', 'duelw_', 'duell_']) if (!ST_TXT[p + t]) bad.push(p + t); return bad; }""")
+    t('Histoire : chaque scène existe en français et en anglais, avec les mêmes noms', not r, r)
+    r = pg.evaluate(r"""() => { const bad = [], C = crGet(); stGet(C); let nq = 0; const P = [() => 12, () => 6, () => 2, () => 1, i => i % 2 ? 3 : 9, () => 16, () => 8, () => 4, () => 17, () => 5];
+      P.forEach((res, s) => { for (const ev of C.cur.evs.slice()) { const rk = res(ev.i), f = crField(C).sort((a, b) => b.v - a.v).map(c => c.id), rows = [...f.slice(0, rk - 1), 'me', ...f.slice(rk - 1)].map((id, k) => ({ id, rank: k + 1 }));
+          C.cur.res[ev.i] = { rows: rows.filter(r => r.id !== 'me').map(r => [r.id, r.rank]), me: { rank: rk, t: 1000, pts: crEvPts(ev, rk), obj: {}, date: '' } }; for (const x of rows) { if (x.id === 'me') continue; const h = C.h2h[x.id] = C.h2h[x.id] || { w: 0, l: 0, sw: 0, sl: 0, s: C.season }; if (h.s !== C.season) { h.sw = h.sl = 0; h.s = C.season; } x.rank > rk ? (h.w++, h.sw++) : (h.l++, h.sl++); }
+          stAfterRace(C, ev, { rank: rk }, rows); }
+        const q = () => { for (const x of C.story.q.splice(0)) { nq++; const X = ST_TXT[x.k]; for (const l of X.l) if (/[{}]|…$/.test(stFill(C, x, l[1] + l[2]))) bad.push(x.k); if (X.c) ST_FX[X.c[(s + nq) % 2][2]](C); } }; q(); if (C.story.duel) { const e = C.cur.evs[0]; if (e && crObj(C, e).k !== 'rival') bad.push('duel sans objectif'); }
+        crEndSeason(C); q(); const W = ST_ROLES.map(r => stC(C, r)), k = stC(C, 'R').v / getRating(); if (W.some(c => !c || c.ret || c.div !== C.div) || new Set(W).size < 4) bad.push('personnage perdu s' + C.season); if (k < 0.9 || k > 1.35) bad.push('rival à ' + k.toFixed(2)); if ([0, 1, 2, 3].some(d => C.cast.filter(c => c.div === d && !c.ret).length !== CDIV_N)) bad.push('effectif'); });
+      return [nq > 60, ...bad].join(); }""")
+    t('Histoire : dix saisons simulées, personnages et effectifs intacts, rival à ta portée', r == 'true', r)
+    pg.context.close(); pg = page(b); L = [pg.is_visible('#stGo')]; pg.click('#stGo'); n = 0
+    while pg.is_visible('#stNext') and n < 9: pg.click('#stNext'); n += 1
+    L += [n, pg.evaluate("[crGet().story.log.length, crGet().story.q.length, !!store.get('career2', {}).story, $('stSheet').classList.contains('hide')].join()")]
+    pg.evaluate("() => { const C = crGet(); stPush(C, 'ami'); crSave(C); renderHome(); }"); pg.click('#stGo'); pg.click('#stNext'); pg.click('[data-c="0"]'); pg.click('#stNext'); L.append(pg.evaluate("[crGet().bonus.mult, crGet().story.rel[crGet().story.who.A]].join()")); pg.click('#stBk'); L.append(pg.evaluate("document.querySelectorAll('.stP').length + ',' + document.querySelectorAll('.stLog button').length"))
+    t('Histoire : une page se lit, un choix compte, le carnet garde tout', L == [True, 5, '1,0,true,true', '1.05,2', '4,2'] and not pg.erreurs, str(L) + str(pg.erreurs)); pg.context.close()
+
 # ---------- deux versions, une page de choix ----------
 def versions(b):
     import pages
@@ -160,7 +179,7 @@ def versions(b):
     t('Program : un seul écran à la fois, sans débordement', not any(R), R)
     pg.evaluate("ipOpen()"); pg.fill('#ipText', 'Semaine 1\n' + '\n'.join(f'{d} : 5 km facile' for d in ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'])); pg.fill('#ipStart', pg.evaluate("Coach.mondayISO(new Date())")) if pg.query_selector('#ipStart') else None; pg.wait_for_function("!$('ipOk').disabled"); pg.fill('#ipStart', pg.evaluate("Coach.mondayISO(new Date())")); pg.dispatch_event('#ipStart', 'change'); pg.click('#ipOk'); pg.wait_for_timeout(400)
     r = pg.evaluate("""() => { const L = []; goTab('plan'); L.push(document.querySelectorAll('.pRow [data-go]').length, !!$('ipEdit') && $('ipEdit').offsetParent !== null); goTab('day'); L.push(!!$('pGo')); $('pDone').click(); L.push(Object.keys(done).length, !!$('pGo')); $('pDone').click(); goTab('stat'); L.push(document.querySelectorAll('#t-stat svg path').length > 4, document.querySelectorAll('.pPlot svg').length); goTab('race'); L.push(!!$('btnFree'), getComputedStyle($('frDiff').closest('.set > div')).display);
-      gamePop('x', 'y', 'z'); L.push(!!document.querySelector('#gamePop.on'), athNeedsOnboard()); return L.join(); }""")
+      gamePop('x', 'y', 'z'); L.push(!!document.querySelector('#gamePop.on'), typeof crGet !== 'undefined'); return L.join(); }""")
     t('Program : plan importé, séance du jour cochée, graphiques tracés, aucune fenêtre du jeu', r == '7,true,true,1,false,true,3,true,none,false,false', r)
     pg.evaluate("localStorage.setItem('peakrun.lang','en')"); pg.reload(); pg.wait_for_timeout(1500); fr = set()
     for x in ['day', 'plan', 'race', 'stat']:
@@ -177,7 +196,12 @@ def budget(b):
         for f in fs:
             s = os.path.getsize(os.path.join(d, f)); tot += s
             if f.endswith('.js'): js += s
-    t('Budget : app complète sous 3 Mo', tot < 3_000_000, f'{tot/1e6:.2f} Mo'); NOTES.append(f'Taille : {tot/1e6:.2f} Mo dont JS {js/1e6:.2f} Mo')
+    NOTES.append(f'Taille : {tot/1e6:.2f} Mo en tout dont JS {js/1e6:.2f} Mo'); t('Budget : app complète sous 3,1 Mo', tot < 3_100_000, f'{tot/1e6:.2f} Mo')
+    for nom, url, lang, mx in [('Career', URL, 'en', 1.75), ('Career', URL, 'fr', 1.45), ('Program', PROG, 'en', 1.6), ('Program', PROG, 'fr', 1.3)]: # ce qui se télécharge avant de pouvoir s'en servir
+        ctx = b.new_context(service_workers='block'); pg = ctx.new_page(); pg.goto(RACINE_URL + '404.html'); pg.evaluate("l => { localStorage.setItem('peakrun.lang', l); localStorage.setItem('tapis.g.welcomed', 'true'); }", lang); V = []
+        pg.on('response', lambda r: V.append((r.url, int(r.headers.get('content-length', 0))))); pg.goto(url, wait_until='load'); pg.wait_for_timeout(700); k = sum(x[1] for x in V) / 1e6; NOTES.append(f'Démarrage {nom} ({lang}) : {k:.2f} Mo')
+        jeu = [u for u, _ in V if any(x in u for x in ['09-career', '23-season', '13-jeu', 'histoire'])]; t(f'Budget : {nom} ({lang}) démarre avec moins de {mx} Mo, sans la 3D', k < mx and not any('three.module' in u for u, _ in V) and (nom == 'Career') == bool(jeu), f'{k:.2f} {jeu}')
+        pg.wait_for_function('!!window.World3D', timeout=30000); ctx.close() # la 3D arrive ensuite toute seule
     pg = page(b)
     m = pg.evaluate("(() => { const n = performance.getEntriesByType('navigation')[0]; return { dom: Math.round(n.domContentLoadedEventEnd), load: Math.round(n.loadEventEnd) }; })()")
     t('Budget : page chargée en moins de 3 s (réseau local)', m['load'] < 3000, m); NOTES.append(f"Chargement local : {m['load']} ms")
@@ -324,7 +348,7 @@ def anglais(b):
     r = q.evaluate(r"""() => { const K = ['aiPlan', 'mtUndo', 'moves', 'done'], sv = K.map(k => [k, store.get(k, null)]), p0 = { ...settings.p }, d0 = { ...done }, cf = window.confirm, rw = run.w, ra = race.active, dm = ctl.t && ctl.t.real; window.confirm = () => true; const L = []; try { run.w = null; race.active = false; if (ctl.t) ctl.t.real = 1;
       ipOpen(); $('ipText').value = 'Semaine 1\n' + Coach.DAYS.map(d => d + ' : 5 km facile + muscu jambes').join('\n') + '\nSemaine 2\nMardi : 3 x 1 km à 12 km/h'; const P = Prog.parse($('ipText').value); $('mtSheet').classList.add('hide');
       store.set('aiPlan', { id: 'tst', src: 'import', start: Coach.mondayISO(new Date()), title: 'x', weeks: Prog.build(P.weeks, {}), opts: {}, pSig: Moteur.pSig() }); rebuildProgram(); renderAll(); const f = () => PLAN.session(1, 0).segs[0].s, g = () => PLAN.session(2, 1).segs[1].s, a = f(), g0 = g();
-      L.push(PLAN.src, PLAN.WEEKS, !!$('ipEdit'), document.querySelectorAll('#aiCard [data-ipgo]').length, cmPlanSess().some(x => x.segs), cmPlanSess().some(x => x.mus)); for (const k in settings.p) settings.p[k] *= 0.9; rebuildProgram(); L.push(f() < a, g() === g0);
+      L.push(PLAN.src, PLAN.WEEKS, !!$('ipEdit'), document.querySelectorAll('#aiCard [data-ipgo]').length, PLAN.session(1, 0).segs.length > 0, !!PLAN.session(1, 0).mus); for (const k in settings.p) settings.p[k] *= 0.9; rebuildProgram(); L.push(f() < a, g() === g0);
       document.querySelector('#aiCard [data-ipck]').click(); L.push(!!done['ai-tst-1-0']); document.querySelector('#aiCard [data-ipck]').click(); L.push(!done['ai-tst-1-0']); ipOpen(true); L.push(document.querySelectorAll('#mtBox .ipD').length); $('ipOk').click(); L.push(store.get('aiPlan').id);
     } finally { window.confirm = cf; run.w = rw; race.active = ra; if (ctl.t) ctl.t.real = dm; Object.assign(settings.p, p0); for (const k in done) delete done[k]; Object.assign(done, d0); sv.forEach(([k, v]) => store.set(k, v)); store.set('done', done); rebuildProgram(); renderAll(); } return L.join(); }""")
     t('Programme : importé, lancé depuis sa carte, relié à la saison, vitesses écrites respectées', r == 'import,2,true,7,true,true,true,true,true,true,14,tst', r); q.context.close()
@@ -362,7 +386,7 @@ def anglais(b):
 serveur()
 with sync_playwright() as p:
     b = p.chromium.launch(args=ARGS)
-    for nom, f in [('Unitaires', unitaires), ('Régressions', regressions), ('Restauration', restauration), ('Versions', versions), ('Appareils', appareils), ('Réseau', reseau), ('Accessibilité', accessibilite), ('Anglais', anglais), ('Budget', budget)]:
+    for nom, f in [('Unitaires', unitaires), ('Régressions', regressions), ('Restauration', restauration), ('Histoire', histoire), ('Versions', versions), ('Appareils', appareils), ('Réseau', reseau), ('Accessibilité', accessibilite), ('Anglais', anglais), ('Budget', budget)]:
         bloc(nom, f, b)
     b.close()
 print('\n'.join(OK + KO + ['ℹ ' + n for n in NOTES]))

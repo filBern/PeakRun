@@ -223,7 +223,7 @@
 </div>
 <div class="toast hide" id="toast"></div>
 
-<script src="i18n/en.js"></script>
+<script>/* les traductions (300 Ko) seulement en anglais */try { if (localStorage.getItem('peakrun.lang') !== 'fr') throw 0; } catch (e) { document.write('<script src="i18n/en.js"><\/script>'); }</script>
 <script src="js/00-i18n.js"></script>
 <script src="version.js"></script>
 <script src="js/00-extend.js"></script>
@@ -235,12 +235,12 @@
 <script src="js/06-ble.js"></script>
 <script src="js/07-workout.js"></script>
 <script src="js/08-race.js"></script>
-<script src="js/09-career.js"></script>
+<script src="js/09-career.js"></script><!--career-->
 <script src="js/10-progress.js"></script>
 <script src="js/11-muscu.js"></script>
 <script src="js/12-strava.js"></script>
 <script src="js/13-home.js"></script>
-<script type="module" src="world3d.js"></script>
+<script src="js/13-jeu.js"></script><!--career-->
 <script src="js/14-offline.js"></script>
 <script src="js/15-layout.js"></script>
 <script src="js/16-menu.js"></script>
@@ -250,9 +250,10 @@
 <script src="js/20-road-catalog.js"></script>
 <script src="js/21-claude-plan.js"></script>
 <script src="js/22-runner-xp.js"></script>
-<script src="js/23-season-map.js"></script>
-<script src="js/24-seasons.js"></script>
-<script src="js/25-training-game.js"></script>
+<script src="js/23-season-map.js"></script><!--career-->
+<script src="js/24-seasons.js"></script><!--career-->
+<script src="js/25-suivi.js"></script>
+<script src="js/25-training-game.js"></script><!--career-->
 <script src="js/26-cast.js"></script>
 <script src="js/27-race-moments.js"></script>
 <script src="js/28-race-sound.js"></script>
@@ -274,6 +275,8 @@
 <script src="js/44-moteur.js"></script>
 <script src="js/45-plan.js"></script>
 <script src="js/46-programme.js"></script>
-<script src="js/47-apps.js"></script>{{JS}}
+<script src="js/47-apps.js"></script>
+<script src="i18n/histoire.js"></script><!--career-->
+<script src="js/49-histoire.js"></script><!--career-->{{JS}}
 </body>
 </html>

@@ -26,6 +26,7 @@ def pages():
         s = src
         for k, x in {**v, 'APP': app, 'WELCOME': WEL[app]}.items(): s = s.replace('{{' + k + '}}', x)
         assert '{{' not in s, app
+        s = '\n'.join(l.split('<!--')[0] if l.endswith(('<!--career-->', '<!--program-->')) else l for l in s.split('\n') if not (l.endswith(('<!--career-->', '<!--program-->')) and not l.endswith(f'<!--{app}-->')))
         out[f'{app}/index.html'] = '<!-- Produit par .github/peakrun/pages.py : modifier app.html, pas ce fichier. -->\n'.join(s.split('\n', 1)[0:1] + ['']) .rstrip('\n') + '\n' + s.split('\n', 1)[1]
         out[f'{app}/manifest.webmanifest'] = json.dumps({'name': v['SHORT'], 'short_name': v['SHORT'], 'description': v['DESC'], 'lang': 'en', 'id': './', 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#f3f6f8', 'theme_color': v['COLOR'], 'icons': [{'src': '../icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': '../icon.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any maskable'}]}, indent=2, ensure_ascii=False) + '\n'
     return out

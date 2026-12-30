@@ -22,7 +22,9 @@ const RCATS = [['fictif', 'Courses fictives (relief varié 0–10 %)'], ['parc',
 
 /* ---------- Arène 3D (superposée à l'app) ---------- */
 const arena = { open: false, world: null, mode: null };
-function whenWorld() { return window.World3D ? Promise.resolve() : new Promise((res, rej) => { addEventListener('world3d-ready', res, { once: true }); setTimeout(() => rej(new Error('Le moteur 3D ne s\'est pas chargé.')), 8000); }); }
+let world3dT = null;
+function loadWorld() { return (world3dT ||= import(new URL('world3d.js', document.baseURI).href).catch(e => { world3dT = null; throw e; })); } // le moteur 3D (1 Mo) se charge après l'ouverture, ou à la première course
+function whenWorld() { return window.World3D ? Promise.resolve() : new Promise((res, rej) => { addEventListener('world3d-ready', res, { once: true }); loadWorld().then(res, rej); setTimeout(() => rej(new Error('Le moteur 3D ne s\'est pas chargé.')), 45000); }); }
 /* ---------- Météo et heure de la journée (3D) : effet léger sur les CPU seulement, jamais sur le tapis ---------- */
 const WX_SKY = { clear: ['☀️', 'Dégagé'], cloudy: ['☁️', 'Nuageux'], rain: ['🌧️', 'Pluie'], fog: ['🌫️', 'Brouillard'], snow: ['❄️', 'Neige'] };
 const WX_TOD = { dawn: ['🌅', 'Aube'], day: ['🌞', 'Jour'], sunset: ['🌇', 'Coucher de soleil'], night: ['🌙', 'Nuit (frontale)'] };
@@ -1066,7 +1068,7 @@ function renderRaces() {
     <table class="stand">${st.map((x, k) => ({ x, k })).filter(({ x, k }) => k < 5 || Math.abs(k - (meRank - 1)) <= 3).map(({ x, k }, j, arr) => (j > 0 && arr[j - 1].k !== k - 1 ? '<tr><td></td><td style="color:var(--mut)">…</td><td></td></tr>' : '') + `<tr class="${x.me ? 'me' : ''}"><td>${k + 1}</td><td><i style="background:${x.color}"></i>${esc(x.name)} ${x.arch ? `<small>${esc(x.arch)}</small>` : ''}${(() => { const p = prevRank[x.id]; if (p == null || p === k) return ''; return p > k ? ` <small style="color:#3ddc84">▲${p - k}</small>` : ` <small style="color:#ff8080">▼${k - p}</small>`; })()}</td><td>${x.pts} pts</td></tr>`).join('')}</table>${safe2(() => { const c = {}; for (const r of league.results) for (const x of r.rows) if (x.kom) c[x.id] = (c[x.id] || 0) + 1; const b = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; if (!b) return ''; const nm = b[0] === 'me' ? 'Toi' : (st.find(x => x.id === b[0]) || {}).name; return `<div class="stats">⏱ Meilleur grimpeur de la saison : <b style="color:#ffd84a">${esc(nm || '')}</b> (${b[1]} prime${b[1] > 1 ? 's' : ''} de la montagne)</div>`; })}<div class="stats">${st.length} coureurs au classement.${(() => { if (!league.results.length || meRank < 2) return meRank === 1 && league.results.length ? ' <b style="color:var(--acc)">Tu mènes la saison !</b>' : ''; const a = st[meRank - 2], m = st[meRank - 1], left = seasonEvents().length - league.results.filter(r => seasonEvents().some(e => e.id === r.eventId)).length; return ` Tu es à <b style="color:var(--tx)">${a.pts - m.pts} pt${a.pts - m.pts > 1 ? 's' : ''}</b> de ${esc(a.name)}${left > 0 ? ' · ' + left + ' épreuve' + (left > 1 ? 's' : '') + ' à courir.' : a.name.endsWith('.') ? '' : '.'}`; })()}</div>
     <h2 style="margin-top:16px">Calendrier</h2>${evHTML}${safe2(palmaresHTML)}
   </div>
-  ${safe2(() => { const C = crGet(), nx = crNext(C), ev = nx != null ? C.cur.evs.find(e => e.i === nx) : null; return `<h2>Carrière</h2><div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>${CDIV[C.cur.div].ic} Saison ${C.season} · Division ${CDIV[C.cur.div].nm}</b><div class="stats">${ev ? 'Prochaine épreuve : ' + esc(ev.nm) : 'Saison terminée : la cérémonie t\'attend'}</div></div><button class="primary" id="btnGoCar">Ouvrir la carrière</button></div>`; })}
+  ${PRO ? '' : safe2(() => { const C = crGet(), nx = crNext(C), ev = nx != null ? C.cur.evs.find(e => e.i === nx) : null; return `<h2>Carrière</h2><div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>${CDIV[C.cur.div].ic} Saison ${C.season} · Division ${CDIV[C.cur.div].nm}</b><div class="stats">${ev ? 'Prochaine épreuve : ' + esc(ev.nm) : 'Saison terminée : la cérémonie t\'attend'}</div></div><button class="primary" id="btnGoCar">Ouvrir la carrière</button></div>`; })}
   <h2>Course libre</h2>
   <div class="card set">
     <div class="full"><label>Tracé (${Object.keys(Program.ROUTES).length} parcours)</label><select id="frRoute">${RCATS.map(([c, lbl]) => `<optgroup label="${lbl}">${Object.entries(Program.ROUTES).filter(([, r]) => r.cat === c).sort((a, b) => a[1].km - b[1].km).map(([k, r]) => `<option value="${k}" ${k === frSel ? 'selected' : ''}>${esc(r.name)} · ${r.km} km · ${r.dplus} m D+</option>`).join('')}</optgroup>`).join('')}</select><div class="stats" id="frInfo" style="margin-top:4px"></div><div id="frProf" style="margin-top:8px"></div></div>
@@ -1096,9 +1098,9 @@ function renderRaces() {
     box.prepend(nav); });
   if ($('btnLeague')) $('btnLeague').onclick = startLeagueRace;
   if ($('btnCotw')) $('btnCotw').onclick = startCotw;
-  safe(() => bindCareer(box));
+  if (!PRO) safe(() => bindCareer(box));
   if ($('btnGoCar')) $('btnGoCar').onclick = () => { goTab('car'); $('tabs').scrollIntoView({ behavior: 'smooth' }); };
-  safe(() => { if ($('t-car') && !$('t-car').classList.contains('hide')) renderHome(); if ($('t-gear') && !$('t-gear').classList.contains('hide')) renderGear(); });
+  if (!PRO) safe(() => { if ($('t-car') && !$('t-car').classList.contains('hide')) renderHome(); if ($('t-gear') && !$('t-gear').classList.contains('hide')) renderGear(); });
   if ($('btnRandom')) $('btnRandom').onclick = () => { // parcours fictif de 4 à 10 km, élimination une fois sur quatre
     const keys = Object.keys(Program.ROUTES).filter(k => Program.ROUTES[k].cat === 'fictif' && Program.ROUTES[k].km >= 4 && Program.ROUTES[k].km <= 10), rk = keys[Math.floor(Math.random() * keys.length)], r = Program.ROUTES[rk];
     const course = Race.courseFromRoute(r, rk), me = getRating(), elim = Math.random() < 0.25;

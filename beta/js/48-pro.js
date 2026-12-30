@@ -127,8 +127,7 @@ function renderStat() {
   extend('renderAll', 'Program : ses écrans suivent les données', function (next) { const r = next(); pRender(); return r; });
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => safe(renderStat), 200); });
 
-  // le jeu avance en silence (il lit les mêmes séances), sans fenêtre ni message ici
-  extend('athNeedsOnboard', 'Program : pas d\'athlète à créer', () => false); extend('showCeremony', 'Program : pas de cérémonie', () => {});
+  // le jeu avance en silence quand on ouvre Career (il lit les mêmes séances) ; rien de lui ne se charge ici
   extend('toast', 'Program : pas de niveau, de badge ni d\'équipement', function (next, m, ...r) { if (/^(⬆️|🏅|🏆 Équipement|🎒|💰)|saison|rival|division|carrière/i.test(String(m))) return; return next(m, ...r); });
   // parcours : seul, contre ton propre temps
   extend('startRace', 'Program : parcours libre sans adversaires', function (next, o) { if (o && o.kind === 'free') o = { ...o, cpus: [], elim: false, solo: true, title: String(o.title).replace(/^Élimination · /, '') }; return next(o); });

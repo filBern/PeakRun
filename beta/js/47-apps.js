@@ -16,3 +16,5 @@ if (!PRO) extend('renderAICard', 'jeu : le plan se gère dans PeakRun Program, l
   el.innerHTML = `<div class="card appPlan"><span class="apI" aria-hidden="true">📋</span><div><b>${P ? 'Ton programme' : 'Suis un vrai programme'}</b><div class="stats">${P ? `<span data-noi18n>${esc(T(P.title))}</span> · <span>${end ? 'Terminé' : 'Semaine ' + w + ' sur ' + P.weeks.length}</span>. <span>Ses séances apparaissent sur la carte de ta saison.</span>` : 'Crée un plan sur mesure ou importe le tien : ses séances apparaîtront sur la carte de ta saison.'}</div></div><a class="fbBtn" href="${appURL('program', P ? '#plan' : '#nouveau')}">${P ? 'Voir mon programme' : 'Créer ou importer'}</a></div>`;
 });
 if (!PRO) safe(() => { renderAll(); if (!$('t-car').classList.contains('hide')) $('t-prog').classList.remove('hide'); }); // le programme sous la carrière dès l'ouverture
+// le moteur 3D se prépare en arrière-plan une fois l'app utilisable (sauf si l'appareil économise ses données)
+addEventListener('load', () => setTimeout(() => { if (!(navigator.connection && navigator.connection.saveData)) safe(() => loadWorld().catch(() => {})); }, 2500));

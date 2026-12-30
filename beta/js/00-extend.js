@@ -39,6 +39,7 @@ const APP = document.documentElement.dataset.app || 'career', PRO = APP === 'pro
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href="#"]'); if (a) e.preventDefault(); });
 function extend(name, why, fn) {
   const base = window[name];
+  if (typeof base !== 'function' && PRO) return; // PeakRun Program ne charge pas le jeu : ses ajouts disparaissent avec lui
   if (typeof base !== 'function') throw new Error('extend : fonction inconnue « ' + name + ' »');
   window[name] = function (...args) { const self = this; return fn.call(self, (...a) => base.apply(self, a.length ? a : args), ...args); };
   EXTENSIONS.push({ fonction: name, ajout: why });

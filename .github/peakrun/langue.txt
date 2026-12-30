@@ -32,7 +32,7 @@ $('apReset').onclick = () => { if (confirm('Effacer les préférences apprises p
 /* ================= 2. Découper en semaines et en jours ================= */
 // blocs entre parenthèses : 3 x (…)
 // date au début d'une ligne ou dans une case : 2027-01-04, 4 janvier, January 4, 04/01/2027
-// le jeu avance en silence (il lit les mêmes séances), sans fenêtre ni message ici
+// le jeu avance en silence quand on ouvre Career (il lit les mêmes séances) ; rien de lui ne se charge ici
 // parcours : seul, contre ton propre temps
 // plein écran (iPad et ordinateur ; l'iPhone ne le permet pas pour une page web)
 // saison en cours : on passe aux épreuves fixes si tu n'en as encore couru aucune
@@ -73,6 +73,8 @@ Cette semaine : 12 séance12 de renforcement12.
 Chloé T.
 Claude connaît la carte de saison
 Connexion au vélo impossible :
+Course de la semaine
+Course de la semaine ·
 Course reprise en pause à
 Courses : trois façons de courir
 Côte de
@@ -99,9 +101,9 @@ Inès L.
 Jean-Sébastien
 Josée V.
 Jérémie
+L'aide s'affichera au début de ta prochaine course en 3D.
 Le tapis marche à
 Le tapis suit les descentes jusqu'à
-Les courses 3D deviennent des pistes de jeu en boucle : rampes, ponts sur piliers, tunnels, maisons et spectateurs. Au départ, la caméra montre tout le circuit puis plonge vers toi (touche l'écran pour l'abréger). Même distance et même D+ ; les descentes restent à 0 % sur le tapis. Tu peux revenir au tracé d'origine dans Réglages.
 Marche rapide à
 Marie-Ève B.
 Mieux que ta dernière fois de
@@ -111,7 +113,6 @@ Nouveau meilleur temps sur
 Noémie
 Océane
 Pas invalide : entre 0,1 et
-Pendant une course, ta némésis (le rival qui t'a battu le plus souvent) porte une étiquette rouge et une flèche bien visible dans la 3D, et l'écart s'affiche en direct : « 12 s devant toi » ou « tu as 8 s d'avance ». Le Journal te prévient aussi quand elle te dépasse.
 Pilote auto : 12 préférence12 apprise12 pendant cette course.
 Pilote auto : préférence retenue pour
 Plan de Claude enregistré :
@@ -241,7 +242,6 @@ est éliminé ·
 est éliminé. Encore
 et toute sa progression ?
 exercices. On commence par
-extend('athNeedsOnboard', 'Program : pas d'athlète à créer', () => false); extend('showCeremony', 'Program : pas de cérémonie', () => {});
 extend('goTab', 'Program : cinq onglets, rien du jeu', function (next, t) {
 extend('renderAll', 'Program : ses écrans suivent les données', function (next) { const r = next(); pRender(); return r; });
 extend('renderHist', 'Program : le journal liste les séances, les graphiques sont dans Progrès', function (next) { const r = next(); safe(() => drop($('t-hist'), /^(Bilan de la semaine|Charge d'entraînement|Tes records|Meilleurs temps|Distance par|Temps par|D+ par)/)); return r; });
@@ -257,6 +257,14 @@ function musItems(t) { // « squat 3x8, hip thrust 4 x 10 » → exercices de l'
 function runParts(txt, o, depth = 0) { // texte d'une séance de course → segments
 function split(s) { // virgules, +, « puis » : sauf dans les parenthèses et les nombres
 garde l'avantage :
+histoire : des pages arrivent aussi entre les courses
+histoire : fin de chapitre, personnages de la saison suivante
+histoire : l'épilogue suit la remise des prix
+histoire : la page du moment, sous ton athlète
+histoire : le duel accepté devient l'objectif de l'épreuve
+histoire : les personnages réagissent à la course
+histoire : répliques remises à zéro
+histoire : tes personnages te parlent en course
 historique montre des séances manquées ou jugées très dures, allège.
 historique ou à l
 historique récent, le ressenti et l
@@ -442,6 +450,7 @@ x / 3600, v => (Math.round(v * 10) / 10).toLocaleString(pLoc) + ' h', pHM], km: 
 ⏱ Barrière
 ▲ Côte de 12
 ▶ Départ (
+⚔ Duel de l'épreuve :
 ⚔ Tu passes devant
 ⚡ Sprint bouclé en
 ⛰ 1212 · 12 (tracé réel : 12 km, 12 m D+, source 12)12
