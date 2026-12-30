@@ -5,6 +5,7 @@
 
 /* ---------- Suivi de la séance : étoiles, défis et test ---------- */
 let CM_PEND = null;
+const cmIsTest = w => w.id === 'cm-test' || (String(w.id).startsWith('ai-') && !!(w.segs && w.segs[2] && /^Test de 12 minutes/.test(w.segs[2].n))); // le test peut aussi venir du plan
 function cmTestSess() {
   const P = settings.p, r1 = v => Math.round(v * 10) / 10;
   return { id: 'cm-test', name: '⏱ Test 12 min', cmKind: 'test', segs: [
@@ -31,7 +32,7 @@ extend('render', 'suivi des étoiles, des défis et du test pendant la séance',
     T.minAdj = Math.min(T.minAdj ?? 0, run.adjS || 0);
     if (run.total >= 300) { T.minA5 = Math.min(T.minA5 ?? 99, run.adjS || 0); T.minI5 = Math.min(T.minI5 ?? 99, run.adjI || 0); }
     if (run.paused) T.paused = true;
-    if (run.w.id === 'cm-test') {
+    if (cmIsTest(run.w)) {
       if (run.idx === 2 && T.d1 == null) { T.d1 = run.dist; T.t1 = run.total; }
       if (run.idx >= 3 && T.d1 != null && T.d2 == null) { T.d2 = run.dist; T.t2 = run.total; }
     }
@@ -49,7 +50,7 @@ extend('endWorkout', 'étoiles, défis et test de la séance qui finit', functio
     if (comp >= 0.9 && T.minI5 != null && T.minI5 >= 1) chs.push('incl');
     const cap = hrCfg().cap; if (comp >= 0.9 && HR.n && cap && HR.sum / HR.n < cap * 0.8) chs.push('hr');
     const d = { st, chs, kind: w.cmKind || undefined };
-    if (w.id === 'cm-test' && T.d1 != null && T.d2 != null && T.t2 - T.t1 >= 600) { const kmh = (T.d2 - T.d1) / (T.t2 - T.t1) * 3600; if (kmh > 3) { d.test = +kmh.toFixed(2); d.testF = cmTestApply(kmh); } }
+    if (cmIsTest(w) && T.d1 != null && T.d2 != null && T.t2 - T.t1 >= 600) { const kmh = (T.d2 - T.d1) / (T.t2 - T.t1) * 3600; if (kmh > 3) { d.test = +kmh.toFixed(2); d.testF = cmTestApply(kmh); } }
     CM_PEND = { t0: Date.now() - 5000, d };
   });
   const r = next();

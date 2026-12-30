@@ -5,7 +5,7 @@ function switchProfile(id) { gstore.set('active', id); location.reload(); }
 function renderProfList() {
   $('profList').innerHTML = profiles.map(p => {
     const q = makeStore(pfxOf(p.id)).get('quest', null);
-    const st2 = makeStore(pfxOf(p.id)), ap = st2.get('aiPlan', null), sub = ap ? 'Plan de Claude · ' + ap.weeks.length + ' sem.' : q && q.goal && !q.keepTQ ? Coach.GOALS[q.goal].label + ' · ' + q.weeks + ' sem.' : 'Aucun plan';
+    const st2 = makeStore(pfxOf(p.id)), ap = st2.get('aiPlan', null), sub = ap ? (ap.src === 'moteur' ? 'Plan sur mesure · ' : 'Plan de Claude · ') + ap.weeks.length + ' sem.' : q && q.goal && !q.keepTQ ? Coach.GOALS[q.goal].label + ' · ' + q.weeks + ' sem.' : 'Aucun plan';
     return `<div class="prow"><div class="t"><b>${esc(p.name)}</b>${p.id === PID ? ' <span style="display:inline;color:var(--acc)">· actif</span>' : ''}<span>${esc(sub)}</span></div>
       ${p.id === PID ? '' : `<button data-sw="${p.id}">Choisir</button>`}<button data-ed="${p.id}">Modifier</button>${p.id === 'main' ? '' : `<button data-del="${p.id}" aria-label="Supprimer le profil" title="Supprimer le profil">✕</button>`}</div>`;
   }).join('');
@@ -38,8 +38,8 @@ function openQuest(id) {
     <div class="qh" id="qDiscHint"></div>
     <label class="ql">Ton objectif, en tes mots</label>
     <textarea id="qGoalTxt" rows="4" style="width:100%" maxlength="1500" placeholder="Ex. : courir un trail de 18 km en mai, prendre du muscle, perdre du poids, revenir d'une blessure, préparer un 10 km en moins d'une heure… Ajoute tes contraintes : jours, autres sports, matériel, douleurs.">${esc(q0.goalText || (st.get('aiReq', {}) || {}).req || '')}</textarea>
-    <div class="qh">Claude s'en sert pour bâtir un plan sur mesure (course, vélo et muscu) dans l'onglet Programme.</div>
-    <label class="ql">Plan automatique, sans Claude</label><select id="qGoal"></select>
+    <div class="qh">L'app le lit pour bâtir ton plan : course, vélo et muscu, sans connexion.</div>
+    <label class="ql">Objectif principal</label><select id="qGoal"></select>
     <label class="ql">Course objectif (facultatif)</label><select id="qRoute"></select>
     <label class="ql">Date de l'objectif (facultatif)</label><input type="date" id="qDate" value="${q0.goalDate || ''}">
     <label class="ql">Sinon, durée du plan</label><select id="qWeeks">${[6, 8, 10, 12, 16, 20, 24].map(n => opt(n, n + ' semaines', (q0.weeks || 12) === n)).join('')}</select>
@@ -77,7 +77,8 @@ function openQuest(id) {
     let weeks = +$('qWeeks').value;
     if (goalDate) { weeks = Math.ceil((Date.parse(goalDate) - Date.parse(start) + 86400000) / (7 * 86400000)); if (weeks < 4) return toast('La date de l\'objectif doit être dans au moins 4 semaines.'); weeks = Math.min(40, weeks); }
     const q = { id: p.id, goal: $('qGoal').value, level: +$('qLevel').value, t5, days: dsel, maxMin: +$('qMax').value, weeks, start, goalDate, goalRoute: ($('qRoute') && $('qRoute').value) || null, disc, goalText: $('qGoalTxt').value.trim().slice(0, 1500) };
-    if (q.goalText) { const AR = st.get('aiReq', {}) || {}; st.set('aiReq', { ...AR, req: q.goalText, date: goalDate || AR.date || '' }); if (q.goalText !== (q0.goalText || '')) st.set('aiAsk', 1); }
+    if (q.goalText) { const AR = st.get('aiReq', {}) || {}; st.set('aiReq', { ...AR, req: q.goalText, date: goalDate || AR.date || '' }); }
+    st.set('mtAsk', 1); // le plan se bâtit au chargement (js/45-plan.js)
     if (q.goal === 'debut' && q.level >= 2) q.level = 1;
     st.set('quest', q);
     // allures calculées (uniquement si le profil est nouveau ou si la personne le confirme)

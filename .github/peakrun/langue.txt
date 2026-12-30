@@ -17,6 +17,7 @@ $('apReset').onclick = () => { if (confirm('Effacer les préférences apprises p
 ) : en course, la base suit la pente du parcours.
 ) : la puissance est lue, la résistance se règle à la main.
 ) et ta séance va au journal.
+)|sous(?: les)?|under|sub|en dessous de|below)s*-?s*(?:(une|1|one)s+(?:heure|hour)|(d{1,2})s*h(?:eures?|ours?)?s*(d{2})?|(d{1,2}):(d{2})(?::(d{2}))?|(d{2,3})s*(?:min|mn|minutes?|b))/))) {
 + (typeof LANG !== 'undefined' && LANG === 'en' ? 'n- IMPORTANT : la personne utilise l'app en anglais. Écris tous les textes destinés à la personne (summary, title, why, notes, noms de segments n) en anglais simple, phrases courtes.' : '');
 +12 · 12 séance12
 , chronométré
@@ -130,6 +131,8 @@ Vitesse du capteur ×
 Vélo jumelé (
 W. Nouveau FTP estimé :
 WalkingPad << état
+\b(?:du|from)\s+(\d{1,2})(?:er)?\s*(?:
+absent du
 activité
 ajoute l'import de fichiers d'activités au questionnaire du profil
 ambiance 3D choisie dans les réglages
@@ -200,6 +203,8 @@ en carrière !
 en-tête : Journal et Réglages
 entraînement/.test(txt)) return; return next(C, noMoney(txt)); });
 entraîneur de l
+entraîneur intégré : bilan de la semaine, et vitesses recalculées quand tes allures ou ton tapis changent
+entraîneur intégré : sa carte dans le Programme
 environ 10 % par semaine au plus, semaine allégée toutes les 3 ou 4 semaines, affûtage avant l
 envoi refusé (
 est parti|départ|on repart|repartir/.test(s)) return [
@@ -230,6 +235,7 @@ libérer
 lien pour signaler un appareil qui fonctionne ou non
 longue distance : barrières horaires, ravitaillement, étapes
 longue distance : nuit, barrières, ravitaillement, mode longue sortie
+longue le
 longue sortie : ravitaillement et mode sobre
 longue sortie : ravitaillement et étapes
 légende repliée
@@ -249,10 +255,12 @@ neuvième
 nom du segment
 numéro de série
 n° de série ignoré :
+objectif le
 onzième
 page en arrière-plan
 pas d'entraînement depuis
 pas de bannière Nouveautés
+pas le
 pastille de connexion à jour
 plan de Claude : carte du plan, profil sans plan
 plan de Claude : ses jours de muscu remplacent ceux par défaut
@@ -320,6 +328,7 @@ tuile cardio dans la séance
 télémétrie illisible :
 une semaine à l
 une séance de côtes ou de la sortie longue.
+vers le
 vingt et unième
 vingt-cinquième
 vingt-deuxième
@@ -331,6 +340,7 @@ vingt-sixième
 vingt-troisième
 vingtième
 visé
+visé :
 vélo : annonces en watts et cadence
 vélo : parcours vélo, pas d'échauffement à pied, carrière réservée à la course
 vélo : watts, cadence et cibles en watts à l'écran
@@ -394,4 +404,3 @@ vélo reconnecté
 🐇 Devant le lièvre :
 🐇 Décroché :
 👻 12 m 12 ta dernière fois
-🤖 Séances de ton plan de Claude, «

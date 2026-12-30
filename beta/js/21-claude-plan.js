@@ -16,7 +16,7 @@ function aiMakePlan(P) {
   let hasMus = false;
   if (typeof MSESS !== 'undefined') { // séances de muscu de Claude : inscrites comme séances de l'onglet Muscu (minuteur, charges, historique)
     for (let j = MSESS.length - 1; j >= 0; j--) if (MSESS[j].ai) MSESS.splice(j, 1);
-    P.weeks.forEach((W, wi) => W.days.forEach((d, k) => { if (d.mus) { hasMus = true; MSESS.push({ id: 'ai-' + P.id + '-' + (wi + 1) + '-' + k, nm: d.title, ico: '🏋️', min: 45, why: d.why || d.detail || '', items: d.mus.map(x => [x.id, 'ai', x.sets, x.reps, x.rest, x.note]), ai: true }); } }));
+    P.weeks.forEach((W, wi) => W.days.forEach((d, k) => { if (d.mus) { hasMus = true; MSESS.push({ id: 'ai-' + P.id + '-' + (wi + 1) + '-' + k, nm: d.mnm || d.title, ico: '🏋️', min: 45, why: d.why || d.detail || '', items: d.mus.map(x => [x.id, 'ai', x.sets, x.reps, x.rest, x.note]), ai: true }); } }));
   }
   const dateOf = (w, k) => new Date(start + ((w - 1) * 7 + k) * 86400000);
   function session(w, k) {
@@ -25,14 +25,14 @@ function aiMakePlan(P) {
     const W = P.weeks[w - 1], d = W && W.days[k];
     let s;
     if (!d || d.type === 'repos') s = { ...base, type: 'repos', title: d && d.title || 'Repos', detail: d && d.detail || '', segs: null };
-    else if (d.segs) { const segs = d.segs.map(x => Program.B.seg(x.d, x.s, x.i, x.n)); s = { ...base, type: d.type, title: d.title, detail: d.detail, segs, ...Program.stats(segs), note: d.why ? '💡 ' + d.why : '', name: 'S' + w + ' · ' + d.title }; }
+    else if (d.segs) { const segs = d.segs.map(x => Program.B.seg(x.d, x.s, x.i, x.n)); s = { ...base, type: d.type, title: d.title, detail: d.detail, segs, ...Program.stats(segs), note: d.why ? '💡 ' + d.why : '', mus: d.mus ? base.id : undefined, name: 'S' + w + ' · ' + d.title }; }
     else if (d.mus) s = { ...base, type: 'muscu', title: d.title, detail: d.detail || d.mus.length + ' exercices', segs: null, why: d.why, mus: base.id };
     else if (d.bk) s = { ...base, type: 'velo', title: d.title, detail: d.detail, segs: null, bk: d.bk, why: d.why, sec: d.bk.reduce((a, x) => a + x.d, 0) };
     else s = { ...base, type: d.type, title: d.title, detail: d.detail, segs: null, why: d.why };
     return (cache[key] = s);
   }
   return {
-    kind: 'ai', title: P.title, WEEKS: N, session, hasMus,
+    kind: 'ai', src: P.src, title: P.title, WEEKS: N, session, hasMus,
     weekInfo: w => { let km = 0; for (let k = 0; k < 7; k++) { const s = session(w, k); if (s.segs) km += s.km; } const W = P.weeks[w - 1]; return { vol: Math.round(km), deload: !!(W && /all[eé]g|r[eé]cup|d[eé]charge/i.test(W.phase + ' ' + W.focus)) }; },
     phaseOf: w => ({ name: (P.weeks[w - 1] && P.weeks[w - 1].phase) || 'Plan' }),
     dateOf, weekOfDate: d => { const n = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - start) / 86400000); return { w: Math.floor(n / 7) + 1, k: ((n % 7) + 7) % 7 }; }
@@ -265,7 +265,7 @@ document.addEventListener('click', e => {
   startWorkout({ id: s.id, name: '🚴 ' + s.title, segs: s.bk.map(x => ({ d: x.d, s: Math.round(x.p * F), i: x.i, n: x.n, c: x.c, p: x.p })), bike: true });
 });
 (function () {
-  extend('musDayHTML', 'plan de Claude : séances vélo, activités et explications dans le calendrier', function (m0, s, w, date) { const h = m0(s, w, date) || ''; if (!s || !String(s.id).startsWith('ai-')) return h; return (s.bk ? aiBikeHTML(s) : s.mus ? (s.why ? `<div class="stats" style="font-size:12px;margin-top:6px">💡 ${esc(s.why)}</div>` : '') : (s.type === 'autre' || s.type === 'muscu') ? aiOtherHTML(s) : '') + h; });
+  extend('musDayHTML', 'plan de Claude : séances vélo, activités et explications dans le calendrier', function (m0, s, w, date) { const h = m0(s, w, date) || ''; if (!s || !String(s.id).startsWith('ai-')) return h; return (s.bk ? aiBikeHTML(s) : s.mus && !s.segs ? (s.why ? `<div class="stats" style="font-size:12px;margin-top:6px">💡 ${esc(s.why)}</div>` : '') : (s.type === 'autre' || s.type === 'muscu') ? aiOtherHTML(s) : '') + h; });
   // jours de muscu : ceux du plan de Claude quand il en contient
   extend('musForDay', 'plan de Claude : ses jours de muscu remplacent ceux par défaut', function (f0, s, w, date) { const key = date.toISOString().slice(0, 10);
     if (s && s.mus) return { list: [[s.mus, 'main']], light: false, key };
@@ -275,7 +275,7 @@ document.addEventListener('click', e => {
     const r = r0(), none = PLAN && PLAN.kind === 'none';
     ['planBars', 'days'].forEach(id => { const e = $(id); if (e) e.style.display = none ? 'none' : ''; });
     document.querySelectorAll('#t-prog > .wk, #t-prog > p.hint').forEach(e => e.style.display = none ? 'none' : '');
-    if (none) { $('planHead').innerHTML = '<div><b>Aucun plan pour l\'instant</b><span>Crée un plan avec Claude (ci-dessus), ou réponds au questionnaire du profil pour un plan automatique.</span></div><button id="btnEditQ">Questionnaire</button>'; $('btnEditQ').onclick = () => openQuest(PID); }
+    if (none) { $('planHead').innerHTML = '<div><b>Aucun plan pour l\'instant</b><span>Touche Créer ci-dessus : l\'app bâtit ton plan toute seule.</span></div><button id="btnEditQ">Questionnaire</button>'; $('btnEditQ').onclick = () => openQuest(PID); }
     safe(renderAICard); return r;
   });
 })();

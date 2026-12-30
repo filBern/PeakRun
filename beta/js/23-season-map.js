@@ -194,7 +194,7 @@ function cmPlanSess(weeks = 2) {
   const out = [];
   for (let w = Math.max(1, todayWK.w); w < todayWK.w + weeks && w <= PLAN.WEEKS; w++) for (let k = 0; k < 7; k++) {
     if (w === todayWK.w && k < todayWK.k - 2) continue;
-    const x = PLAN.session(w, k); if (x && !done[x.id] && (x.segs || x.mus)) out.push(x);
+    const x = PLAN.session(w, k); if (!x) continue; const r = x.segs && !done[x.id], m = x.mus && !(x.segs ? false : done[x.id]) && !safe2(() => musLog().some(y => y.id === x.mus)); if (r || m) out.push({ ...x, segs: r ? x.segs : null, mus: m ? x.mus : null }); // course et muscu du même jour comptent séparément
   }
   return out;
 }
@@ -338,7 +338,7 @@ function crNodeInfo(C, M, n) {
   else if (n.t === 'race') d = `Épreuve du championnat : <b>${esc(ev ? ev.nm : '')}</b>.${evTxt}<div class="stats">🎯 ${esc(crObjTxt(safe2(() => crObj(C, ev)) || { k: 'top', x: 10 }))}</div>`;
   else if (n.t === 'elite') d = `Rivaux de la division supérieure sur <b>${esc(ev ? ev.nm : '')}</b>. Argent doublé et un atout pour la saison.${evTxt}<div class="stats">🎯 Finis dans le top 8</div>`;
   else if (n.t === 'final') d = `La longue course de fin de saison : <b>${esc(ev ? ev.nm : '')}</b>. Points +10 et argent ×1,5.${evTxt}<div class="stats">Sa distance suit ta plus longue sortie du programme.</div>`;
-  else if (n.t === 'run') { const K = cmR(n.kind), w = cmRunSess(M, n), f = n.kind === 'longue' || n.kind === 'dosados' ? 2 : 1; d = `${K[3]}.${w ? ` ${w.plan ? '🤖 Séance de ton plan de Claude' : 'Séance proposée'} : <b>${esc(w.name.replace('⛰ ', ''))}</b> (${fmtDur(w.segs.reduce((a, x) => a + x.d, 0))}).<div class="stats">💡 ${esc(w.why)}</div>` : ''}<div class="stats">N'importe quelle course de ${n.kind === 'longue' ? '45' : '15'} min et plus la franchit aussi (pas le vélo ni la muscu). +${cMoney(70 * m * (n.kind === 'longue' ? 1.5 : 1))} à +${cMoney(160 * m * (n.kind === 'longue' ? 1.5 : 1))} selon tes étoiles, et +${f} forme.</div>`; }
+  else if (n.t === 'run') { const K = cmR(n.kind), w = cmRunSess(M, n), f = n.kind === 'longue' || n.kind === 'dosados' ? 2 : 1; d = `${K[3]}.${w ? ` ${w.plan ? '🧭 Séance de ton plan' : 'Séance proposée'} : <b>${esc(w.name.replace('⛰ ', ''))}</b> (${fmtDur(w.segs.reduce((a, x) => a + x.d, 0))}).<div class="stats">💡 ${esc(w.why)}</div>` : ''}<div class="stats">N'importe quelle course de ${n.kind === 'longue' ? '45' : '15'} min et plus la franchit aussi (pas le vélo ni la muscu). +${cMoney(70 * m * (n.kind === 'longue' ? 1.5 : 1))} à +${cMoney(160 * m * (n.kind === 'longue' ? 1.5 : 1))} selon tes étoiles, et +${f} forme.</div>`; }
   else if (n.t === 'mus') { const ms = cmMusSess(M, n); d = ms ? `<b>${esc(ms.nm)}</b> (≈ ${ms.min} min), dans l'onglet Muscu.<div class="stats">💡 ${esc(ms.why)}</div><div class="stats">+${cMoney(110 * m)} et +1 forme</div>` : ''; }
   else if (n.t === 'test') { const T = store.get('cmTests', []) || [], l = T[T.length - 1]; d = `Le contre-la-montre de début d'étape : 12 min le plus vite possible, en ajustant la vitesse avec + et −. Le résultat recale tes allures, et donc toutes les séances qui suivent.${l ? `<div class="stats">Dernier test : ${fmt1(toDisp(l.kmh))} ${uS()} (${new Date(l.date).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })})</div>` : ''}<div class="stats">Seul le test franchit cette case. +${cMoney(70 * m)} à +${cMoney(160 * m)} selon tes étoiles, et +1 forme.</div>`; }
   else if (n.t === 'boss') d = `La course qui clôt l'étape : <b>${esc(ev ? ev.nm : '')}</b>. Points +5 et argent ×1,25, puis place à l'étape suivante.${evTxt}`;
@@ -376,7 +376,7 @@ function cmTodayHTML() {
   const n = M.sel && cmNode(M, M.sel.id), dis = !ctl.ready || run.w || race.active ? 'disabled' : '', link = '<button class="glink" data-cmprog>Voir la carte du programme ›</button>';
   if (!n) { const o = cmNext(M); return `<div class="gtitle homeTrainTitle">Choisis ta prochaine case</div><div class="stats">${o.map(x => esc(cmNodeName(x))).join(' · ')}</div>${link}`; }
   let t = cmNodeName(n), st = '', go = '';
-  if (n.t === 'run') { const w = cmRunSess(M, n); if (w) { t = w.name.replace('⛰ ', ''); st = cmNodeName(n) + ' · ' + fmtDur(w.segs.reduce((a, x) => a + x.d, 0)) + (w.plan ? ' · 🤖 plan de Claude' : ''); go = `<button class="primary homeTrainAction" data-cmgo="lib" ${dis}>Démarrer la séance</button>`; } }
+  if (n.t === 'run') { const w = cmRunSess(M, n); if (w) { t = w.name.replace('⛰ ', ''); st = cmNodeName(n) + ' · ' + fmtDur(w.segs.reduce((a, x) => a + x.d, 0)) + (w.plan ? ' · 🧭 ton plan' : ''); go = `<button class="primary homeTrainAction" data-cmgo="lib" ${dis}>Démarrer la séance</button>`; } }
   else if (n.t === 'mus') { const m = cmMusSess(M, n); t = m ? m.nm : t; st = '🏋️ Muscu' + (m ? ' · ≈ ' + m.min + ' min' : ''); go = `<button class="primary homeTrainAction" data-cmgo="mus" ${run.w || race.active ? 'disabled' : ''}>Ouvrir la muscu</button>`; }
   else if (n.t === 'test') { t = '⏱ Test 12 min'; st = 'Test de référence · ≈ 25 min'; go = `<button class="primary homeTrainAction" data-cmgo="test" ${dis}>Démarrer le test</button>`; }
   else if (n.t === 'camp') { const cp = CCAMP.find(x => x.id === n.camp); t = cp ? cp.nm : t; st = '⛺ Stage'; go = `<button class="primary homeTrainAction" data-cmgo="camp" ${dis}>Faire le stage</button>`; }
@@ -458,7 +458,7 @@ document.addEventListener('click', e => {
       let el = $('progMap'); if (!M) { if (el) el.remove(); return; }
       if (!el) { el = document.createElement('div'); el.id = 'progMap'; }
       ph.after(el); const ai = $('aiCard'); if (ai) el.after(ai);
-      const jx = ph.querySelector('.jx'), src = PLAN && PLAN.kind === 'ai' ? '🤖 Séances de ton plan de Claude, « ' + PLAN.title + ' »' : 'Séances du catalogue trail, à la durée de ton profil (' + cmMaxMin() + ' min max)';
+      const jx = ph.querySelector('.jx'), src = PLAN && PLAN.kind === 'ai' ? '🧭 Séances de ton plan, « ' + PLAN.title + ' »' : 'Séances du catalogue trail, à la durée de ton profil (' + cmMaxMin() + ' min max)';
       ph.innerHTML = `<div><b>Programme · saison ${C.season} ${jx ? jx.outerHTML : ''}</b><span>Chaque case de la carte est une séance : choisis ta route. ${esc(src)}.</span></div><button id="btnEditQ">Profil</button>`;
       $('btnEditQ').onclick = () => openQuest(PID);
       el.innerHTML = crMapCardHTML(C).replace('gnext cmCard', 'cmCard cmProg');
