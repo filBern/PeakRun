@@ -96,13 +96,13 @@ const Import = (() => {
 
   // fichiers compressés : .gz (archives Strava) et .zip (export « fichier d'origine » de Garmin Connect)
   const inflate = async (u8, fmt) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream(fmt))).arrayBuffer());
-  async function unzip(buf) {
+  async function unzip(buf, want = /\.(fit|gpx|tcx)$/i) {
     const v = new DataView(buf), out = []; let e = buf.byteLength - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) return out;
     let p = v.getUint32(e + 16, true); const n = v.getUint16(e + 10, true);
     for (let k = 0; k < n; k++) {
       const meth = v.getUint16(p + 10, true), csz = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
       const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nl)); p += 46 + nl + xl + cl;
-      if (!/\.(fit|gpx|tcx)$/i.test(name)) continue;
+      if (!want.test(name)) continue;
       const ds = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), raw = new Uint8Array(buf, ds, csz);
       out.push({ name, data: meth === 8 ? await inflate(raw, 'deflate-raw') : meth === 0 ? raw.slice() : null });
     }
@@ -148,7 +148,7 @@ const Import = (() => {
   }
   function level(s) { if (!s) return 0; if (s.kmWeek < 8 || s.perWeek < 1.5) return 1; if (s.kmWeek < 30) return 2; return 3; }
   function days(s) { const n = Math.max(2, Math.min(5, Math.round(s.perWeek))); return s.dayCount.map((c, k) => [c, k]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, n).map(x => x[1]).sort((a, b) => a - b); }
-  return { readFiles, summarize, level, days, isRun };
+  return { readFiles, summarize, level, days, isRun, unzip };
 })();
 
 /* ---------- Dans le questionnaire du profil ---------- */

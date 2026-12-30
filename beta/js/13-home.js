@@ -5,7 +5,7 @@ function switchProfile(id) { gstore.set('active', id); location.reload(); }
 function renderProfList() {
   $('profList').innerHTML = profiles.map(p => {
     const q = makeStore(pfxOf(p.id)).get('quest', null);
-    const st2 = makeStore(pfxOf(p.id)), ap = st2.get('aiPlan', null), sub = ap ? (ap.src === 'moteur' ? 'Plan sur mesure · ' : 'Plan de Claude · ') + ap.weeks.length + ' sem.' : q && q.goal && !q.keepTQ ? Coach.GOALS[q.goal].label + ' · ' + q.weeks + ' sem.' : 'Aucun plan';
+    const st2 = makeStore(pfxOf(p.id)), ap = st2.get('aiPlan', null), sub = ap ? (ap.src === 'moteur' ? 'Plan sur mesure · ' : ap.src === 'import' ? 'Mon programme · ' : 'Plan de Claude · ') + ap.weeks.length + ' sem.' : q && q.goal && !q.keepTQ ? Coach.GOALS[q.goal].label + ' · ' + q.weeks + ' sem.' : 'Aucun plan';
     return `<div class="prow"><div class="t"><b>${esc(p.name)}</b>${p.id === PID ? ' <span style="display:inline;color:var(--acc)">· actif</span>' : ''}<span>${esc(sub)}</span></div>
       ${p.id === PID ? '' : `<button data-sw="${p.id}">Choisir</button>`}<button data-ed="${p.id}">Modifier</button>${p.id === 'main' ? '' : `<button data-del="${p.id}" aria-label="Supprimer le profil" title="Supprimer le profil">✕</button>`}</div>`;
   }).join('');
