@@ -10,6 +10,7 @@ $('apReset').onclick = () => { if (confirm('Effacer les préférences apprises p
 % du temps
 %/s mesurés
 '], ['lib', 'Séances', '
+'], ['race', 'Parcours', '
 '], ['stat', 'Progrès', '
 (12 prime12 de la montagne)
 (dernier tapis connecté)
@@ -24,8 +25,10 @@ $('apReset').onclick = () => { if (confirm('Effacer les préférences apprises p
 + li(PC.a, 'Fait', K[3](S.wk[i][pMet])) + (S.wk[i].p ? li('#172d3b', 'Prévu', K[3](S.wk[i].p[pMet])) : '') });
 +12 · 12 séance12
 , chronométré
+, pente ≤
 , série
 . Argent doublé et un atout pour la saison.12
+. Dernier en
 . Points +5 et argent ×1,25, puis place à l'étape suivante.12
 /* ---------- Boutons de l'arène ---------- */
 /* ---------- Progrès : graphiques (une seule échelle chacun, valeurs au survol ou au toucher) ---------- */
@@ -42,6 +45,7 @@ $('apReset').onclick = () => { if (confirm('Effacer les préférences apprises p
 // une ligne par séance : colonnes semaine, jour, date, séance…
 // une séance écrite → un jour du plan. o : { unit, cap } ; les drapeaux (bare, fast, recDef) reviennent dans o
 12 12px 12 system-ui, sans-serif
+12 Saison 12 · Division 12
 12 Seules les activités faites après la connexion sont envoyées.
 12 faite12 : 1212, +12 et +12 forme.12
 12 séance1212
@@ -54,17 +58,22 @@ $('apReset').onclick = () => { if (confirm('Effacer les préférences apprises p
 600 34px "PR Sans", system-ui
 700 18px "PR Sans", system-ui
 700 40px "PR Sans", system-ui
+: allure
 : arrêt détecté sur le tapis (
 : démarrage demandé (
 : la courroie accélère après l'arrêt, on renvoie l'arrêt
+: nouveau calendrier, nouveaux rivaux !
 : prêt (
 : reconnecté
 : ta semaine de muscu, supersets, progression par exercice, tes haltères…
 = 0) return fromText(body.map(r => (r[cW] ? 'Semaine ' + parseInt(r[cW].replace(/D+/, '')) + 'n' : '') + '- ' + rest(r)).join('n')); }
 = 3 ? 'Côte' : 'Bloc'; const w0 = mkSeg(q, ms, o, dz), rdef = { sec: r15(cl(w0.d * (w0.d > 330 ? 0.3 : w0.d
 = 45 && i <= 47) || /[hs]/i.test(c) ? 't' : ''; }) : [];
+?(semaine|week|date|jour|day)
+Allure /12
 Ambiance des courses et séances 3D :
 Amélie K.
+Appareil :
 Appareil jumelé :
 Aucune sortie de course trouvée dans ces fichiers.12
 Bosse à
@@ -72,7 +81,10 @@ Béatrice
 Cette semaine : 12 séance12 de renforcement12.
 Chloé T.
 Claude connaît la carte de saison
+Connexion Strava impossible :
 Connexion au vélo impossible :
+Connexion cardio impossible :
+Connexion impossible :
 Course de la semaine
 Course de la semaine ·
 Course reprise en pause à
@@ -87,6 +99,7 @@ Exercice remplacé :
 FTMS : contrôle refusé
 FTMS : pas de point de contrôle, lecture seule
 FTMS : plage d'inclinaison inconnue
+FTMS : plage de vitesse inconnue
 FTMS << arrêt/pause par l'utilisateur
 FTMS << clé de sécurité
 FTMS << contrôle perdu
@@ -110,8 +123,11 @@ Mieux que ta dernière fois de
 Montréal
 Mégane
 Nouveau meilleur temps sur
+Nouveaux talents :
 Noémie
 Océane
+PLAN.WEEKS) return; const S = pWeek(w).filter(s => s.type !== 'repos'); x.t = S.length; x.d = S.filter(pOk).length; x.p = { sec: S.reduce((a, s) => a + (s.mus && !s.segs ? 0 : pSec(s)), 0), km: S.reduce((a, s) => a + (s.segs ? s.km || 0 : 0), 0), dp: S.reduce((a, s) => a + (s.segs ? s.dplus || 0 : 0), 0) }; });
+Parcours complet (
 Pas invalide : entre 0,1 et
 Pilote auto : 12 préférence12 apprise12 pendant cette course.
 Pilote auto : préférence retenue pour
@@ -122,13 +138,18 @@ Première épreuve :
 Programme : la carte de la saison remplace le calendrier
 Programme importé :
 Recalculer les allures de
+Record de
 Remplacer TOUTES les données de PeakRun sur cet appareil par la sauvegarde du 12 (12 profil(s)) ?nTous les profils actuels seront écrasés.
 Remplacer les données du profil « 12 » par la sauvegarde de « 12 » (12 éléments, 12) ?nLes données actuelles de ce profil seront écrasées.
+Retirer ce record (
+Retirer «
+Rue en pente (
 Réglages : case des statistiques
 Réglages : choix de la langue
 Réglages avancés repliés ; avertissement de sécurité
 Rémi G.
 Supprimer le profil de
+Supprimer «
 Séance déplacée au
 Séances du catalogue trail, à la durée de ton profil (
 Séances manquées (
@@ -146,7 +167,9 @@ Tu restes en division
 Tu termines 12 de la division 12 (12 pts) : 12 de prix.12
 Valérie S.
 Vieux-Montréal
+Vitesse (
 Vitesse du capteur ×
+Vitesse moyenne en hausse de
 Vélo jumelé (
 W. Nouveau FTP estimé :
 WalkingPad << état
@@ -154,10 +177,13 @@ WalkingPad << état
 \b(?:du|from)\s+(\d{1,2})(?:er)?\s*(?:
 absent du
 activité
+add(/(d+(?:[.,]d+)?)s*(?:minutes?|mins?|mn|')s*(?:(d{1,2})(?!d|s*[x/]|s*(?:km|mb|min))s*(?:"|secondes?|sec|sb)?)?/, m => ({ sec: F(m[1]) * 60 + (+m[2] || 0) }));
+add(/(d+)s*(?:"|secondes?|seconds?|secs?|s(?![a-z]))/, m => ({ sec: +m[1] })); add(/b(d{1,2}):(d{2}):(d{2})b/, m => ({ sec: +m[1] * 3600 + +m[2] * 60 + +m[3] })); add(/b(d{1,3}):(d{2})b(?!:)/, m => ({ sec: +m[1] * 60 + +m[2] }));
 ajoute l'import de fichiers d'activités au questionnaire du profil
 ambiance 3D choisie dans les réglages
 app calcule les segments à partir des allures et de l
 app propose les charges d
+appareil/
 arrivée : ligne d'arrivée en vue
 arrivée : ralenti, confettis et bilan dévoilé pas à pas
 arrivée : remise à zéro
@@ -167,6 +193,7 @@ au-dessus de ton plafond (
 avant, ce qui va bien, ce que tu ajustes).`;
 bilan : courbes et mètres par battement
 bilan : route sur la carte, étoiles, défis, stats et tests
+bilan saison contre saison
 boutons Vue géante et Pouls cible ; écart avec le fantôme
 bpm au maximum des répétitions en moyenne (
 bpm au-dessus du seuil
@@ -187,23 +214,32 @@ carte sans montants
 ceinture cardio déconnectée, reconnexion…
 ceinture cardio jumelée :
 ceinture cardio reconnectée
+cet appareil
 champs nommés
+charge stable
 choix de l'ambiance en haut de l'onglet Courses
 cinquième
 commande refusée (
+const INL = new RegExp('(?:^|[\s,;|•·(-])(' + DA + ')s?\.?\s*(?:\(?\d{1,2}(?:er)?(?:/\d{1,2}(?:/\d{2,4})?| (?:' + MO + ')\b\.?)\)?\s*|\d{1,2}\s*(?=[:=]))?(?:[:=]|-\s|\s(?=\d|repos|rest|off|course|run|easy|footing|muscu|sortie|long|tempo))', 'gu');
 const L = String(text).replace(/r/g, '').split('n').map(x => x.replace(/s+$/, '')), W = [], dt = [], loose = {}; let w = 0, k = -1, title = '', heads = L.some(x => WKR.test(flat(x))), lastD = null;
+const R = runParts(rP.join(' ; '), o); if (!R.ok) return mP.length ? { ...base, type: 'muscu', ...(mus.length ? { mus } : {}) } : { ...base, type: 'autre', warn: 'non' };
 const ZN = { marche: 'Marche', recup: 'Récup', facile: 'Course facile', mod: 'Allure modérée', tempo: 'Tempo', race: 'Allure objectif', inter: 'Vite', sprint: 'Sprint' };
 const base = { raw: txt, title: cap(txt.split('n')[0]), detail: txt.length > 58 || txt.includes('n') ? cap(txt, 220) : '' }, P = split(t), isR = p => (RUNW.test(p) || /ds*(?:km|k|mi|miles?)b/.test(p)) && !BIKE.test(p) && !(OTH.test(p) && !/b(course|run|footing|jog)/.test(p));
 const cat = typeof TRAIL !== 'undefined' ? [...TRAIL, ...(typeof ROAD !== 'undefined' ? ROAD : [])].map(T => '- ' + T.id + ' : ' + T.name(T.n[0]) + ' [' + T.fam + ' ; n de ' + T.n[1] + ' à ' + T.n[2] + ', défaut ' + T.n[0] + '] ' + T.why).join('n') : '';
 const eff = h.filter(x => !x.bike && x.hr > 70 && x.km > 1.5 && x.sec > 600).slice(0, 30).reverse().map(x => ({ d: x.date, nm: x.name, v: (x.km * 1000 + (x.dplus || 0) * 8) / (x.hr * x.sec / 60) })); // mètres (à plat) par battement
 const gx = $('gx'), pf = [...box.querySelectorAll(':scope > h2')].find(h => h.textContent === 'Parcours libre'); if (gx && pf) { let n = pf; while (n.nextElementSibling && n.nextElementSibling.tagName !== 'H2') n = n.nextElementSibling; n.after(gx); } // le parcours d'abord
+const inc = segs.reduce((a, x) => a + x.i * x.d, 0) / segs.reduce((a, x) => a + x.d, 0), type = /b(race|competition|jour j|race day)b/.test(t) ? 'course' : R.hard && !(/b(longue?|long run)b/.test(t)) ? (segs.some(x => x.i >= 4 && ['inter', 'tempo', 'sprint'].includes(x.z)) ? 'dplus' : 'interval') : /b(longue?|long run)b/.test(t) || D >= 75 * 60 ? 'longue' : R.quick ? 'interval' : inc >= 5 ? 'dplus' : 'facile';
 const o = { type, title: str(d.title || TAGS[type] || 'Séance', 60), detail: str(d.detail, 220), why: str(d.why, 220) };
+const out = []; let b = '', d = 0; s = s.replace(/b(puis|then|suivi de|followed by|ensuite)b/g, ';'); for (let i = 0; i
+const q = intensity(p), ms = measure(q.s, o, L.length === 1 && !depth); if (ms) { const sg = mkSeg(q, ms, o, 'facile'); if (ms.km) sg.km = 1; if (q.z || q.v) sg.own = 1; out.push(sg); if (['tempo', 'inter', 'race'].includes(sg.z)) hard++; else if (sg.s >= settings.p.tempo * 0.97) quick++; ok++; last = null; }
 const st = Moteur.measure(h), v5 = st.v5 || settings.p.inter / 1.02, T5 = 5 / v5 * 3600, est = [['5 km', 5], ['10 km', 10], ['Demi-marathon', 21.1], ['Marathon', 42.2]].map(([n, k]) => [n, k, T5 * Math.pow(k / 5, k > 21.2 ? 1.08 : 1.06)]);
+const txt = String(raw || '').trim(); let t = flat(txt); if (!t || /^[s-_x.*/]*$/.test(t) || /^W*(repos|rest|off|conge|relache|jour off|day off|rest day)b(?!.*ds*(?:km|min|mib))/.test(t)) return { type: 'repos', title: 'Repos', detail: '', raw: txt };
 courses de l'ancienne carrière comptent : tu débutes en division
 courses montrent une forme
 création du profil : choisir entre un plan sur mesure et son propre programme
 création refusée (
 câble audio : lecture refusée (
+d = d || {}; let type = AI_TYPES.includes(d.type) ? d.type : 'autre';
 d'avance sur
 d'avance sur le dernier
 d'effort12
@@ -269,11 +305,20 @@ histoire : tes personnages te parlent en course
 historique montre des séances manquées ou jugées très dures, allège.
 historique ou à l
 historique récent, le ressenti et l
+https://github.com/filBern/PeakRun/issues/new?template=appareil.yml
 huitième
+if (!hasRun) { if (mP.length || (MUS.test(t) && !oP.length)) return { ...base, type: 'muscu', ...(mus.length ? { mus } : {}) }; if (oP.length) return { ...base, type: 'autre' }; }
 if (!pOn()) el.querySelector('.pCols > .pSec').remove(); // rien à venir sans plan
 if (WU.test(p) && !/x/.test(p)) { const q = intensity(p), ms = measure(q.s, o) || { sec: 600 }; out.push(mkSeg({ ...q, z: 'recup' }, ms, o, 'recup', 'Échauffement')); wu = true; ok++; if (/b(rac|cd)b/.test(p) && !WU.test(p.replace(/b(rac|cd)b/, ''))) cd = true; continue; }
+if (['facile', 'longue', 'interval', 'dplus', 'course'].includes(type)) {
+if (bare) { const m = s.match(/^s*(?:run|course|courir|easy|facile|footing|jog|long|longue)?s*(d+(?:[.,]d+)?)s*(?:run|easy|facile|long|longue|pace|tempo)?s*$/); if (m) { o.bare = true; const v = F(m[1]); return { ...(o.unit === 'min' ? { sec: v * 60 } : { km: v * (o.unit === 'mi' ? 1.609 : 1) }), i: m.index, n: m[0].length }; } }
 if (last && REC.test(p) && measure(p, o)) { last.rec(p); continue; } // « récup 2 min » écrit après une virgule
+if (pend && out.length === 1 && !depth && out[0].z === 'facile' && !out[0].own) { const km = out[0].d * out[0].s / 3600, z = pend.z || 'facile'; Object.assign(out[0], mkSeg(pend, out[0].km ? { km } : { sec: out[0].d }, o, z)); if (['tempo', 'inter', 'race'].includes(z)) hard++; } // « Tempo, 45 min » ou « 10 km, tempo »
+if (type === 'repos') return { type, title: str(d.title || 'Repos', 60), detail: o.detail };
+infos appareil
 infos système
+infos vitesse
+intervalles : pouls max
 intérieur piloté en watts. Tu bâtis un plan d
 jeu : le plan se gère dans PeakRun Program, la carte garde ses séances
 kg soulevés
@@ -286,6 +331,7 @@ le tapis n'est pas prêt à démarrer (mode
 libération :
 libérer
 lien pour signaler un appareil qui fonctionne ou non
+limites : vitesse
 longue distance : barrières horaires, ravitaillement, étapes
 longue distance : nuit, barrières, ravitaillement, mode longue sortie
 longue le
@@ -294,6 +340,7 @@ longue sortie : ravitaillement et étapes
 légende repliée
 m : avec un tapis limité à
 m D+ prévus
+meilleur temps !
 min avant les 5 dernières sont plus rapides.
 mise en scène : caméra et écran
 mise en scène : fin du plan d'arrivée
@@ -305,10 +352,14 @@ mètres
 mètres, sur
 mètres.
 neuvième
+niveau: q.level != null && !q.keepTQ ? Coach.LEVELS[q.level] : undefined, temps5km: q.t5 && !q.keepTQ ? fmtTime(q.t5) : undefined,
 nom du segment
+nouvelle saison : nouvelle carte
 numéro de série
 n° de série ignoré :
 objectif le
+objectif s
+objectif, rappels courts pendant l
 onzième
 pPlot($('pp1'), { n: 12, x: i => sh(S.wk[i].a), bars: S.wk.map(x => K[1](x[pMet])), mark: S.wk.map(x => x.p ? K[1](x.p[pMet]) : 0), soft: i => i === 11, fmt: K[2], label: 'Volume par semaine', tip: i =>
 pPlot($('pp2'), { n: S.ds.length, x: i => sh(S.ds[i][0]), lines: [{ v: S.ds.map(x => x[2]), c: PC.b, dash: 1 }, { v: S.ds.map(x => x[1]), c: PC.a }], fmt: v => Math.round(v), label: 'Charge et forme', tip: i =>
@@ -322,6 +373,9 @@ plan de Claude : ses jours de muscu remplacent ceux par défaut
 plan de Claude : séances vélo, activités et explications dans le calendrier
 plus de défi payé des rivaux
 pouls capté seulement
+pouls cible :
+pouls moyen
+pouls: hr.cap || hrMax ? { seuilAlerte: hr.cap || undefined, maxObserve: hrMax } : undefined,
 pour cent dans
 pour cent de fait.
 pourquoi cette séance, une phrase
@@ -329,6 +383,7 @@ programme importé : les vitesses non précisées suivent tes allures et ton tap
 programme importé : sa carte, et le bouton pour importer le sien
 promesse rejetée :
 protocole inconnu pour «
+put(W, w, k, c)); const ph = lab.replace(/^s*(?:semaine|week|sem.?|wk.?|s|w)?s*d{1,2}s*[:.)-]*s*/i, ''); if (W[w - 1] && ph && !/^d+$/.test(ph)) W[w - 1].phase = cap(ph, 30); }
 quatorzième
 quatrième
 que tes allures actuelles (niveau
@@ -337,6 +392,9 @@ reconnecté (mode
 refusé (
 refusée (code
 retour après
+retour au repos
+return bk.length ? { ...o, bk } : { ...o, type: 'autre' };
+return segs.length ? { ...o, segs: segs.slice(0, 150) } : { ...o, type: 'autre' };
 return { h, wk, ds, eff, est, real: !!st.v5 };
 régulateur cardio :
 régulateur cardio : retour vers la vitesse prévue (
@@ -346,6 +404,7 @@ répétitions (ex. 8–12)
 résumé court
 s passées ailleurs.
 s à reprendre
+safe(() => { renderRaces(); renderAll(); }); goTab('day'); if (location.hash === '#plan') goTab('plan'); if (location.hash === '#nouveau' && !store.get('aiPlan', null)) $('t-day').scrollIntoView();
 saisons : une épreuve imposée de moins et un stage de plus.
 salue ta saison : contrat rempli.
 sans montants ni XP
@@ -402,6 +461,10 @@ vingt-troisième
 vingtième
 visé
 visé :
+vitesse (
+vitesse (max 12 12) ·
+vitesse nulle
+vitesse/inclinaison
 vélo : annonces en watts et cadence
 vélo : parcours vélo, pas d'échauffement à pied, carrière réservée à la course
 vélo : watts, cadence et cibles en watts à l'écran
@@ -410,16 +473,22 @@ vélo >>
 vélo FTMS sans point de contrôle : lecture seule
 vélo reconnecté
 x / 3600, v => (Math.round(v * 10) / 10).toLocaleString(pLoc) + ' h', pHM], km: ['Distance', x => toDisp(x), v => Math.round(v), v => fmt1(toDisp(v)) + ' ' + uD()], dp: ['Dénivelé', x => x, v => Math.round(v), v => Math.round(v) + ' m'] }, K = M[pMet];
+x.type !== 'repos'), D0 = T0.filter(pOk), mx = Math.max(1800, ...W.map(pSec)); wk =
+{ const P = settings.p; return { marche: 5.3, recup: P.facile * 0.85, facile: P.facile, mod: (P.facile + P.tempo) / 2, tempo: P.tempo, race: P.race, inter: P.inter, sprint: P.sprint }[z] || P.facile; };
 { const q = intensity(x), ms = measure(q.s, o); return ms && mkSeg({ ...q, z: /march|walk/.test(x) ? 'marche' : 'recup' }, ms, o, 'recup', 'Récup'); }; out.push(...build(rq ? rs(rq) : null)); last = { rec: x => { out.splice(at, out.length - at, ...build(rs(x))); last = null; } }; ok++; hard += I.hard; reps++; continue; } }
 { let d = '', pen = false; v.forEach((y, i) => { if (y == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(y).toFixed(1); pen = true; }); return d; }, bW = Math.min(28, bw - 2);
 { let m = t.match(/(?:bds*+|bdenivelew*(?: positif)?|belevation(?: gain)?|bvert(?:ical)?|bgain)s*(?:de|of|:|=)?s*(d{2,4})s*(?:mb|metres?)?/) || t.match(/(d{2,4})s*(?:m|metres?)s*(?:de |of |d')?(?:ds*+|denivelew*|elevationw*|vertw*|climbw*)(?:s*(?:positif|gain))?/); o.grade = 0; if (m) { t = t.replace(m[0], ' '); o.grade = +m[1]; } } // dénivelé demandé
 ´′]/g, "'").replace(/[”“″]|''/g, '"').replace(/[×✕]/g, 'x').replace(/[–—]/g, '-').replace(/œ/g, 'oe').replace(/u00a0/g, ' ');
+· 12 (saison 12)
 · ajusté le
 · dernière :
 · encore
 · fin dans
 · jusqu'à
+· nouveau record (
 · objectif le
+· pente 12
+· rang moyen
 · série
 · ⏱ montée de
 » (complet ou les premiers km)
@@ -454,6 +523,7 @@ x / 3600, v => (Math.round(v * 10) / 10).toLocaleString(pLoc) + ' h', pHM], km: 
 ▶ Départ (
 ⚔ Duel de l'épreuve :
 ⚔ Tu passes devant
+⚡ Nouveau meilleur temps :
 ⚡ Sprint bouclé en
 ⛰ 1212 · 12 (tracé réel : 12 km, 12 m D+, source 12)12
 ⛺ Tu es dans cette division depuis
@@ -463,12 +533,15 @@ x / 3600, v => (Math.round(v * 10) / 10).toLocaleString(pLoc) + ' h', pHM], km: 
 ✎ Nom et couleurs
 ❌ Chiffrement impossible dans ce navigateur :
 ❤ Allures ajustées selon ton pouls :
+❤ Pouls trop haut :
 🎯 Ta carte insiste sur :
 🏃 12 : 12 12 en 12, 12 m de D+ sur mon tapis.12
 🏃 12 : 1212 pour 12 12 et 12 m de D+ sur mon tapis.1212
 🏃 Ma semaine sur le tapis : 12 séance12, 12 12, 12 d'effort et 12 m de D+.
+🏅 Nouveau badge :
 🏆 Équipement gagné :
 🏋️ Muscu faite (12) : +12 et +1 forme.12
 🐇 Devant le lièvre :
 🐇 Décroché :
 👻 12 m 12 ta dernière fois
+🔌 Connexion au tapis perdue : reconnexion…

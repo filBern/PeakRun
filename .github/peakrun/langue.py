@@ -2,7 +2,7 @@
 `python3 .github/peakrun/langue.py` met à jour langue.txt (fragments et notes internes déjà connus) ; tests.py échoue si un nouveau texte apparaît."""
 import glob, os, re, sys
 ICI = os.path.dirname(os.path.abspath(__file__)); CONNUS = os.path.join(ICI, 'langue.txt')
-FR = re.compile(r"[éèêàùçôîœ]|\b(le|la|les|des|du|une|un|et|avec|pour|sans|sur|dans|ton|ta|tes|toi|par|tu|est|pas|encore|vide)\b|\b[ldnsjt]['’]", re.I)
+FR = re.compile(r"[éèêàùçôîœ]|\b(le|la|les|des|du|une|un|et|avec|pour|sans|sur|dans|ton|ta|tes|toi|par|tu|est|pas|encore|vide|ensuite|charges?|faites|fais|remplacer|terminer|abandonner|masquer|supprimer|retirer|passer|courir|acheter|signer|couper|reprendre|repartir|reconnecter|connexion|erreur|appareil|semaine|saison|jour|heure|secondes|demain|niveau|rang|record de|allure|vitesse|pente|pouls|repos|facile|difficile|souliers|veste|maillot|parcours|calendrier|rivaux|objectifs?|nouveaux?|nouvelle|meilleur|dernier|séries?|plus tard|autre|boutique|carte|exercices? \d)\b|\b[ldnsjt]['’]", re.I)
 def strings(s):
     # analyse simple : '…', "…" et `…` (les ${…} deviennent 12)
     out=[];i=0;n=len(s);prev=''
